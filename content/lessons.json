@@ -1,0 +1,68 @@
+[
+  {
+    "id": "I1",
+    "eco": "C54",
+    "title": "이탈리안 게임",
+    "variation": "피아니시모",
+    "name": "Italian Game · Giuoco Pianissimo",
+    "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6",
+    "white": "c3로 d4를 받치고 캐슬링과 Re1으로 e4를 지킨 뒤 중앙을 열 시점을 고릅니다.",
+    "black": "백의 d4에 맞설 준비를 하며 비숍이 공격받을 때 a7로 물러날 길을 만듭니다.",
+    "source": "https://www.chess.com/openings/Giuoco-Piano-Game"
+  },
+  {
+    "id": "I2",
+    "eco": "C58",
+    "title": "이탈리안 게임",
+    "variation": "투 나이츠 · 폴레리오",
+    "name": "Italian Game · Two Knights Defense, Polerio",
+    "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5 Bb5+ c6 dxc6 bxc6",
+    "white": "f7을 노려 흑의 중앙 반격을 유도합니다. 폰을 얻은 뒤에는 여러 번 움직인 비숍과 나이트를 안전하게 두고 전개를 마칩니다.",
+    "black": "d5로 비숍의 대각선을 끊고 Na5로 비숍을 쫓습니다. 폰 하나를 내준 대신 열린 길과 빠른 전개를 활용합니다.",
+    "source": "https://www.chess.com/openings/Italian-Game-Two-Knights-Defense"
+  },
+  {
+    "id": "R1",
+    "eco": "C95",
+    "title": "루이 로페즈",
+    "variation": "브레이어 디펜스",
+    "name": "Ruy Lopez · Breyer Defense",
+    "moves": "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 Nb8 d4",
+    "white": "비숍을 보존하고 Re1과 c3로 중앙을 받칩니다. 흑이 나이트를 뒤로 돌리는 동안 d4로 공간을 넓힙니다.",
+    "black": "b5로 퀸사이드 공간을 얻고 c6 나이트를 b8에서 d7로 돌려 e5를 지키고 c폰을 움직일 수 있게 합니다.",
+    "source": "https://chesster.gg/openings/ruy-lopez/model-games/ruy-lopez-fischer-spassky-1972"
+  },
+  {
+    "id": "R2",
+    "eco": "C67",
+    "title": "루이 로페즈",
+    "variation": "베를린 엔드게임",
+    "name": "Ruy Lopez · Berlin Defense, Berlin Wall",
+    "moves": "e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 d4 Nd6 Bxc6 dxc6 dxe5 Nf5 Qxd8+ Kxd8",
+    "white": "흑의 더블 폰과 킹사이드의 폰 수 차이를 활용합니다. e5 폰을 지키고 룩을 열린 파일에 놓을 준비를 합니다.",
+    "black": "퀸이 교환되어 킹이 중앙에 머무는 부담이 줄었습니다. 비숍 쌍이 활동할 수 있도록 길을 엽니다.",
+    "source": "https://www.chess.com/openings/Ruy-Lopez-Opening-Berlin-Defense"
+  },
+  {
+    "id": "S1",
+    "eco": "C45",
+    "title": "스카치 게임",
+    "variation": "클래시컬 변형",
+    "name": "Scotch Game · Classical Variation",
+    "moves": "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Be3 Qf6 c3 Nge7 Bc4 O-O O-O",
+    "white": "Be3와 c3로 d4의 나이트를 지키고 캐슬링을 마칩니다. c3를 폰이 차지했으므로 b1 나이트의 다른 길을 찾습니다.",
+    "black": "비숍과 퀸으로 d4에 압박을 더해 백의 수비를 유도합니다. 캐슬링 후에는 중앙 반격의 시기를 살핍니다.",
+    "source": "https://www.chess.com/openings/Scotch-Game-Classical-Variation...6.c3-Nge7-7.Bc4-O-O-8.O-O"
+  },
+  {
+    "id": "S2",
+    "eco": "C45",
+    "title": "스카치 게임",
+    "variation": "미제스 변형",
+    "name": "Scotch Game · Mieses Variation",
+    "moves": "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6 e5 Qe7 Qe2 Nd5 c4 Nb6",
+    "white": "e5와 c4로 나이트를 밀어내며 공간을 차지합니다. 전진한 폰을 지지할 기물도 빠르게 전개합니다.",
+    "black": "Qe7으로 e5 폰을 킹에 묶어 나이트가 빠져나갈 시간을 법니다. 이후 d5 전진으로 백의 폰을 공격할 기회를 봅니다.",
+    "source": "https://historicchessgames.com/games/world-championship-1990-kasparov-karpov-16/"
+  }
+]

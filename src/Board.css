@@ -1,0 +1,61 @@
+.board {
+  aspect-ratio: 1; width: 100%; position: relative; isolation: isolate; container-type: inline-size;
+  display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  box-shadow: 0 0 0 1px var(--board-edge);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.square { position: relative; display: block; min-width: 0; min-height: 0; cursor: default }
+.square.light { background-color: var(--light); color: var(--mark) }
+.square.dark { background-color: var(--dark); color: #fff }
+[data-theme="wood"] .board { box-shadow: 0 0 0 2px var(--board-edge), 0 2px 0 2px #4e2d17 }
+[data-theme="wood"] .square {
+  background-image: url('./grain.svg'); background-size: 500% 500%; background-blend-mode: soft-light;
+  background-position: var(--x, 0%) var(--y, 8%);
+}
+.square:nth-child(2n) { --x: 28%; --y: 41% }
+.square:nth-child(3n) { --x: 80%; --y: 90% }
+.square:nth-child(5n) { --y: 65% }
+.square:nth-child(7n) { --x: 42% }
+.square:nth-child(11n) { --y: 18% }
+.square.own { cursor: grab; touch-action: none }
+.square.legal, .square.capture { cursor: pointer }
+.square > * { pointer-events: none }
+.piece { display: block; position: absolute; width: 96%; height: 96%; left: 2%; top: 2% }
+.piece svg { display: block }
+.file, .rank { position: absolute; font: 650 clamp(9px, 2.1cqi, 14px)/1 system-ui; opacity: .85 }
+.rank { top: 4%; left: 5% }
+.file { bottom: 4%; right: 5% }
+.square:is(.picked,.recent,.over,.check)::before,
+.square:is(.legal,.capture)::after { content: ''; position: absolute; inset: 0; pointer-events: none }
+.square.recent::before {
+  background: var(--recent); box-shadow: inset 0 0 0 max(2px, .4cqi) color-mix(in srgb, var(--mark) 42%, transparent);
+}
+.square.check::before { background: radial-gradient(circle, var(--mark), transparent 76%) }
+.square.picked::before, .square.over::before {
+  background: color-mix(in srgb, var(--mark) 22%, transparent);
+  box-shadow: inset 0 0 0 max(3px, .65cqi) var(--mark), inset 0 0 0 max(4px, .88cqi) #fffc;
+}
+.square.legal::after, .square.capture::after {
+  inset: 35%; border-radius: 100%; background: var(--mark); opacity: .62;
+}
+.square.capture::after { inset: 2%; background: none; box-shadow: inset 0 0 0 max(3px, .87cqi) var(--mark) }
+.square:focus-visible { z-index: 1; outline: 3px dashed var(--mark); outline-offset: -4px }
+.square.ghost .piece { opacity: .23 }
+.held {
+  position: absolute; width: 12.5%; aspect-ratio: 1; top: 0; left: 0; z-index: 3; pointer-events: none;
+  transform: translate3d(var(--drag-x), var(--drag-y), 0) translate(-50%, -50%);
+  filter: drop-shadow(1px 4px 3px #0003);
+}
+.board:has(.held), .board:has(.held) .square { cursor: grabbing }
+.preview {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  fill: var(--preview); stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; opacity: .8;
+}
+.promotion { text-align: center }
+.promotion div { display: flex; justify-content: center; gap: 4px; margin: 14px 0 }
+.promotion button { font-size: 14px; padding: 10px; flex-direction: column }
+.promotion .piece { position: static; width: min(11vw, 54px); height: auto }
+.promotion button:hover { background: var(--wash) }
+@media (pointer: coarse) {
+  .held .piece { transform: translateY(-26%) scale(1.25) }
+}

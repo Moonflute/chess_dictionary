@@ -1,0 +1,338 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import Board from './Board.jsx'
+import Icon from './Icon'
+import { moveLabel, notation, play, positionKey, replay, seek, start } from './position'
+import { candidates, displayName, lookup, search, searchIndex } from './library'
+import './App.css'
+
+function Tool({ name, label, onClick, disabled }) {
+  return <button type="button" className="tool" aria-label={label} title={label}
+    disabled={disabled} onClick={onClick}><Icon name={name} size={19} /></button>
+}
+
+function ThemeSwitch() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'mono')
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.querySelector('meta[name="theme-color"]').content = theme === 'wood' ? '#faf6ed' : '#ffffff'
+    try {
+      localStorage.setItem('opening-theme', theme)
+    } catch { /* The current page can still switch themes. */ }
+  }, [theme])
+
+  return <div className="themes" role="group" aria-label="테마">
+    <button aria-pressed={theme === 'mono'} onClick={() => setTheme('mono')}><i className="mono-sample" />흑백</button>
+    <button aria-pressed={theme === 'wood'} onClick={() => setTheme('wood')}><i className="wood-sample" />원목</button>
+  </div>
+}
+
+function MoveBar({ line, jump, message, report }) {
+  const strip = useRef(null)
+  const { moves, cursor } = line
+  useEffect(() => {
+    const bar = strip.current
+    const active = bar.querySelector('[aria-current]')
+    bar.scrollLeft = active ? active.offsetLeft - bar.clientWidth / 2 : 0
+  }, [cursor, moves])
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(notation(moves.slice(0, cursor)))
+      report('현재 수까지 기보를 복사했습니다.')
+    } catch {
+      report('기보를 복사할 수 없습니다. 브라우저 권한을 확인하세요.')
+    }
+  }
+
+  return <>
+    <div className="history">
+      <span className="label">기보</span>
+      <div ref={strip} className="strip">
+        {!moves.length && <span className="muted">아직 둔 수가 없습니다.</span>}
+        {moves.map((m, i) => <button key={i} className={i >= cursor ? 'future' : ''}
+          aria-current={cursor === i + 1 ? 'step' : undefined} onClick={() => jump(i + 1)}>
+          {i % 2 === 0 && <span>{i / 2 + 1}.</span>}{m}
+        </button>)}
+      </div>
+      <Tool name="copy" label="현재 기보 복사" disabled={!cursor} onClick={copy} />
+    </div>
+    <div className="transport">
+      <Tool name="first" label="처음 위치" disabled={!cursor} onClick={() => jump(0)} />
+      <Tool name="left" label="이전 수 · 무르기" disabled={!cursor} onClick={() => jump(cursor - 1)} />
+      <span className="step">{cursor} <span>/ {moves.length}</span></span>
+      <Tool name="right" label="다음 수" disabled={cursor === moves.length} onClick={() => jump(cursor + 1)} />
+      <Tool name="last" label="마지막 위치" disabled={cursor === moves.length} onClick={() => jump(moves.length)} />
+    </div>
+    {message && <div role="status" className="toast">{message}</div>}
+  </>
+}
+
+function Explorer({ data, game, history, onPlay, onPreview, open, browse }) {
+  const [expanded, expand] = useState(false)
+  const { lastNamed, note } = lookup(data, history)
+  const entry = data.positions[positionKey(game.fen())]
+  const current = data.openings[entry?.index]
+  const title = current || lastNamed
+  const choices = candidates(data, game)
+  const played = game.history().join(' ')
+  const lesson = history.length >= 5 && data.lessons.find(
+    course => (course.moves.join(' ') + ' ').startsWith(played + ' '))
+  const first = !history.length
+  const linked = lesson || current
+  const visible = expanded ? choices : choices.slice(0, 4)
+  return <div className="pane explorer">
+    <section className="intro">
+      {!first && !current && lastNamed && <div className="previous">마지막으로 확인한 오프닝</div>}
+      <div className="heading">
+        <h1>{first ? '백의 첫 수' : title ? displayName(title) : '사전 밖의 수순'}</h1>
+        {title && <span className="eco">{title.eco}</span>}
+      </div>
+      {title && displayName(title) !== title.name && <div className="subtitle">{title.name}</div>}
+      {first && <p>기물을 눌러 이동할 칸을 고르거나 직접 끌어서 두세요.</p>}
+      {note && <p className="note"><b>{moveLabel(history.at(-1).san, history.length - 1)}</b> {note}</p>}
+      {linked && <button className="link" onClick={() => open(linked, history.length)}>
+        <Icon name="book" size={16} />{lesson ? '대표 수순과 계획 보기' : '사전에서 수순 보기'} <Icon name="right" size={14} />
+      </button>}
+    </section>
+    <div className="section-head"><h2>후보 수</h2><span>전체 {choices.length}개</span></div>
+    {visible.map(({ uci, san, title, note, opening }) => <button key={uci} className="candidate"
+      onClick={() => onPlay(san)} onMouseEnter={() => onPreview(uci)} onMouseLeave={() => onPreview(null)}
+      onFocus={() => onPreview(uci)} onBlur={() => onPreview(null)}>
+      <span className="san">{san}</span>
+      <span className="choice-body">
+        <strong>{title || '후속 수순'}</strong>
+        {(note || (opening && opening.name !== title)) && <small>{note || opening.name}</small>}
+      </span>
+      <Icon name="arrow" size={17} />
+    </button>)}
+    {choices.length > 4 && <button className="more" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+      {expanded ? '접기' : '다른 수 ' + (choices.length - 4) + '개 더 보기'} <Icon name="down" size={16} />
+    </button>}
+    {!choices.length && <div className="empty">
+      <p>{game.isCheckmate() ? '체크메이트입니다.' : game.isStalemate() ? '스테일메이트입니다.' :
+        '이 국면에서 이어지는 사전 수순이 없습니다. 체스판에서 계속 두거나 이전 수로 돌아갈 수 있습니다.'}</p>
+      <button className="link" onClick={browse}>오프닝 사전 열기 <Icon name="arrow" /></button>
+    </div>}
+  </div>
+}
+
+function Catalog({ data, query, onQuery, open }) {
+  const [limit, setLimit] = useState(30)
+  const index = useMemo(() => searchIndex(data), [data])
+  const matches = useMemo(() => search(index, query), [index, query])
+  const lessons = matches.filter(row => row.id)
+  const rows = matches.filter(row => !row.id)
+  return <div className="pane catalog">
+    <h1>오프닝 찾기</h1>
+    <div className="search">
+      <Icon name="search" />
+      <input type="search" aria-label="오프닝 검색" placeholder="이름, ECO 코드 또는 수순 검색"
+        value={query} onChange={e => { onQuery(e.target.value); setLimit(30) }} />
+    </div>
+    {lessons.length > 0 && <>
+      <div className="section-head"><h2>대표 수순</h2><span>시범 해설 {lessons.length}편</span></div>
+      {lessons.map(item => <button className="list-row" key={item.id} onClick={() => open(item)}>
+        <span className="eco">{item.eco}</span>
+        <span className="choice-body"><strong>{item.title}</strong><small>{item.variation}</small></span>
+        <Icon name="right" />
+      </button>)}
+    </>}
+    <div className="section-head"><h2>전체 기보</h2><span>{rows.length.toLocaleString('ko-KR')}개 수순</span></div>
+    {rows.slice(0, limit).map(item => <button className="list-row" key={item.moves.join(' ')} onClick={() => open(item)}>
+      <span className="eco">{item.eco}</span>
+      <span className="choice-body"><strong>{displayName(item)}</strong>
+        <small className="moves">{notation(item.moves)}</small></span>
+      <Icon name="right" />
+    </button>)}
+    {rows.length > limit && <button className="more" onClick={() => setLimit(limit + 30)}>30개 더 보기 <Icon name="down" /></button>}
+    {!matches.length && <p className="empty">검색 결과가 없습니다. 영문 이름이나 수순으로도 찾아보세요.</p>}
+  </div>
+}
+
+function Study({ data, study, game, history, jump, branch, back }) {
+  const { item, cursor, moves } = study
+  const { note } = lookup(data, history)
+  const next = moves[cursor]
+  return <div className="pane study">
+    <button className="link" onClick={back}><Icon name="left" size={15} />사전 목록</button>
+    <div className="heading"><h1>{item.title || displayName(item)}</h1><span className="eco">{item.eco}</span></div>
+    {item.variation && <h2>{item.variation}</h2>}
+    {displayName(item) !== item.name && <div className="subtitle">{item.name}</div>}
+    <div className="playline">
+      {moves.map((m, i) => <button key={i} onClick={() => jump(i + 1)}
+        aria-current={cursor === i + 1 ? 'step' : undefined} className={i >= cursor ? 'future' : ''}>
+        {i % 2 === 0 && <span>{i / 2 + 1}.</span>}{m}
+      </button>)}
+    </div>
+    {note && <p className="note"><b>{moveLabel(moves[cursor - 1], cursor - 1)}</b> {note}</p>}
+    <div className="study-actions">
+      <button className="primary" onClick={() => jump(next ? cursor + 1 : 0)}>
+        {next ? '다음 수  ' + moveLabel(next, cursor) : '처음부터 보기'} <Icon name={next ? 'right' : 'reset'} size={15} />
+      </button>
+      <button className="secondary" onClick={branch}>이 위치에서 두기</button>
+    </div>
+    {item.id && <section className="plans">
+      <h2>양쪽의 계획</h2>
+      <h3><i className="stone white" />백의 계획</h3><p>{item.white}</p>
+      <h3><i className="stone black" />흑의 계획</h3><p>{item.black}</p>
+      <a className="link" href={item.source} target="_blank" rel="noreferrer">참고 자료 <Icon name="external" size={14} /></a>
+    </section>}
+    {!item.id && <p className="muted">현재 위치에서 이어지는 사전 후보가 {candidates(data, game).length}개 있습니다.</p>}
+  </div>
+}
+
+function Workspace({ data }) {
+  const [line, setLine] = useState(start)
+  const [original, saveOriginal] = useState(null)
+  const [study, setStudy] = useState(null)
+  const [mode, setMode] = useState('explore')
+  const [query, setQuery] = useState('')
+  const [orientation, orient] = useState('white')
+  const [preview, setPreview] = useState(null)
+  const [message, report] = useState('')
+  const help = useRef(null)
+  const exploring = mode === 'explore'
+  const reading = mode === 'study'
+  const active = reading ? study : line
+  const game = useMemo(() => replay(active.moves, active.cursor), [active])
+  const history = useMemo(() => game.history({ verbose: true }), [game])
+  const white = game.turn() === 'w'
+
+  function clear() {
+    setPreview(null)
+    report('')
+  }
+
+  function navigate(next) {
+    clear()
+    setMode(next)
+  }
+
+  function jump(cursor) {
+    clear()
+    const setter = reading ? setStudy : setLine
+    setter(current => seek(current, cursor))
+  }
+
+  function open(item, cursor = 0) {
+    setStudy({ item, moves: item.moves, cursor: Math.min(cursor, item.moves.length) })
+    navigate('study')
+  }
+
+  function branch(san) {
+    if (!original) saveOriginal(line)
+    const fork = { moves: study.moves.slice(0, study.cursor), cursor: study.cursor }
+    setLine(san ? play(fork, san) : fork)
+    navigate('explore')
+  }
+
+  function makeMove(san) {
+    if (reading && active.moves[active.cursor] === san) jump(active.cursor + 1)
+    else if (reading) branch(san)
+    else {
+      setLine(play(line, san))
+      navigate('explore')
+    }
+  }
+
+  useEffect(() => {
+    if (!message) return
+    const timer = setTimeout(() => report(''), 2400)
+    return () => clearTimeout(timer)
+  }, [message])
+
+  useEffect(() => {
+    function keyboard(e) {
+      if (mode === 'catalog' || document.querySelector('dialog[open]') || e.target.closest('input, textarea, select, [contenteditable]') ||
+        e.altKey || e.ctrlKey || e.metaKey) return
+      const delta = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+      if (!delta) return
+      e.preventDefault()
+      const setter = reading ? setStudy : setLine
+      setter(current => seek(current, current.cursor + delta))
+      setPreview(null)
+      report('')
+    }
+    window.addEventListener('keydown', keyboard)
+    return () => window.removeEventListener('keydown', keyboard)
+  }, [reading, mode])
+
+  return <>
+    <header><div className="header-inner">
+      <div className="brand"><img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" />체스 오프닝 사전</div>
+      <nav aria-label="학습 방식">
+        <button aria-pressed={exploring} onClick={() => navigate('explore')}>포지션 탐색</button>
+        <button aria-pressed={!exploring} onClick={() => navigate('catalog')}>오프닝 사전</button>
+      </nav>
+      <div className="settings">
+        <ThemeSwitch />
+        <button className="help" aria-label="사용법" title="사용법" onClick={() => help.current.showModal()}><Icon name="help" size={20} /></button>
+      </div>
+    </div></header>
+    <main className={mode === 'catalog' ? 'catalog-view' : undefined}>
+      <section className="workspace" aria-label="체스판과 기보">
+        <div className="board-head">
+          <div className="turn"><i className={'stone ' + (white ? 'white' : 'black')} />
+            {game.isCheckmate() ? '체크메이트' : game.isStalemate() ? '스테일메이트' : (white ? '백' : '흑') + ' 차례'}
+            {game.isCheck() && !game.isCheckmate() && ' · 체크'}
+          </div>
+          {original && !reading && <button className="return" onClick={() => {
+            setLine(original)
+            saveOriginal(null)
+            navigate('explore')
+          }}>내 기보로 복귀</button>}
+          {reading && <button className="return" onClick={() => navigate('explore')}>탐색으로 복귀</button>}
+          <button onClick={() => orient(whiteSide => whiteSide === 'white' ? 'black' : 'white')}>
+            <Icon name="flip" size={17} />판 뒤집기
+          </button>
+          <button onClick={() => {
+            if (reading) jump(0)
+            else { setLine(start); clear() }
+          }}><Icon name="reset" size={16} />{reading ? '처음으로' : '초기화'}</button>
+        </div>
+        <Board key={mode + orientation + game.fen()} game={game} last={history.at(-1)} orientation={orientation}
+          preview={preview} onPlay={makeMove} onMessage={report} />
+        <MoveBar line={active} jump={jump} message={message} report={report} />
+      </section>
+      <aside aria-label={exploring ? '포지션 탐색' : '오프닝 사전'}>
+        {exploring && <Explorer key={game.fen()} data={data} game={game} history={history}
+          open={open} onPlay={makeMove} onPreview={setPreview} browse={() => navigate('catalog')} />}
+        {mode === 'catalog' && <Catalog data={data} query={query} onQuery={setQuery} open={open} />}
+        {reading && <Study study={study} data={data} game={game} history={history}
+          jump={jump} branch={() => branch()} back={() => navigate('catalog')} />}
+      </aside>
+    </main>
+    <dialog ref={help} aria-label="사용법과 자료 출처">
+      <div className="section-head"><h2>체스 오프닝 사전</h2>
+        <Tool name="close" label="닫기" onClick={() => help.current.close()} /></div>
+      <h3>포지션 탐색</h3>
+      <p>기물을 끌거나 출발 칸과 도착 칸을 차례로 누르세요. 점은 이동할 칸, 원은 잡을 수 있는 칸입니다. 같은 기물을 다시 누르면 선택이 풀립니다. 후보 수에 마우스를 올리면 이동 경로가 보입니다.</p>
+      <p>키보드로 체스판에 들어가면 방향키로 칸을 이동하고 Enter로 선택합니다. 판 밖에서는 좌우 방향키로 기보를 넘깁니다.</p>
+      <h3>오프닝 사전</h3>
+      <p>주요 오프닝의 한글 이름, 영문명, ECO 코드나 기보로 검색하세요. 학습 도중 ‘이 위치에서 두기’를 선택하면 내 기보를 보존한 채 다른 수를 둘 수 있습니다.</p>
+      <h3>자료 출처</h3>
+      <p>원본 {data.openings.length.toLocaleString('ko-KR')}개 수순에 한국어 시범 해설을 더했습니다. 후보 순서는 학습용으로 정리했으며 승률이나 엔진 순위와 무관합니다.</p>
+      <a className="link" href={data.source} target="_blank" rel="noreferrer">Lichess Chess Openings · {data.license} <Icon name="external" size={14} /></a>
+    </dialog>
+  </>
+}
+
+export default function App() {
+  const [data, setData] = useState(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch(import.meta.env.BASE_URL + 'data/openings.json', { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw Error(response.status)
+        return response.json()
+      })
+      .then(setData)
+      .catch(() => { if (!controller.signal.aborted) setFailed(true) })
+    return () => controller.abort()
+  }, [])
+  if (failed) return <div className="loading" role="alert">오프닝 자료를 불러오지 못했습니다.
+    <button className="secondary" onClick={() => window.location.reload()}>다시 시도</button></div>
+  if (!data) return <div className="loading" role="status">오프닝 사전을 여는 중…</div>
+  return <Workspace data={data} />
+}

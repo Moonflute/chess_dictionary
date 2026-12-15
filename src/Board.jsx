@@ -1,0 +1,159 @@
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { defaultPieces } from 'react-chessboard'
+import { boardSquares, legalTargets, squareAt } from './boardMoves'
+import './Board.css'
+
+const labels = { p: '폰', r: '룩', n: '나이트', b: '비숍', q: '퀸', k: '킹' }
+
+const Piece = memo(function Piece({ color, type }) {
+  const Shape = defaultPieces[color + type.toUpperCase()]
+  return <span className="piece" aria-hidden="true"><Shape /></span>
+})
+
+function Arrow({ squares, move }) {
+  const a = squares.indexOf(move.slice(0, 2))
+  const b = squares.indexOf(move.slice(2, 4))
+  const dx = b % 8 - a % 8
+  const dy = Math.floor(b / 8) - Math.floor(a / 8)
+  const length = Math.hypot(dx, dy) * 100 - 9
+  return <svg className="preview" aria-hidden="true" viewBox="0 0 800 800">
+    <g transform={`translate(${a % 8 * 100 + 50} ${Math.floor(a / 8) * 100 + 50}) rotate(${Math.atan2(dy, dx) * 180 / Math.PI})`}>
+      <path d={`M18 -9H${length - 36}V-23L${length} 0l-36 23V9H18Z`} />
+    </g>
+  </svg>
+}
+
+function Promotion({ moves, cancel, play }) {
+  const dialog = useRef(null)
+  useEffect(() => { dialog.current.showModal() }, [])
+  return <dialog className="promotion" ref={dialog} aria-label="승격할 기물" onCancel={cancel}>
+    <h2>승격할 기물</h2>
+    <div>{moves.map(m => <button key={m.promotion} onClick={() => play(m.san)}>
+      <Piece color={m.color} type={m.promotion} />{labels[m.promotion]}
+    </button>)}</div>
+    <button onClick={cancel}>취소</button>
+  </dialog>
+}
+
+export default function Board({ game, last, orientation, preview, onPlay, onMessage }) {
+  const [selected, select] = useState(null)
+  const [promotion, promote] = useState(null)
+  const [drag, setDrag] = useState(null)
+  const [focus, setFocus] = useState(52)
+  const pointer = useRef(null)
+  const squares = boardSquares(orientation)
+  const targets = useMemo(() => legalTargets(game, selected), [game, selected])
+  const check = game.isCheck()
+  const own = square => game.get(square)?.color === game.turn()
+
+  function cancel() {
+    pointer.current = null
+    select(null)
+    setDrag(null)
+    promote(null)
+    onMessage('')
+  }
+
+  function place(to) {
+    const matches = targets.get(to)
+    select(null)
+    if (matches?.length === 1) onPlay(matches[0].san)
+    else if (matches) promote(matches)
+    else if (to && to !== selected) onMessage('이 칸으로는 이동할 수 없습니다.')
+  }
+
+  function press(e) {
+    if (e.button !== 0 || !e.isPrimary || pointer.current) return
+    const square = e.target.closest('[data-square]')?.dataset.square
+    if (!square || (!selected && !own(square))) return
+    e.preventDefault()
+    onMessage('')
+    const from = own(square) ? square : null
+    pointer.current = {
+      id: e.pointerId, square, from, toggle: selected === square, moving: false,
+      x: e.clientX, y: e.clientY, rect: e.currentTarget.getBoundingClientRect(),
+    }
+    e.currentTarget.setPointerCapture(e.pointerId)
+    if (from) select(from)
+  }
+
+  function move(e) {
+    const p = pointer.current
+    if (!p?.from || p.id !== e.pointerId) return
+    if (!p.moving && Math.hypot(e.clientX - p.x, e.clientY - p.y) < (e.pointerType === 'touch' ? 7 : 4)) return
+    p.moving = true
+    // The piece follows the pointer even between squares, without re-rendering the board.
+    e.currentTarget.style.setProperty('--drag-x', e.clientX - p.rect.left + 'px')
+    e.currentTarget.style.setProperty('--drag-y', e.clientY - p.rect.top + 'px')
+    const over = squareAt(squares, p.rect, e.clientX, e.clientY)
+    if (p.over !== over) {
+      p.over = over
+      setDrag({ over })
+    }
+  }
+
+  function release(e) {
+    const p = pointer.current
+    if (!p || p.id !== e.pointerId) return
+    pointer.current = null
+    setDrag(null)
+    const to = squareAt(squares, p.rect, e.clientX, e.clientY)
+    if (!p.from) {
+      if (to === p.square) place(to)
+    } else if (to !== p.from) place(to)
+    else if (p.toggle && !p.moving) select(null)
+  }
+
+  function lost(e) {
+    if (pointer.current?.id === e.pointerId) cancel()
+  }
+
+  function keyboard(e) {
+    if (e.key === 'Escape') return cancel()
+    const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 }[e.key]
+    if (!delta) return
+    e.preventDefault()
+    e.stopPropagation()
+    const next = focus + delta
+    if (!squares[next] || (Math.abs(delta) === 1 && (focus >> 3) !== (next >> 3))) return
+    e.currentTarget.querySelector('[data-square="' + squares[next] + '"]').focus()
+  }
+
+  return <>
+    <div className="board" role="group" aria-label="체스판" onPointerDown={press} onPointerMove={move}
+      onPointerUp={release} onPointerCancel={lost} onLostPointerCapture={lost} onKeyDown={keyboard}
+      onContextMenu={e => { e.preventDefault(); cancel() }}>
+      {squares.map((sq, i) => {
+        const piece = game.get(sq)
+        const target = targets.get(sq)?.[0]
+        const capture = target && (target.isCapture() || target.isEnPassant())
+        const active = sq === selected
+        const name = piece ? (piece.color === 'w' ? '백 ' : '흑 ') + labels[piece.type] : '빈 칸'
+        const classes = [
+          'square', (i % 8 + Math.floor(i / 8)) % 2 ? 'dark' : 'light',
+          piece?.color === game.turn() && 'own', active && 'picked', active && drag && 'ghost',
+          (sq === last?.from || sq === last?.to) && 'recent',
+          check && piece?.type === 'k' && piece.color === game.turn() && 'check',
+          target && (capture ? 'capture' : 'legal'), drag?.over === sq && 'over',
+        ].filter(Boolean).join(' ')
+        return <button type="button" key={sq} data-square={sq} className={classes}
+          aria-label={sq + ' ' + name + (capture ? ' 잡기' : target ? ' 이동 가능' : '')}
+          aria-pressed={active} tabIndex={i === focus ? 0 : -1} onFocus={() => setFocus(i)}
+          onClick={e => {
+            // Pointer gestures are already handled above. Keyboard and assistive clicks have no tap count.
+            if (e.detail !== 0) return
+            onMessage('')
+            if (own(sq)) select(active ? null : sq)
+            else if (selected) place(sq)
+          }}>
+          {piece && <Piece {...piece} />}
+          {i % 8 === 0 && <span className="rank" aria-hidden="true">{sq[1]}</span>}
+          {i >= 56 && <span className="file" aria-hidden="true">{sq[0]}</span>}
+        </button>
+      })}
+      {drag && selected && <div className="held"><Piece {...game.get(selected)} /></div>}
+      {preview && !selected && <Arrow squares={squares} move={preview} />}
+    </div>
+    {promotion && <Promotion moves={promotion} cancel={cancel} play={onPlay} />}
+  </>
+}

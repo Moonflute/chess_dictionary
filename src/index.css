@@ -1,0 +1,54 @@
+:root {
+  font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  font-synthesis: none;
+  color-scheme: light;
+  --paper: #fff;
+  --ink: #181818;
+  --body: #464646;
+  --muted: #686868;
+  --rule: #dedede;
+  --heavy: #343434;
+  --wash: #f3f3f3;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --light: #ededed;
+  --dark: #919191;
+  --board-edge: #aaa;
+  --mark: #222;
+  --recent: #0002;
+  --preview: #161616;
+  color: var(--ink);
+  background: var(--paper);
+}
+:root[data-theme="wood"] {
+  --paper: #faf6ed;
+  --ink: #332015;
+  --body: #564537;
+  --muted: #776453;
+  --rule: #d9caba;
+  --heavy: #684326;
+  --wash: #f0e6d8;
+  --light: #f2d6ac;
+  --dark: #b77d50;
+  --board-edge: #754525;
+  --mark: #522b12;
+  --recent: #eaa12170;
+  --preview: #71320b;
+}
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--rule) transparent }
+body, h1, h2, h3, p { margin: 0 }
+body { min-width: 300px; word-break: keep-all; overflow-wrap: anywhere; letter-spacing: -.025em }
+button, input { font: inherit; letter-spacing: inherit; color: inherit }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 0; padding: 0; background: none; cursor: pointer;
+}
+button:disabled { cursor: default; opacity: .32 }
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px }
+svg { flex-shrink: 0 }
+p { line-height: 1.7; color: var(--body); font-size: 15px }
+h1 { font-size: clamp(25px, 2.25vw, 34px); letter-spacing: -.055em; line-height: 1.28 }
+h2 { font-size: 17px; letter-spacing: -.04em }
+h3 { font-size: 15px; margin: 20px 0 5px }
+a { text-decoration: none }
+.muted { color: var(--muted) }

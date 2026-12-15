@@ -1,0 +1,3 @@
+data/sources/lichess/*.tsv text eol=lf
+data/sources/legacy/*.csv -text
+public/openings_db.csv text eol=lf
