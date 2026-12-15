@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from './Board.jsx'
 import Icon from './Icon'
+import ItalianStudy from './ItalianStudy'
+import { SampleFilter, MoveStats } from './Rapid'
 import { moveLabel, notation, play, positionKey, replay, seek, start } from './position'
-import { candidates, displayName, lookup, search, searchIndex } from './library'
+import { candidates, displayName, guideMatch, lookup, rapidStats, search, searchGuide, searchIndex } from './library'
 import './App.css'
 
 function Tool({ name, label, onClick, disabled }) {
@@ -67,13 +69,16 @@ function MoveBar({ line, jump, message, report }) {
   </>
 }
 
-function Explorer({ data, game, history, onPlay, onPreview, open, browse }) {
+function Explorer({ data, game, history, onPlay, onPreview, open, browse, band, setBand }) {
   const [expanded, expand] = useState(false)
   const { lastNamed, note } = lookup(data, history)
   const entry = data.positions[positionKey(game.fen())]
   const current = data.openings[entry?.index]
   const title = current || lastNamed
-  const choices = candidates(data, game)
+  const available = !!data.rapid.positions[positionKey(game.fen())]
+  const sample = band === 'book' ? null : rapidStats(data, game, band)
+  const choices = candidates(data, game, sample)
+  const guide = guideMatch(data.guide, history)
   const played = game.history().join(' ')
   const lesson = history.length >= 5 && data.lessons.find(
     course => (course.moves.join(' ') + ' ').startsWith(played + ' '))
@@ -90,18 +95,24 @@ function Explorer({ data, game, history, onPlay, onPreview, open, browse }) {
       {title && displayName(title) !== title.name && <div className="subtitle">{title.name}</div>}
       {first && <p>기물을 눌러 이동할 칸을 고르거나 직접 끌어서 두세요.</p>}
       {note && <p className="note"><b>{moveLabel(history.at(-1).san, history.length - 1)}</b> {note}</p>}
-      {linked && <button className="link" onClick={() => open(linked, history.length)}>
+      {guide ? <button className="link" onClick={() => open(guide.item, guide.cursor)}>
+        <Icon name="book" size={16} />이탈리안 변형과 계획 보기 <Icon name="right" size={14} />
+      </button> : linked && <button className="link" onClick={() => open(linked, history.length)}>
         <Icon name="book" size={16} />{lesson ? '대표 수순과 계획 보기' : '사전에서 수순 보기'} <Icon name="right" size={14} />
       </button>}
     </section>
-    <div className="section-head"><h2>후보 수</h2><span>전체 {choices.length}개</span></div>
-    {visible.map(({ uci, san, title, note, opening }) => <button key={uci} className="candidate"
+    <div className="section-head choices">
+      <h2>{sample ? '실전에서 둔 수' : '후보 수'} <span>{choices.length}</span></h2>
+      <SampleFilter data={data.rapid} band={band} setBand={setBand} sample={sample} available={available} />
+    </div>
+    {visible.map(({ uci, san, title, note, opening, stats }) => <button key={uci} className="candidate"
       onClick={() => onPlay(san)} onMouseEnter={() => onPreview(uci)} onMouseLeave={() => onPreview(null)}
       onFocus={() => onPreview(uci)} onBlur={() => onPreview(null)}>
       <span className="san">{san}</span>
       <span className="choice-body">
         <strong>{title || '후속 수순'}</strong>
         {(note || (opening && opening.name !== title)) && <small>{note || opening.name}</small>}
+        {stats && <MoveStats stats={stats} total={sample.total} />}
       </span>
       <Icon name="arrow" size={17} />
     </button>)}
@@ -120,7 +131,8 @@ function Catalog({ data, query, onQuery, open }) {
   const [limit, setLimit] = useState(30)
   const index = useMemo(() => searchIndex(data), [data])
   const matches = useMemo(() => search(index, query), [index, query])
-  const lessons = matches.filter(row => row.id)
+  const guide = searchGuide(data.guide, query)
+  const lessons = matches.filter(row => row.id && (!guide || !data.guide.lines.some(l => l.id === row.id)))
   const rows = matches.filter(row => !row.id)
   return <div className="pane catalog">
     <h1>오프닝 찾기</h1>
@@ -129,6 +141,15 @@ function Catalog({ data, query, onQuery, open }) {
       <input type="search" aria-label="오프닝 검색" placeholder="이름, ECO 코드 또는 수순 검색"
         value={query} onChange={e => { onQuery(e.target.value); setLimit(30) }} />
     </div>
+    {guide && <>
+      <div className="section-head"><h2>오프닝 해설</h2></div>
+      <button className="list-row guide-entry" onClick={() => open(guide, guide.start)}>
+        <span className="eco">{data.guide.eco}</span>
+        <span className="choice-body"><strong>{data.guide.title}</strong>
+          <small>대표 변형 4개 · Ng5 비교 · 칼센과 니먼의 실전</small></span>
+        <Icon name="arrow" />
+      </button>
+    </>}
     {lessons.length > 0 && <>
       <div className="section-head"><h2>대표 수순</h2><span>시범 해설 {lessons.length}편</span></div>
       {lessons.map(item => <button className="list-row" key={item.id} onClick={() => open(item)}>
@@ -145,7 +166,7 @@ function Catalog({ data, query, onQuery, open }) {
       <Icon name="right" />
     </button>)}
     {rows.length > limit && <button className="more" onClick={() => setLimit(limit + 30)}>30개 더 보기 <Icon name="down" /></button>}
-    {!matches.length && <p className="empty">검색 결과가 없습니다. 영문 이름이나 수순으로도 찾아보세요.</p>}
+    {!matches.length && !guide && <p className="empty">검색 결과가 없습니다. 영문 이름이나 수순으로도 찾아보세요.</p>}
   </div>
 }
 
@@ -187,6 +208,7 @@ function Workspace({ data }) {
   const [study, setStudy] = useState(null)
   const [mode, setMode] = useState('explore')
   const [query, setQuery] = useState('')
+  const [band, setBand] = useState('book')
   const [orientation, orient] = useState('white')
   const [preview, setPreview] = useState(null)
   const [message, report] = useState('')
@@ -295,10 +317,12 @@ function Workspace({ data }) {
         <MoveBar line={active} jump={jump} message={message} report={report} />
       </section>
       <aside aria-label={exploring ? '포지션 탐색' : '오프닝 사전'}>
-        {exploring && <Explorer key={game.fen()} data={data} game={game} history={history}
+        {exploring && <Explorer key={game.fen()} data={data} game={game} history={history} band={band} setBand={setBand}
           open={open} onPlay={makeMove} onPreview={setPreview} browse={() => navigate('catalog')} />}
         {mode === 'catalog' && <Catalog data={data} query={query} onQuery={setQuery} open={open} />}
-        {reading && <Study study={study} data={data} game={game} history={history}
+        {reading && study.item.section && <ItalianStudy key={study.item.id} data={data} study={study} history={history}
+          jump={jump} branch={() => branch()} back={() => navigate('catalog')} open={open} />}
+        {reading && !study.item.section && <Study study={study} data={data} game={game} history={history}
           jump={jump} branch={() => branch()} back={() => navigate('catalog')} />}
       </aside>
     </main>
@@ -311,8 +335,13 @@ function Workspace({ data }) {
       <h3>오프닝 사전</h3>
       <p>주요 오프닝의 한글 이름, 영문명, ECO 코드나 기보로 검색하세요. 학습 도중 ‘이 위치에서 두기’를 선택하면 내 기보를 보존한 채 다른 수를 둘 수 있습니다.</p>
       <h3>자료 출처</h3>
-      <p>원본 {data.openings.length.toLocaleString('ko-KR')}개 수순에 한국어 시범 해설을 더했습니다. 후보 순서는 학습용으로 정리했으며 승률이나 엔진 순위와 무관합니다.</p>
+      <p>원본 {data.openings.length.toLocaleString('ko-KR')}개 수순에 한국어 시범 해설을 더했습니다. 사전에서는 학습할 수를 먼저 보여줍니다. 실전 빈도는 리체스의 2025년 9월 래피드 일부를 집계한 값입니다. 두 순서 모두 엔진 평가와 무관합니다.</p>
       <a className="link" href={data.source} target="_blank" rel="noreferrer">Lichess Chess Openings · {data.license} <Icon name="external" size={14} /></a>
+      <details className="references">
+        <summary>실전 표본과 이론 참고 자료</summary>
+        <a href={data.rapid.source} target="_blank" rel="noreferrer">Lichess · 래피드 표본 원본 (CC0)</a>
+        {Object.values(data.guide.references).map(ref => <a key={ref.url} href={ref.url} target="_blank" rel="noreferrer">{ref.title}</a>)}
+      </details>
     </dialog>
   </>
 }

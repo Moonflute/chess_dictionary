@@ -1,0 +1,114 @@
+{
+  "italian": {
+    "title": "Wikibooks · 3.Bc4",
+    "url": "https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._Bc4",
+    "scope": "비숍의 방향과 흑의 세 번째 수",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "polerio": {
+    "title": "Wikibooks · 5.exd5",
+    "url": "https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._Bc4/3...Nf6/4._Ng5/4...d5/5._exd5",
+    "scope": "5...Na5와 5...Nxd5 비교",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "piano": {
+    "title": "Chess.com · 주오코 피아노",
+    "url": "https://www.chess.com/openings/Giuoco-Piano-Game",
+    "scope": "4.c3와 5.d3, 5.d4 비교",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "knights": {
+    "title": "Chess.com · 투 나이츠",
+    "url": "https://www.chess.com/openings/Italian-Game-Two-Knights-Defense",
+    "scope": "3...Nf6와 f7 공격",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "evans": {
+    "title": "Chess.com · 에반스 갬빗",
+    "url": "https://www.chess.com/openings/Giuoco-Piano-Game-Evans-Gambit",
+    "scope": "4.b4와 비숍의 응수",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "hungarian": {
+    "title": "Chess.com · 헝가리 디펜스",
+    "url": "https://www.chess.com/openings/Italian-Game-Hungarian-Defense",
+    "scope": "3...Be7",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "sicilian": {
+    "title": "Chess.com · 시실리안",
+    "url": "https://www.chess.com/openings/Sicilian-Defense",
+    "scope": "2.Nf3와 오픈 시실리안",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "closed": {
+    "title": "Chess.com · 클로즈드 시실리안",
+    "url": "https://www.chess.com/openings/Sicilian-Defense-Closed",
+    "scope": "2.Nc3",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "alapin": {
+    "title": "Chess.com · 알라핀",
+    "url": "https://www.chess.com/openings/Alapin-Sicilian-Defense",
+    "scope": "2.c3",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "morra": {
+    "title": "Chess.com · 모라 갬빗",
+    "url": "https://www.chess.com/openings/Sicilian-Defense-Smith-Morra-Gambit",
+    "scope": "2.d4 cxd4 3.c3",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "spanish": {
+    "title": "Chess.com · 루이 로페즈",
+    "url": "https://www.chess.com/openings/Ruy-Lopez-Opening",
+    "scope": "3.Bb5와 흑의 대응",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "berlin": {
+    "title": "Chess.com · 베를린 디펜스",
+    "url": "https://www.chess.com/openings/Ruy-Lopez-Opening-Berlin-Defense",
+    "scope": "3...Nf6",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "scotch": {
+    "title": "Chess.com · 스카치",
+    "url": "https://www.chess.com/openings/Scotch-Game",
+    "scope": "3.d4 이후 중앙 교환",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "gambit": {
+    "title": "Chess.com · 스카치 갬빗",
+    "url": "https://www.chess.com/openings/Scotch-Game-Scotch-Gambit",
+    "scope": "4.Bc4",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "broadcast": {
+    "title": "Lichess · 원 대국",
+    "url": "https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--rapid-open-1-30/round-11/iJTEu9lB/bZXt15xh",
+    "scope": "칼센–니먼, 세계 래피드 2025 11라운드 1~12수",
+    "checked": "2026-12-16",
+    "usage": "CC BY-SA 4.0 · 1~12수 발췌, 시계와 원 주석 제거, SAN 정리"
+  },
+  "study": {
+    "title": "Lichess · 기보 대조",
+    "url": "https://lichess.org/study/embed/ipIng1kz/moABMGsi",
+    "scope": "1.e4부터 12...d5까지 확인, 원 주석 미사용",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  }
+}

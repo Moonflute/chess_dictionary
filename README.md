@@ -24,15 +24,46 @@ Node.js 24와 npm 환경에서 확인했다. 처음 설치할 때 `npm ci`를 �
 - 후보 수에 마우스를 올리면 이동 방향이 보인다. 체스판에 키보드 초점이 있을 때는 방향키와 Enter로 기물을 움직이고, 판 밖에서는 좌우 방향키로 기보를 넘긴다.
 - 상단에서 흑백과 원목 테마를 전환한다. 브라우저 저장소를 쓸 수 있으면 선택한 테마가 다음 방문에도 유지된다.
 - 탐색 예시로 `1.e4 e5 2.Nf3 Nc6` 뒤에 `3.Bc4`, `3.Bb5`, `3.d4`를 비교한다.
+- ‘사전 순서’에서는 주요 갈림길에서 먼저 공부할 수를 앞에 둔다. 표본이 있는 국면에서는 ‘실전 빈도 · 전체’ 또는 레이팅 구간을 골라 사람들이 실제로 둔 수와 결과를 볼 수 있다. 예를 들어 `1.e4 c5`에서 두 목록을 비교해 본다. 빈도와 승률만으로 최선의 수를 판단할 수는 없다.
 - 오프닝 사전에서 한글 주요 계열명, 영문명, ECO 코드나 수순으로 찾는다. 대표 수순에서 ‘이 위치에서 두기’로 탐색하고 ‘내 기보로 복귀’로 돌아간다. 탐색 상태는 현재 탭의 메모리에만 보존된다.
+- ‘이탈리안 게임’에서 피아니시모·클래시컬·투 나이츠·에반스 갬빗의 수순과 계획을 비교한다. ‘Ng5 비교’에서는 흑의 세 번째 수에 따라 누가 g5를 지키는지 확인한다. ‘실전 대국’에서는 칼센이 언제 d4를 뒀고 니먼이 어떻게 대응했는지 살펴본다.
 
 ## 데이터 편집
 
 - `data/sources/lichess/`에 [Lichess Chess Openings](https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074)의 CC0 원본 5개와 출처·해시를 보관한다. 같은 커밋에서 받은 파일로만 판본을 갱신하고 원본 집계 변화를 확인한다.
 - `data/sources/legacy/openings_db.csv`는 최초 파일 보존본이다. `public/openings_db.csv`는 쉼표를 복구한 기존 20행이다. 오프닝 판정에는 국면 색인을 사용한다.
 - `content/lessons.json`에 대표 수순과 양측 계획·참고 링크를, `content/notes.json`에 수순별 추가 해설을 둔다. 키는 수순 ID와 착수 순번(반수)·SAN이다. 예를 들어 I1의 `7 c3`은 백의 4번째 수다. 공통 수순은 한 번만 등록한다.
-- `scripts/build-data.js`가 모든 원본을 검사하고 `public/data/openings.json`을 생성한다. 직접 수정하지 않는다. 조회에는 기물 배치·차례·캐슬링·합법 앙파상 칸을 사용하며 재생과 무르기에는 실제 기보를 사용한다.
-- 첫 세 계열의 여섯 대표 수순은 전략 해설을 검토 중인 시범 자료다. 통계·엔진 점수·선정 채널 영상은 아직 포함하지 않았다.
+- `content/candidates.json`에 국면을 나타내는 SAN 수순과 각 후보의 짧은 설명을 순서대로 둔다. 같은 국면에 도달한 모든 수순에서 공유한다. 이탈리안·루이 로페즈·스카치 478개 수순에서 3수째부터 4수째까지 28개 갈림길의 114개 후보 모두에 착수 전후 해설이 있는지 테스트한다.
+- 위 범위와 이탈리안 학습 기보의 3~8수에서 표본이 충분한 29개 국면을 따로 검사한다. 전체 표본에서 국면별 선택률이 5% 이상인 113개 수에 모두 해설을 연결했다. 이 중 사전 경로에 없는 40개는 실전 목록과 직접 착수에서 볼 수 있다. 사전 후보와 실전 후보는 서로 겹친다.
+- `content/italian.json`에서 이탈리안 학습 순서와 주요 장면을 편집한다. I1·I2는 기존 기보를 재사용하고 나머지는 공통 수순 뒤에 `tail`을 붙인다. 대표 변형의 해설은 직접 둔 기보에도 연결한다. 실수 예시와 대회 기보는 별도 학습 자료로 둔다.
+- `content/references.json`에 참고한 이론 자료와 기보의 URL, 용도, 확인일, 사용 범위를 남긴다. [Wikibooks](https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._Bc4)와 [Chess.com](https://www.chess.com/openings/Giuoco-Piano-Game) 등의 자료를 대조하고 한국어 해설은 새로 작성했다. 전략 해설은 시범 자료로 추가 검토가 필요하다.
+- `content/videos.json`의 `channels`에 사용자가 선정한 채널의 `id`와 `name`을 기록한다. `videos`에는 `channel`(채널 ID), `videoId`, `title`, `line`(수순 ID), `point`(학습 내용), `checked`(확인일), `status`를 둔다. 시작 구간을 확인한 경우 `start`에 초를 넣는다. 선정 채널의 `reviewed` 항목만 게시하며 현재 두 목록은 비어 있다.
+- `scripts/build-data.js`와 `scripts/build-study.js`가 원본을 검사하고 `public/data/openings.json`을 생성한다. 직접 수정하지 않는다. 조회에는 기물 배치·차례·캐슬링·합법 앙파상 칸을 사용하며 재생과 무르기에는 실제 기보를 사용한다.
+
+## 실전 통계
+
+[Lichess의 2025년 9월 공개 기보](https://huggingface.co/datasets/Lichess/standard-chess-games/tree/de4e636eddf568a9394cc01fb0b9e1da04a6babf/data/year=2025/month=09)에서 12개 시간 구간을 정해 각 64,000판을 읽었다. [CC0](https://database.lichess.org/#standard_games) 자료를 2026-12-15 UTC에 집계했다. 시간대에 따라 결과가 달라질 수 있고 한 달 전체나 최근 유행을 대표하지 않는다.
+
+- 768,000판 중 일반 레이팅 래피드(`Rated Rapid game`)로 정상 종료 또는 시간패한 104,398판을 사용했다. 대회, 봇, 중복 기보, 레이팅이나 결과가 불명확한 기보는 제외한다.
+- 한 판에서 첫 8수(16반수)까지 재생한다. 같은 국면은 첫 방문에서 실제로 다음 수를 둔 경우만 센다. 사전 밖 착수도 분모에 포함한다. **두는 사람**의 레이팅에 따라 1200 미만, 1200~1599, 1600~1999, 2000 이상으로 나눈다.
+- 전체에서 200판 이상인 321개 국면을 저장했다. 선택한 구간에서 200판 미만이면 사전 순서를 사용한다. 각 수의 표본이 50판 미만이면 승무패 비율을 생략한다. 결과 표시는 백승·무승부·흑승 순이다.
+- `data/sources/rapid.json`에 원본 버전과 파일별 SHA-256, 읽은 블록의 범위와 해시, 집계 내역을 둔다. `positions`는 국면 키와 UCI 수에 레이팅 네 구간의 백승·무·흑승 건수 12개를 연결한다. 계정명, 대국 ID, 개별 기보는 저장하지 않는다.
+
+일반 빌드와 배포는 저장된 집계본을 사용한다. 원자료를 다시 집계할 때만 Python 3.10 환경에서 다음 순서로 실행한다. 월별 파일의 일부를 네트워크로 내려받으며 집계본을 갱신한다.
+
+```sh
+python -m pip install chess==1.11.2 requests==2.33.1 pyarrow==24.0.0
+npm run data:build
+python scripts/sample-rapid.py
+npm run data:build
+npm run data:check
+npm test
+```
+
+## 대회 기보와 전술 검증
+
+- [칼센–니먼, 2025 세계 래피드 11라운드](https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--rapid-open-1-30/round-11/iJTEu9lB/bZXt15xh)의 Lichess 중계 기보에서 1~12수를 발췌했다. 시계와 원 주석을 제거하고 SAN을 정리했다. 이 기보 발췌본은 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)으로 제공한다.
+- `data/sources/italian-tactics.json`은 [Stockfish 19 WASM](https://www.npmjs.com/package/stockfish/v/19.0.2)의 단일 스레드 버전으로 `Ng5` 관련 네 국면을 깊이 18, MultiPV 3으로 분석한 기록이다. 각 후보에서 최대 8반수와 백 기준 평가를 남겼다. 테스트는 기보 합법성과 핵심 응수를 대조한다. 엔진과 평가 수치는 사이트에 싣지 않는다.
 
 ## 배포
 

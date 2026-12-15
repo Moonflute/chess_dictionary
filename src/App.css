@@ -4,7 +4,7 @@
   --gap: clamp(32px, 5.2vw, 86px);
   --top: clamp(15px, 3.4vh, 44px);
   --tools: 148px;
-  --board: min(704px, 47vw, max(356px, 100dvh - var(--bar) - var(--tools) - 2 * var(--top)));
+  --board: min(704px, 47vw, max(356px, 100dvh - var(--bar) - var(--tools) - 2 * var(--top) - 1px));
   --panel: min(536px, 100% - var(--board) - var(--gap));
   --width: min(1380px, var(--board) + var(--gap) + 536px + 2 * var(--side));
 }
@@ -114,6 +114,44 @@ dialog { background: var(--paper); padding: 24px; border-radius: 5px; border: 1p
 dialog .section-head { margin: 0 }
 dialog p { font-size: 14px; margin-top: 6px }
 dialog::backdrop { background: #0007 }
+.section-head.choices { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; padding-bottom: 8px }
+.choices h2 span { font: 400 14px var(--mono); margin-left: 3px }
+.sample-filter { display: contents }
+.sample-filter select {
+  font-family: inherit; font-size: 14px; font-weight: 500; letter-spacing: -.025em;
+  max-width: 100%; padding: 5px 4px; border: 1px solid var(--rule); border-radius: 3px;
+  color: var(--body); background: var(--paper); cursor: pointer;
+}
+.method, .sample-filter small { grid-column: 1 / -1; font-size: 13px; color: var(--muted) }
+summary { cursor: pointer }
+.method p { font-size: 13px; margin-top: 6px }
+.numbers { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; margin-top: 6px; color: var(--body); font-size: 13px; font-variant-numeric: tabular-nums }
+.numbers b { color: var(--ink) }
+.numbers span { color: var(--muted); font-size: 12px }
+.guide-top, .guide-tabs, .variations, .stops, .reading { display: flex; align-items: center; flex-wrap: wrap }
+.guide-top { justify-content: space-between; margin-bottom: 10px }
+.guide-top .link { margin: 0; color: var(--muted) }
+.guide-tabs { margin: 12px 0 14px; border-bottom: 1px solid var(--rule); gap: 25px }
+.guide-tabs button { font-size: 15px; padding: 10px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted) }
+.guide-tabs button[aria-pressed=true] { color: var(--ink); font-weight: 700; border-color: var(--heavy) }
+.variations { gap: 5px }
+.variations button { font-size: 14px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 2px }
+.variations button[aria-pressed=true] { color: var(--paper); background: var(--ink); border-color: var(--ink) }
+.guide h2 { font-size: 19px; margin-top: 20px }
+.guide .playline { margin: 12px 0; padding-block: 8px }
+.guide .note { min-height: 3.4em }
+.guide .study-actions { margin: 13px 0 }
+.match-title, .credit { color: var(--muted); font-size: 13px }
+.stops { gap: 6px; font-size: 13px; color: var(--muted) }
+.stops button { font: 500 13px var(--mono); padding: 8px 5px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px }
+.focus-text { padding-block: 12px 17px }
+.guide .plans { border-color: var(--rule); padding: 0 }
+.guide .plans h3 { margin-top: 13px }
+.reading { gap: 12px 18px; margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid var(--rule) }
+.reading a, .credit a, .method a, .references a { color: var(--body); font-size: 13px; text-decoration: underline; text-underline-offset: 3px }
+.reading a { display: inline-flex; gap: 4px; align-items: center }
+.references { margin-top: 15px; font-size: 14px }
+.references a { display: block; padding-top: 9px }
 @media (hover: hover) {
   .tool:not(:disabled):hover, .more:hover, .strip button:not([aria-current]):hover,
   .playline button:not([aria-current]):hover, .list-row:hover, .secondary:hover, .candidate:hover { background: var(--wash) }
@@ -162,6 +200,13 @@ dialog::backdrop { background: #0007 }
   .section-head { margin-top: 14px }
   h1 { font-size: 23px }
   .intro p { font-size: 14px; margin-top: 6px }
+  .guide-tabs { gap: 18px }
+  .variations button { flex: 1 1 40%; padding: 9px 5px }
+  .variations button:nth-last-child(3):first-child, .variations button:nth-last-child(3):first-child ~ button { flex-basis: 29% }
+  .sample-filter select { font-size: 14px; min-height: 36px }
+  .choices h2 { font-size: 15px }
+  .guide .playline button { min-height: 36px }
+  .guide .study-actions button { padding-inline: 10px }
 }
 @media (max-width: 374px) {
   .brand { font-size: 15px; gap: 4px }

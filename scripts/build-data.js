@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import Papa from 'papaparse'
 import { positionKey, moveKey, replay } from '../src/position.js'
+import { buildStudy, checkedRapid } from './build-study.js'
 
 const read = file => readFileSync(file, 'utf8')
 const dir = 'data/sources/lichess/'
@@ -101,7 +102,16 @@ for (const [id, items] of Object.entries(byLesson)) {
 }
 
 const output = 'public/data/openings.json'
-const json = JSON.stringify({ source, license, openings, positions, lessons, notes })
+const rapid = checkedRapid()
+const { guide, guidance } = buildStudy(lessons, positions, rapid)
+for (const line of guide.lines.filter(item => item.section === 'routes')) {
+  insert(line.moves)
+  for (const [ply, text] of Object.entries(line.byStep)) {
+    const key = line.moves.slice(0, Number(ply)).join(' ')
+    notes[key] ??= text
+  }
+}
+const json = JSON.stringify({ source, license, openings, positions, lessons, notes, guide, guidance, rapid })
 if (process.argv.includes('--check')) {
   assert.equal(read(output) === json, true, 'Run npm run data:build to refresh the index')
 } else {

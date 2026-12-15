@@ -1,4 +1,4 @@
-import { moveKey, notation, positionKey } from './position.js'
+import { moveKey, notation, positionKey, replay } from './position.js'
 
 const families = {
   "King's Pawn Game": '킹스 폰 오프닝',
@@ -37,13 +37,21 @@ const families = {
 }
 
 const variants = {
-  'Normal Variation': '기본형', 'Giuoco Piano': '주오코 피아노',
+  'Normal Variation': '기본형', 'Normal': '기본형', 'Giuoco Piano': '주오코 피아노',
   'Hungarian Defense': '헝가리 디펜스', 'Two Knights Defense': '투 나이츠 디펜스',
   'Morphy Defense': '모피 디펜스', 'Berlin Defense': '베를린 디펜스',
   'Classical Variation': '클래시컬 변형', 'Exchange Variation': '교환 변형',
   'Mieses Variation': '미제스 변형', 'Giuoco Pianissimo': '피아니시모',
   'London System': '런던 시스템', 'Najdorf Variation': '나이도프 변형',
   'Dragon Variation': '드래곤 변형', 'Advanced Variation': '전진 변형',
+  'Evans Gambit': '에반스 갬빗', 'Jerome Gambit': '제롬 갬빗', 'Knight Attack': '나이트 어택',
+  'Anti-Fried Liver Defense': '안티 프라이드 리버 디펜스', 'Paris Defense': '파리 디펜스',
+  'Rousseau Gambit': '루소 갬빗', 'Blackburne-Kostić Gambit': '블랙번 코스티치 갬빗',
+  'Rosentreter Gambit': '로젠트레터 갬빗', 'Italian Variation': '이탈리안 변형',
+  'Open Variation': '오픈 변형', "Modern Bishop's Opening": '모던 비숍 오프닝',
+  'Alapin Variation': '알라핀 변형', 'Closed': '클로즈드', 'Smith-Morra Gambit': '스미스 모라 갬빗',
+  'Bowdler Attack': '보들러 어택', 'Steinitz Defense': '슈타이니츠 디펜스',
+  'Polerio Defense': '폴레리오 디펜스',
 }
 
 export function displayName(item) {
@@ -98,6 +106,9 @@ const priorities = {
   'd4 Nf6': 'c4 Nf3 Bf4',
 }
 
+const orders = new Map(Object.entries(priorities).map(([path, sans]) =>
+  [positionKey(replay(path ? path.split(' ') : []).fen()), sans.split(' ')]))
+
 const shortNotes = {
   'e4': '중앙의 d5와 f5를 통제하고 비숍과 퀸의 길을 엽니다.',
   'd4': '퀸이 지키는 폰으로 중앙을 차지하고 c4 전진을 준비합니다.',
@@ -119,7 +130,8 @@ export function lookup(data, history) {
   for (const move of history) {
     const entry = data.positions[positionKey(move.after)]
     if (entry?.index != null) lastNamed = data.openings[entry.index]
-    note = data.positions[positionKey(move.before)]?.next[moveKey(move)]?.note
+    const key = positionKey(move.before)
+    note = data.guidance[key]?.[moveKey(move)] || data.positions[key]?.next[moveKey(move)]?.note
   }
   const path = history.map(move => move.san).join(' ')
   return { lastNamed, note: exceptions[path] || data.notes[path] || note }
@@ -131,22 +143,61 @@ const exceptions = {
   'e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 Nxe5': '흑은 Qd4로 나이트와 e4 폰을 동시에 노립니다. 백이 폰 하나를 그대로 지킬 수 있는 상황은 아닙니다.',
 }
 
-export function candidates(data, game) {
-  const current = data.positions[positionKey(game.fen())]
+export function rapidStats(data, game, band = 'all') {
+  const sample = data.rapid.positions[positionKey(game.fen())]
+  if (!sample) return null
+  let total = 0
+  const results = {}
+  for (const [uci, counts] of Object.entries(sample)) {
+    const wdl = [0, 0, 0]
+    for (let i = 0; i < counts.length; i++) {
+      if (band === 'all' || Number(band) === Math.floor(i / 3)) wdl[i % 3] += counts[i]
+    }
+    const games = wdl[0] + wdl[1] + wdl[2]
+    total += games
+    if (games) results[uci] = { games, wdl: games >= 50 ? wdl : null }
+  }
+  return total >= 200 ? { total, results } : null
+}
+
+export function candidates(data, game, sample = null) {
+  const key = positionKey(game.fen())
+  const current = data.positions[key]
   const played = game.history().join(' ')
-  const preferred = priorities[played]?.split(' ') || []
-  const choices = Object.entries(current?.next || {}).map(([uci, move]) => {
-    const target = data.positions[move.target]
-    const opening = data.openings[target.index]
+  const guidance = data.guidance[key] || {}
+  const preferred = orders.get(key)
+  const legal = sample ? new Map(game.moves({ verbose: true }).map(m => [moveKey(m), m])) : null
+  const choices = Object.keys(sample?.results || current?.next || {}).map(uci => {
+    const edge = current?.next[uci]
+    const move = edge || legal.get(uci)
+    const target = data.positions[edge?.target ?? positionKey(move.after)]
+    const opening = data.openings[target?.index]
     const path = (played + ' ' + move.san).trim()
     const course = data.lessons.find(x => (x.moves.join(' ') + ' ').startsWith(path + ' '))
-    const order = preferred.indexOf(move.san)
+    const order = preferred ? preferred.indexOf(move.san) : Object.keys(guidance).indexOf(uci)
+    const note = exceptions[path] || shortNotes[path] || guidance[uci] || data.notes[path] || edge?.note
     return {
       uci, san: move.san, opening, course,
-      title: opening ? displayName(opening) : course?.variation,
-      note: shortNotes[path] || move.note,
-      order: order >= 0 ? order : course ? 20 : move.note ? 30 : 40,
+      title: opening ? displayName(opening) : course?.variation || (!edge ? '사전 밖의 수' : ''),
+      note, stats: sample?.results[uci],
+      order: order >= 0 ? order : course ? 20 : note ? 30 : 40,
     }
   })
-  return choices.sort((a, b) => a.order - b.order || a.san.localeCompare(b.san, 'en'))
+  return choices.sort((a, b) => sample ? b.stats.games - a.stats.games : a.order - b.order)
+}
+
+export function guideMatch(guide, history) {
+  const path = history.map(m => m.san).join(' ')
+  if (!(path + ' ').startsWith(guide.root.join(' ') + ' ')) return null
+  const item = guide.lines.find(line => (line.moves.join(' ') + ' ').startsWith(path + ' '))
+  return item ? { item, cursor: history.length } : { item: guide.lines[0], cursor: guide.root.length }
+}
+
+export function searchGuide(guide, query) {
+  const key = clean(query)
+  if (['ng5', 'ng5비교'].includes(key)) return guide.lines.find(l => l.section === 'knight')
+  const routes = guide.lines.filter(l => [l.label, l.variation, l.eco, l.name || '', notation(l.moves),
+    l.moves.join(' ')].some(text => clean(text).includes(key)))
+  return routes[0] || ([guide.title, guide.name, guide.eco, ...guide.aliases]
+    .some(text => clean(text).includes(key)) ? guide.lines[0] : null)
 }
