@@ -1,4 +1,64 @@
 {
+  "ki91": {
+    "title": "카르포프 – 카스파로프 · 1991 원 기보",
+    "url": "https://historicchessgames.com/games/tilburg-1991-karpov-kasparov-27/",
+    "scope": "카르포프 – 카스파로프 · 1991 틸뷔르흐 대회 7국 전체 228반수",
+    "checked": "2026-12-16",
+    "usage": "교육용 개별 대국 기록과 착수만 사용. 원문과 주석 제외.",
+    "terms": "https://historicchessgames.com/terms/"
+  },
+  "ni08": {
+    "title": "아난드 – 크람니크 · 2008 원 기보",
+    "url": "https://historicchessgames.com/games/world-championship-2008-anand-kramnik-2/",
+    "scope": "아난드 – 크람니크 · 2008 세계선수권 2국 전체 64반수",
+    "checked": "2026-12-16",
+    "usage": "교육용 개별 대국 기록과 착수만 사용. 원문과 주석 제외.",
+    "terms": "https://historicchessgames.com/terms/"
+  },
+  "gr14": {
+    "title": "아난드 – 칼센 · 2014 원 기보",
+    "url": "https://historicchessgames.com/games/world-championship-2014-anand-carlsen-1/",
+    "scope": "아난드 – 칼센 · 2014 세계선수권 1국 전체 95반수",
+    "checked": "2026-12-16",
+    "usage": "교육용 개별 대국 기록과 착수만 사용. 원문과 주석 제외.",
+    "terms": "https://historicchessgames.com/terms/"
+  },
+  "qi84": {
+    "title": "카스파로프 – 카르포프 · 1984 원 기보",
+    "url": "https://historicchessgames.com/games/world-championship-1984-kasparov-karpov-14/",
+    "scope": "카스파로프 – 카르포프 · 1984 세계선수권 14국 전체 31반수",
+    "checked": "2026-12-16",
+    "usage": "교육용 개별 대국 기록과 착수만 사용. 원문과 주석 제외.",
+    "terms": "https://historicchessgames.com/terms/"
+  },
+  "ki": {
+    "title": "Wikipedia · 킹스 인디언",
+    "url": "https://en.wikipedia.org/wiki/King%27s_Indian_Defence",
+    "scope": "클래시컬의 중앙 봉쇄, 제미시, 포 폰스 어택",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
+  "ni": {
+    "title": "Wikipedia · 님조 인디언",
+    "url": "https://en.wikipedia.org/wiki/Nimzo-Indian_Defence",
+    "scope": "c3 교환과 루빈스타인, Qc2, f3",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
+  "gr": {
+    "title": "Wikipedia · 그륀펠드",
+    "url": "https://en.wikipedia.org/wiki/Gr%C3%BCnfeld_Defence",
+    "scope": "교환형의 e4와 Bd2, 러시안 시스템",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
+  "qi": {
+    "title": "Wikipedia · 퀸스 인디언",
+    "url": "https://en.wikipedia.org/wiki/Queen%27s_Indian_Defence",
+    "scope": "Ba6와 Bb7, 페트로시안의 a3",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
   "qgame": {
     "title": "크람니크 – 아난드 · 2008 원 기보",
     "url": "https://historicchessgames.com/games/world-championship-2008-kramnik-anand-1/",

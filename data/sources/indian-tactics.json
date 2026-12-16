@@ -1,0 +1,120 @@
+{
+  "engine": "Stockfish 19 WASM",
+  "package": "stockfish@19.0.2",
+  "binary": "stockfish-19-single.js",
+  "source": "https://www.npmjs.com/package/stockfish/v/19.0.2",
+  "date": "2026-12-16",
+  "perspective": "white",
+  "multiPV": 3,
+  "depth": 18,
+  "analyses": [
+    {
+      "path": "d4 Nf6 c4 e6 Nc3 Bb4 e3 O-O Bd3 d5 Nf3 c5 O-O Nc6",
+      "fen": "r1bq1rk1/pp3ppp/2n1pn2/2pp4/1bPP4/2NBPN2/PP3PPP/R1BQ1RK1 w - -",
+      "lines": [
+        {
+          "nodes": 670971,
+          "depth": 18,
+          "cp": 34,
+          "mate": null,
+          "moves": "cxd5 exd5 dxc5 Bxc5 h3 Qe7 b3 Rd8"
+        },
+        {
+          "nodes": 670971,
+          "depth": 18,
+          "cp": 17,
+          "mate": null,
+          "moves": "a3 Bxc3 bxc3 Qc7 a4 dxc4 Bxc4 Rd8"
+        },
+        {
+          "nodes": 670971,
+          "depth": 18,
+          "cp": 5,
+          "mate": null,
+          "moves": "dxc5 dxc4 Bxc4 Bxc5 h3 Qxd1 Rxd1 b6"
+        }
+      ]
+    },
+    {
+      "path": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O Nc6 d5",
+      "fen": "r1bq1rk1/ppp2pbp/2np1np1/3Pp3/2P1P3/2N2N2/PP2BPPP/R1BQ1RK1 b - -",
+      "lines": [
+        {
+          "nodes": 799224,
+          "depth": 18,
+          "cp": 65,
+          "mate": null,
+          "moves": "Ne7 b4 a5 bxa5 Rxa5 a4 Ra8 Nd2"
+        },
+        {
+          "nodes": 799224,
+          "depth": 18,
+          "cp": 85,
+          "mate": null,
+          "moves": "Nb8 c5 Na6 cxd6 cxd6 Be3 Ng4 Bd2"
+        },
+        {
+          "nodes": 799224,
+          "depth": 18,
+          "cp": 102,
+          "mate": null,
+          "moves": "Nd4 Nxd4 exd4 Qxd4 Nd7 Qd1 Nc5 Be3"
+        }
+      ]
+    },
+    {
+      "path": "d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4",
+      "fen": "rnbqkb1r/ppp1pp1p/6p1/3n4/3PP3/2N5/PP3PPP/R1BQKBNR b KQkq -",
+      "lines": [
+        {
+          "nodes": 972188,
+          "depth": 18,
+          "cp": 31,
+          "mate": null,
+          "moves": "Nxc3 bxc3 Bg7 Nf3 c5 Be2 Nc6 d5"
+        },
+        {
+          "nodes": 972188,
+          "depth": 18,
+          "cp": 113,
+          "mate": null,
+          "moves": "Nb6 Be3 Bg7 h4 Nc6 Nf3 O-O Be2"
+        },
+        {
+          "nodes": 972188,
+          "depth": 18,
+          "cp": 144,
+          "mate": null,
+          "moves": "Nf6 Qa4+ c6 Nf3 Bg7 Be2 O-O O-O"
+        }
+      ]
+    },
+    {
+      "path": "d4 Nf6 c4 e6 Nf3 b6 g3 Ba6 b3 Bb4+",
+      "fen": "rn1qk2r/p1pp1ppp/bp2pn2/8/1bPP4/1P3NP1/P3PP1P/RNBQKB1R w KQkq -",
+      "lines": [
+        {
+          "nodes": 1020938,
+          "depth": 18,
+          "cp": 38,
+          "mate": null,
+          "moves": "Bd2 Be7 Nc3 d5 cxd5 Nxd5 Bg2 Nd7"
+        },
+        {
+          "nodes": 1020938,
+          "depth": 18,
+          "cp": -37,
+          "mate": null,
+          "moves": "Nbd2 Bc3 Rb1 Bb7 Qc2 Bxf3 exf3 Bxd4"
+        },
+        {
+          "nodes": 1020938,
+          "depth": 18,
+          "cp": -120,
+          "mate": null,
+          "moves": "Nfd2 Bb7 f3 Ng4 Bb2 Ne3 Qc1 Nxf1"
+        }
+      ]
+    }
+  ]
+}
