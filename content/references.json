@@ -1,4 +1,55 @@
 {
+  "qgame": {
+    "title": "크람니크 – 아난드 · 2008 원 기보",
+    "url": "https://historicchessgames.com/games/world-championship-2008-kramnik-anand-1/",
+    "scope": "크람니크 – 아난드 · 2008 세계선수권 1국 전체 64반수",
+    "checked": "2026-12-16",
+    "usage": "교육용 개별 대국 기록과 착수만 사용. 원문과 주석 제외.",
+    "terms": "https://historicchessgames.com/terms/"
+  },
+  "l23": {
+    "title": "딩리런 – 네폼니아치 · 2023 원 기보",
+    "url": "https://historicchessgames.com/games/world-championship-2023-ding-nepomniachtchi-6/",
+    "scope": "딩리런 – 네폼니아치 · 2023 세계선수권 6국 전체 87반수",
+    "checked": "2026-12-16",
+    "usage": "교육용 개별 대국 기록과 착수만 사용. 원문과 주석 제외.",
+    "terms": "https://historicchessgames.com/terms/"
+  },
+  "qg": {
+    "title": "Wikipedia · 퀸스 갬빗",
+    "url": "https://en.wikipedia.org/wiki/Queen%27s_Gambit",
+    "scope": "2.c4와 흑의 응수",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
+  "qd": {
+    "title": "Wikipedia · 퀸스 갬빗 거절",
+    "url": "https://en.wikipedia.org/wiki/Queen%27s_Gambit_Declined",
+    "scope": "정통 수비의 비숍 전개와 세미슬라브",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
+  "qa": {
+    "title": "Wikipedia · 퀸스 갬빗 수락",
+    "url": "https://en.wikipedia.org/wiki/Queen%27s_Gambit_Accepted",
+    "scope": "c4의 회수와 b5 수비의 위험",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
+  "sl": {
+    "title": "Wikipedia · 슬라브",
+    "url": "https://en.wikipedia.org/wiki/Slav_Defence",
+    "scope": "교환형과 세미슬라브의 분기",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
+  "lnd": {
+    "title": "Wikipedia · 런던 시스템",
+    "url": "https://en.wikipedia.org/wiki/London_System",
+    "scope": "Bf4의 시점, 대칭 전개, 흑의 c5와 g6",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
   "n23": {
     "title": "네폼니아치 – 딩리런 · 2023 원 기보",
     "url": "https://historicchessgames.com/games/world-championship-2023-nepomniachtchi-ding-7/",

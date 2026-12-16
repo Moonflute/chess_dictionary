@@ -156,6 +156,24 @@ test('Korean names, aliases, comparison tabs, players, ECO and SAN open the righ
   assert.ok(!candidates(db, play('e4 e5 Nf3 Nc6 Bc4 Bc5')).some(c => c.san === 'Ng5'))
 })
 
+test('London move orders share a position but retain their own paths to the lesson', () => {
+  const games = ['d4 Nf6 Nf3 d5 Bf4', 'd4 d5 Nf3 Nf6 Bf4'].map(play)
+  const [a, b] = games.map(game => guideMatch(db.guides, history(game)))
+  assert.equal(positionKey(games[0].fen()), positionKey(games[1].fen()))
+  const choices = games.map(game => candidates(db, game).map(m => m.san))
+  assert.deepEqual(new Set(choices[0]), new Set(choices[1]))
+  assert.equal(choices[0].length, choices[1].length)
+  assert.equal(a.item.id, 'LD2')
+  assert.equal(b.item.id, 'LD4')
+  for (const [i, match] of [a, b].entries()) {
+    assert.deepEqual(match.item.moves.slice(0, match.cursor), games[i].history())
+    assert.equal(choices[i][0], match.item.moves[match.cursor])
+  }
+  assert.equal(guideMatch(db.guides, history(play('d4 d5'))), null)
+  assert.equal(guideMatch(db.guides, history(play('d4 d5 c4'))).item.family, 'queens-gambit')
+  assert.equal(searchGuide(db.guides.find(g => g.id === 'queens-gambit'), '세미슬라브').id, 'QG4')
+})
+
 test('Ng5 examples and independent engine lines agree on legal replies', () => {
   const tactics = read('data/sources/italian-tactics.json')
   for (const [i, branch] of tactics.analyses.entries()) {
