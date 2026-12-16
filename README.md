@@ -27,6 +27,9 @@ Node.js 24와 npm 환경에서 확인했다. 처음 설치할 때 `npm ci`를 �
 - ‘사전 순서’에서는 주요 갈림길에서 먼저 공부할 수를 앞에 둔다. 표본이 있는 국면에서는 ‘실전 빈도 · 전체’ 또는 레이팅 구간을 골라 사람들이 실제로 둔 수와 결과를 볼 수 있다. 예를 들어 `1.e4 c5`에서 두 목록을 비교해 본다. 빈도와 승률만으로 최선의 수를 판단할 수는 없다.
 - 오프닝 사전에서 한글 주요 계열명, 영문명, ECO 코드나 수순으로 찾는다. 대표 수순에서 ‘이 위치에서 두기’로 탐색하고 ‘내 기보로 복귀’로 돌아간다. 탐색 상태는 현재 탭의 메모리에만 보존된다.
 - ‘이탈리안 게임’에서 피아니시모·클래시컬·투 나이츠·에반스 갬빗의 수순과 계획을 비교한다. ‘Ng5 비교’에서는 흑의 세 번째 수에 따라 누가 g5를 지키는지 확인한다. ‘실전 대국’에서는 칼센이 언제 d4를 뒀고 니먼이 어떻게 대응했는지 살펴본다.
+- ‘루이 로페즈’에서는 브레이어·베를린·교환·오픈 디펜스를 비교한다. ‘e5 비교’에서 `4.Bxc6 dxc6` 뒤 바로 폰을 잡는 경우와 캐슬링 후 잡는 경우, h파일이 열리는 함정을 확인한다.
+- ‘스카치 게임’에서는 클래시컬·미제스·스카치 갬빗·괴링 갬빗을 비교한다. ‘c6 교환’에서 `5.Nxc6 Qf6` 뒤 f2 메이트를 막는 수와 `5.Be3`을 먼저 뒀을 때의 차이를 확인한다.
+- 브레이어와 미제스의 ‘실전에서 이어 보기’는 대표 수순이 끝난 바로 그 국면으로 이동한다. ‘실전 대국’ 탭에서는 주요 장면과 다음 해설로 건너뛰거나 한 수씩 끝까지 재생한다. 두 세계선수권 대국은 ‘전체 PGN 저장’으로 주석 없는 기보를 내려받을 수 있다.
 
 ## 데이터 편집
 
@@ -34,8 +37,9 @@ Node.js 24와 npm 환경에서 확인했다. 처음 설치할 때 `npm ci`를 �
 - `data/sources/legacy/openings_db.csv`는 최초 파일 보존본이다. `public/openings_db.csv`는 쉼표를 복구한 기존 20행이다. 오프닝 판정에는 국면 색인을 사용한다.
 - `content/lessons.json`에 대표 수순과 양측 계획·참고 링크를, `content/notes.json`에 수순별 추가 해설을 둔다. 키는 수순 ID와 착수 순번(반수)·SAN이다. 예를 들어 I1의 `7 c3`은 백의 4번째 수다. 공통 수순은 한 번만 등록한다.
 - `content/candidates.json`에 국면을 나타내는 SAN 수순과 각 후보의 짧은 설명을 순서대로 둔다. 같은 국면에 도달한 모든 수순에서 공유한다. 이탈리안·루이 로페즈·스카치 478개 수순에서 3수째부터 4수째까지 28개 갈림길의 114개 후보 모두에 착수 전후 해설이 있는지 테스트한다.
-- 위 범위와 이탈리안 학습 기보의 3~8수에서 표본이 충분한 29개 국면을 따로 검사한다. 전체 표본에서 국면별 선택률이 5% 이상인 113개 수에 모두 해설을 연결했다. 이 중 사전 경로에 없는 40개는 실전 목록과 직접 착수에서 볼 수 있다. 사전 후보와 실전 후보는 서로 겹친다.
-- `content/italian.json`에서 이탈리안 학습 순서와 주요 장면을 편집한다. I1·I2는 기존 기보를 재사용하고 나머지는 공통 수순 뒤에 `tail`을 붙인다. 대표 변형의 해설은 직접 둔 기보에도 연결한다. 실수 예시와 대회 기보는 별도 학습 자료로 둔다.
+- 위 범위와 세 계열 학습 기보의 3~8수에서 표본이 충분한 31개 국면을 따로 검사한다. 전체 표본에서 국면별 선택률이 5% 이상인 122개 수에 모두 해설을 연결했다. 이 중 사전 경로에 없는 43개는 실전 목록과 직접 착수에서 볼 수 있다. 사전 후보와 실전 후보는 서로 겹친다.
+- `content/italian.json`, `content/ruy-lopez.json`, `content/scotch.json`에서 각 계열의 대표 변형 4개, 비교 수순 3개, 실전 대국 1개를 편집한다. 기존 여섯 수순은 ID로 재사용한다. 추가 수순은 공통 시작 뒤에 `tail`을 붙이거나 `record`로 대국 원본을 지정한다. `start`와 `stops`는 반수 단위다. 대표 변형만 사전 후보를 늘리고 실수 예시는 그 수순을 실제로 뒀을 때 해설을 표시한다.
+- `data/sources/championships.json`에는 세계선수권 대국 정보와 좌표 기보(UCI)를 보관한다. 빌드 시 처음부터 재생해 SAN으로 변환한다. `follows`가 가리키는 대표 수순과 실전이 처음부터 일치하는지, `annotated`까지 수별 해설이 있는지 확인한다. 이후에는 주요 장면에 해설을 붙인다. 앱에서 내보낸 PGN은 테스트에서 다시 읽어 전 수순과 결과를 대조한다.
 - `content/references.json`에 참고한 이론 자료와 기보의 URL, 용도, 확인일, 사용 범위를 남긴다. [Wikibooks](https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._Bc4)와 [Chess.com](https://www.chess.com/openings/Giuoco-Piano-Game) 등의 자료를 대조하고 한국어 해설은 새로 작성했다. 전략 해설은 시범 자료로 추가 검토가 필요하다.
 - `content/videos.json`의 `channels`에 사용자가 선정한 채널의 `id`와 `name`을 기록한다. `videos`에는 `channel`(채널 ID), `videoId`, `title`, `line`(수순 ID), `point`(학습 내용), `checked`(확인일), `status`를 둔다. 시작 구간을 확인한 경우 `start`에 초를 넣는다. 선정 채널의 `reviewed` 항목만 게시하며 현재 두 목록은 비어 있다.
 - `scripts/build-data.js`와 `scripts/build-study.js`가 원본을 검사하고 `public/data/openings.json`을 생성한다. 직접 수정하지 않는다. 조회에는 기물 배치·차례·캐슬링·합법 앙파상 칸을 사용하며 재생과 무르기에는 실제 기보를 사용한다.
@@ -63,7 +67,10 @@ npm test
 ## 대회 기보와 전술 검증
 
 - [칼센–니먼, 2025 세계 래피드 11라운드](https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--rapid-open-1-30/round-11/iJTEu9lB/bZXt15xh)의 Lichess 중계 기보에서 1~12수를 발췌했다. 시계와 원 주석을 제거하고 SAN을 정리했다. 이 기보 발췌본은 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)으로 제공한다.
-- `data/sources/italian-tactics.json`은 [Stockfish 19 WASM](https://www.npmjs.com/package/stockfish/v/19.0.2)의 단일 스레드 버전으로 `Ng5` 관련 네 국면을 깊이 18, MultiPV 3으로 분석한 기록이다. 각 후보에서 최대 8반수와 백 기준 평가를 남겼다. 테스트는 기보 합법성과 핵심 응수를 대조한다. 엔진과 평가 수치는 사이트에 싣지 않는다.
+- [피셔–스파스키, 1972 세계선수권 10국](https://historicchessgames.com/games/world-championship-1972-fischer-spassky-10/)은 브레이어의 `10.d4`에서 이어진다. 56수 전체를 [별도 기록](https://en.wikipedia.org/wiki/World_Chess_Championship_1972)과 대조했다. 20수까지 한 수씩 설명하고 이후에는 f7에서의 교환과 룩의 침투 등을 짚는다.
+- [카스파로프–카르포프, 1990 세계선수권 16국](https://historicchessgames.com/games/world-championship-1990-kasparov-karpov-16/)은 미제스의 `8...Nb6`에서 이어진다. 102수 전체를 [별도 기록](https://en.wikipedia.org/wiki/World_Chess_Championship_1990)과 대조하고 `59...exf4+`의 체크를 확인했다. 16수까지 한 수씩 설명하고 이후에는 e폰의 전진과 킹의 활동 등을 짚는다.
+- 두 대국은 [Historic Chess Games 이용 조건](https://historicchessgames.com/terms/)에 따라 개별 기보를 교육용으로 사용했다. 착수와 대국 정보를 대조하고 한국어 해설은 직접 작성했다.
+- `data/sources/italian-tactics.json`과 `data/sources/ruy-scotch-tactics.json`은 [Stockfish 19 WASM](https://www.npmjs.com/package/stockfish/v/19.0.2)의 단일 스레드 버전으로 이탈리안 4개, 루이 로페즈 3개, 스카치 3개 국면을 깊이 18, MultiPV 3으로 분석한 기록이다. 각 후보에서 최대 8반수와 백 기준 평가를 남겼다. 테스트는 기보 합법성과 핵심 응수를 대조한다. 엔진과 평가 수치는 사이트에 싣지 않는다.
 
 ## 배포
 

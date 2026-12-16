@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from './Board.jsx'
 import Icon from './Icon'
-import ItalianStudy from './ItalianStudy'
+import OpeningStudy from './OpeningStudy'
 import { SampleFilter, MoveStats } from './Rapid'
 import { moveLabel, notation, play, positionKey, replay, seek, start } from './position'
 import { candidates, displayName, guideMatch, lookup, rapidStats, search, searchGuide, searchIndex } from './library'
@@ -78,7 +78,7 @@ function Explorer({ data, game, history, onPlay, onPreview, open, browse, band, 
   const available = !!data.rapid.positions[positionKey(game.fen())]
   const sample = band === 'book' ? null : rapidStats(data, game, band)
   const choices = candidates(data, game, sample)
-  const guide = guideMatch(data.guide, history)
+  const guide = guideMatch(data.guides, history)
   const played = game.history().join(' ')
   const lesson = history.length >= 5 && data.lessons.find(
     course => (course.moves.join(' ') + ' ').startsWith(played + ' '))
@@ -96,7 +96,7 @@ function Explorer({ data, game, history, onPlay, onPreview, open, browse, band, 
       {first && <p>기물을 눌러 이동할 칸을 고르거나 직접 끌어서 두세요.</p>}
       {note && <p className="note"><b>{moveLabel(history.at(-1).san, history.length - 1)}</b> {note}</p>}
       {guide ? <button className="link" onClick={() => open(guide.item, guide.cursor)}>
-        <Icon name="book" size={16} />이탈리안 변형과 계획 보기 <Icon name="right" size={14} />
+        <Icon name="book" size={16} />{guide.title} 변형과 계획 보기 <Icon name="right" size={14} />
       </button> : linked && <button className="link" onClick={() => open(linked, history.length)}>
         <Icon name="book" size={16} />{lesson ? '대표 수순과 계획 보기' : '사전에서 수순 보기'} <Icon name="right" size={14} />
       </button>}
@@ -131,8 +131,8 @@ function Catalog({ data, query, onQuery, open }) {
   const [limit, setLimit] = useState(30)
   const index = useMemo(() => searchIndex(data), [data])
   const matches = useMemo(() => search(index, query), [index, query])
-  const guide = searchGuide(data.guide, query)
-  const lessons = matches.filter(row => row.id && (!guide || !data.guide.lines.some(l => l.id === row.id)))
+  const guides = data.guides.map(guide => ({ guide, item: searchGuide(guide, query) })).filter(row => row.item)
+  const lessons = matches.filter(row => row.id && !guides.some(({ guide }) => guide.lines.some(l => l.id === row.id)))
   const rows = matches.filter(row => !row.id)
   return <div className="pane catalog">
     <h1>오프닝 찾기</h1>
@@ -141,14 +141,22 @@ function Catalog({ data, query, onQuery, open }) {
       <input type="search" aria-label="오프닝 검색" placeholder="이름, ECO 코드 또는 수순 검색"
         value={query} onChange={e => { onQuery(e.target.value); setLimit(30) }} />
     </div>
-    {guide && <>
+    {guides.length > 0 && <>
       <div className="section-head"><h2>오프닝 해설</h2></div>
-      <button className="list-row guide-entry" onClick={() => open(guide, guide.start)}>
-        <span className="eco">{data.guide.eco}</span>
-        <span className="choice-body"><strong>{data.guide.title}</strong>
-          <small>대표 변형 4개 · Ng5 비교 · 칼센과 니먼의 실전</small></span>
-        <Icon name="arrow" />
-      </button>
+      {guides.map(({ guide, item }) => {
+        const routes = guide.lines.filter(l => l.section === 'routes')
+        const match = guide.lines.find(l => l.section === 'game')
+        const showingGame = item.section === 'game'
+        return <button key={guide.id} className="list-row guide-entry" onClick={() => open(item, item.start)}>
+          <span className="eco">{query ? item.eco : guide.eco}</span>
+          <span className="choice-body"><strong>{guide.title}</strong>
+            <small>{query ? item.variation : routes.map(l => l.label).join(' · ')}</small>
+            <small>{showingGame
+              ? (item.match ? '전체 ' + Math.ceil(item.moves.length / 2) + '수 · PGN 저장' : item.credit)
+              : guide.sections[1].name + ' · ' + match.label + ' 실전'}</small></span>
+          <Icon name="arrow" />
+        </button>
+      })}
     </>}
     {lessons.length > 0 && <>
       <div className="section-head"><h2>대표 수순</h2><span>시범 해설 {lessons.length}편</span></div>
@@ -166,7 +174,7 @@ function Catalog({ data, query, onQuery, open }) {
       <Icon name="right" />
     </button>)}
     {rows.length > limit && <button className="more" onClick={() => setLimit(limit + 30)}>30개 더 보기 <Icon name="down" /></button>}
-    {!matches.length && !guide && <p className="empty">검색 결과가 없습니다. 영문 이름이나 수순으로도 찾아보세요.</p>}
+    {!matches.length && !guides.length && <p className="empty">검색 결과가 없습니다. 영문 이름이나 수순으로도 찾아보세요.</p>}
   </div>
 }
 
@@ -320,7 +328,7 @@ function Workspace({ data }) {
         {exploring && <Explorer key={game.fen()} data={data} game={game} history={history} band={band} setBand={setBand}
           open={open} onPlay={makeMove} onPreview={setPreview} browse={() => navigate('catalog')} />}
         {mode === 'catalog' && <Catalog data={data} query={query} onQuery={setQuery} open={open} />}
-        {reading && study.item.section && <ItalianStudy key={study.item.id} data={data} study={study} history={history}
+        {reading && study.item.section && <OpeningStudy key={study.item.id} data={data} study={study} history={history}
           jump={jump} branch={() => branch()} back={() => navigate('catalog')} open={open} />}
         {reading && !study.item.section && <Study study={study} data={data} game={game} history={history}
           jump={jump} branch={() => branch()} back={() => navigate('catalog')} />}
@@ -340,7 +348,7 @@ function Workspace({ data }) {
       <details className="references">
         <summary>실전 표본과 이론 참고 자료</summary>
         <a href={data.rapid.source} target="_blank" rel="noreferrer">Lichess · 래피드 표본 원본 (CC0)</a>
-        {Object.values(data.guide.references).map(ref => <a key={ref.url} href={ref.url} target="_blank" rel="noreferrer">{ref.title}</a>)}
+        {Object.values(data.references).map(ref => <a key={ref.url} href={ref.url} target="_blank" rel="noreferrer">{ref.title}</a>)}
       </details>
     </dialog>
   </>

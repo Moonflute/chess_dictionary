@@ -1,5 +1,6 @@
 {
   "title": "이탈리안 게임",
+  "shortTitle": "이탈리안",
   "name": "Italian Game",
   "eco": "C50",
   "root": "e4 e5 Nf3 Nc6 Bc4",
@@ -189,6 +190,9 @@
       "lines": [
         {
           "id": "G1",
+          "credit": "Lichess 중계 기보 1~12수 발췌 · 시계와 주석 제거, SAN 정리",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
           "label": "칼센 – 니먼",
           "name": "Magnus Carlsen – Hans Niemann",
           "variation": "칼센 – 니먼 · 세계 래피드 2025, 11라운드",

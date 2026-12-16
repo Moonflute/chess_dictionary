@@ -52,6 +52,12 @@ const variants = {
   'Alapin Variation': '알라핀 변형', 'Closed': '클로즈드', 'Smith-Morra Gambit': '스미스 모라 갬빗',
   'Bowdler Attack': '보들러 어택', 'Steinitz Defense': '슈타이니츠 디펜스',
   'Polerio Defense': '폴레리오 디펜스',
+  'Open': '오픈 디펜스', 'Closed Defense': '클로즈드 디펜스',
+  'Breyer Defense': '브레이어 디펜스', 'Berlin Wall': '베를린 엔드게임',
+  'Classical Defense': '클래시컬 디펜스', 'Exchange': '교환 변형',
+  'Gligoric Variation': '글리고리치 변형', 'Alapin Gambit': '알라핀 갬빗',
+  'Scotch Gambit': '스카치 갬빗', 'Göring Gambit': '괴링 갬빗',
+  'Intermezzo Variation': '중간 수 변형', 'Main Line': '주요 수순',
 }
 
 export function displayName(item) {
@@ -79,6 +85,7 @@ export function searchIndex(data) {
 export function search(index, query) {
   const key = clean(query)
   if (!key) return index.map(row => row.item)
+  if (/^[a-e]\d{2}$/.test(key)) return index.filter(row => clean(row.item.eco) === key).map(row => row.item)
   const matches = []
   for (const { item, terms } of index) {
     if (!terms.some(t => t.includes(key))) continue
@@ -163,7 +170,10 @@ export function rapidStats(data, game, band = 'all') {
 export function candidates(data, game, sample = null) {
   const key = positionKey(game.fen())
   const current = data.positions[key]
-  const played = game.history().join(' ')
+  const history = game.history()
+  const played = history.join(' ')
+  const routes = data.guides.flatMap(g => g.lines).filter(l =>
+    l.section === 'routes' && l.moves.length > history.length && history.every((san, i) => l.moves[i] === san))
   const guidance = data.guidance[key] || {}
   const preferred = orders.get(key)
   const legal = sample ? new Map(game.moves({ verbose: true }).map(m => [moveKey(m), m])) : null
@@ -173,7 +183,7 @@ export function candidates(data, game, sample = null) {
     const target = data.positions[edge?.target ?? positionKey(move.after)]
     const opening = data.openings[target?.index]
     const path = (played + ' ' + move.san).trim()
-    const course = data.lessons.find(x => (x.moves.join(' ') + ' ').startsWith(path + ' '))
+    const course = routes.find(l => l.moves[history.length] === move.san)
     const order = preferred ? preferred.indexOf(move.san) : Object.keys(guidance).indexOf(uci)
     const note = exceptions[path] || shortNotes[path] || guidance[uci] || data.notes[path] || edge?.note
     return {
@@ -186,18 +196,40 @@ export function candidates(data, game, sample = null) {
   return choices.sort((a, b) => sample ? b.stats.games - a.stats.games : a.order - b.order)
 }
 
-export function guideMatch(guide, history) {
+export function guideMatch(guides, history) {
   const path = history.map(m => m.san).join(' ')
-  if (!(path + ' ').startsWith(guide.root.join(' ') + ' ')) return null
+  const guide = guides.find(g => (path + ' ').startsWith(g.root.join(' ') + ' '))
+  if (!guide) return null
   const item = guide.lines.find(line => (line.moves.join(' ') + ' ').startsWith(path + ' '))
-  return item ? { item, cursor: history.length } : { item: guide.lines[0], cursor: guide.root.length }
+  return { title: guide.shortTitle, item: item ?? guide.lines[0], cursor: item ? history.length : guide.root.length }
 }
 
 export function searchGuide(guide, query) {
   const key = clean(query)
-  if (['ng5', 'ng5비교'].includes(key)) return guide.lines.find(l => l.section === 'knight')
-  const routes = guide.lines.filter(l => [l.label, l.variation, l.eco, l.name || '', notation(l.moves),
-    l.moves.join(' ')].some(text => clean(text).includes(key)))
-  return routes[0] || ([guide.title, guide.name, guide.eco, ...guide.aliases]
-    .some(text => clean(text).includes(key)) ? guide.lines[0] : null)
+  const names = [guide.title, guide.shortTitle, guide.name, guide.eco].map(clean)
+  if (!key) return guide.lines[0]
+  const section = guide.sections.find(s => clean(s.name) === key || clean(s.name) === key + '비교')
+  if (section) return guide.lines.find(l => l.section === section.id)
+  if (names.includes(key)) return guide.lines[0]
+  if (/^[a-e]\d{2}$/.test(key)) return guide.lines.find(l => clean(l.eco) === key) || null
+  const line = guide.lines.find(l => [
+    l.label, l.variation, l.eco, l.name || '', ...(l.aliases || []),
+    guide.shortTitle + l.variation, guide.title + l.label, notation(l.moves), l.moves.join(' '),
+  ].some(text => clean(text).includes(key)))
+  const family = names.some(text => text.includes(key)) || guide.aliases.some(text => clean(text).includes(key))
+  return line || (family ? guide.lines[0] : null)
+}
+
+export function matchPgn(line) {
+  const { white, black, year, site, round, result } = line.match
+  const tags = { Event: 'World Chess Championship ' + year, Site: site, Date: year + '.??.??',
+    Round: round, White: white, Black: black, Result: result, ECO: line.eco }
+  const header = Object.entries(tags).map(([key, value]) => '[' + key + ' "' + value + '"]').join('\n')
+  const rows = []
+  for (let i = 0; i < line.moves.length; i += 2) {
+    const pair = (i / 2 + 1) + '. ' + line.moves.slice(i, i + 2).join(' ')
+    if (!rows.length || rows.at(-1).length + pair.length > 73) rows.push(pair)
+    else rows[rows.length - 1] += ' ' + pair
+  }
+  return header + '\n\n' + rows.join('\n') + ' ' + result + '\n'
 }

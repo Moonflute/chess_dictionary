@@ -1,4 +1,118 @@
 {
+  "breyer": {
+    "title": "Chesster · 브레이어의 나이트 재배치",
+    "url": "https://chesster.gg/openings/ruy-lopez/model-games/ruy-lopez-fischer-spassky-1972",
+    "scope": "9...Nb8과 17...c5 연결",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "exchange": {
+    "title": "Wikibooks · 교환 변형",
+    "url": "https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._Bb5/3...a6/4._Bxc6/4...dxc6",
+    "scope": "4...dxc6 이후 폰 구조와 5.O-O f6",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "earlyCapture": {
+    "title": "Wikibooks · 5.Nxe5",
+    "url": "https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._Bb5/3...a6/4._Bxc6/4...dxc6/5._Nxe5",
+    "scope": "5...Qd4와 6...Qxe4+의 양면 공격",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "castle": {
+    "title": "Wikibooks · 5.O-O",
+    "url": "https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._Bb5/3...a6/4._Bxc6/4...dxc6/5._O-O",
+    "scope": "Re1 핀, 5...Bg4와 h파일 위협. 5...h6는 비교 예시",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "openRuy": {
+    "title": "Wikibooks · 오픈 디펜스",
+    "url": "https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._Bb5/3...a6/4._Ba4/4...Nf6/5._O-O/5...Nxe4",
+    "scope": "6.d4와 6.Re1 이후 흑의 선택지",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "openTheory": {
+    "title": "Wikipedia · 오픈 디펜스의 9...Be7",
+    "url": "https://en.wikipedia.org/wiki/Ruy_Lopez",
+    "scope": "8...Be6 이후 9.c3와 11...f5",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "fischer1972": {
+    "title": "피셔 – 스파스키 · 원 기보",
+    "url": "https://historicchessgames.com/games/world-championship-1972-fischer-spassky-10/",
+    "scope": "1972 세계선수권 10국 1.e4부터 56.Rb1까지",
+    "checked": "2026-12-16",
+    "usage": "Historic Chess Games 이용 조건에 따른 교육용 개별 대국 기록. 착수 사실과 대국 정보만 사용, 원 주석과 평가는 제외.",
+    "terms": "https://historicchessgames.com/terms/"
+  },
+  "fischerCheck": {
+    "title": "1972 세계선수권 · 기보 대조",
+    "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1972",
+    "scope": "10국 전체 111반수 교차 확인",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "scotchClassical": {
+    "title": "Chess.com · 클래시컬",
+    "url": "https://www.chess.com/openings/Scotch-Game-Classical-Variation...6.c3-Nge7-7.Bc4-O-O-8.O-O",
+    "scope": "클래시컬 6.c3부터 8.O-O까지",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "scotchBc5": {
+    "title": "Wikibooks · 4...Bc5",
+    "url": "https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._d4/3...exd4/4._Nxd4/4...Bc5",
+    "scope": "5.Be3와 5.Nxc6의 차이, 5...Nf6의 전술",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "intermezzo": {
+    "title": "Wikibooks · 중간 수",
+    "url": "https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._d4/3...exd4/4._Nxd4/4...Bc5/5._Nxc6",
+    "scope": "5...Qf6로 f2 공격. 6.Nxa7은 메이트를 보여 주는 비교 예시",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "scotchTheory": {
+    "title": "Wikipedia · 스카치 변형별 수순",
+    "url": "https://en.wikipedia.org/wiki/Scotch_Game",
+    "scope": "미제스, 스카치 갬빗 5.e5, 괴링 갬빗 5.Nxc3 이후의 선택",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "scotchTranspose": {
+    "title": "Wikibooks · 투 나이츠와 합류",
+    "url": "https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._d4/3...exd4/4._Bc4/4...Nf6",
+    "scope": "3.Bc4 Nf6 4.d4 exd4와 같은 위치",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "goring": {
+    "title": "Chess.com · 괴링 갬빗",
+    "url": "https://www.chess.com/openings/Scotch-Game-Goring-Gambit",
+    "scope": "4.c3로 폰을 제안하는 스카치",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "kasparov1990": {
+    "title": "카스파로프 – 카르포프 · 원 기보",
+    "url": "https://historicchessgames.com/games/world-championship-1990-kasparov-karpov-16/",
+    "scope": "1990 세계선수권 16국 1.e4부터 102.Ke7까지",
+    "checked": "2026-12-16",
+    "usage": "Historic Chess Games 이용 조건에 따른 교육용 개별 대국 기록. 착수 사실과 대국 정보만 사용, 원 주석과 평가는 제외.",
+    "terms": "https://historicchessgames.com/terms/"
+  },
+  "kasparovCheck": {
+    "title": "1990 세계선수권 · 기보 대조",
+    "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1990",
+    "scope": "16국 전체 203반수 교차 확인. 59...exf4+ 체크는 chess.js로 확인",
+    "checked": "2026-12-16",
+    "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
   "italian": {
     "title": "Wikibooks · 3.Bc4",
     "url": "https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._Bc4",

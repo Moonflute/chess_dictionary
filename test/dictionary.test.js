@@ -105,4 +105,5 @@ test('search covers Korean aliases, accents, ECO, SAN and full source count', ()
     assert.ok(search(index, q).some(r => r.name === 'Ruy Lopez'), q)
   }
   assert.equal(search(index, '스카치').filter(r => r.id).length, 2)
+  assert.ok(search(index, 'C69').every(row => row.eco === 'C69'))
 })

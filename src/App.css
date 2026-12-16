@@ -139,6 +139,11 @@ summary { cursor: pointer }
 .variations button[aria-pressed=true] { color: var(--paper); background: var(--ink); border-color: var(--ink) }
 .guide h2 { font-size: 19px; margin-top: 20px }
 .guide .playline { margin: 12px 0; padding-block: 8px }
+.guide .full-game { position: relative; max-height: 144px; overflow-y: auto; scroll-padding-block: 8px }
+.game-info { display: flex; flex-wrap: wrap; gap: 5px 12px; justify-content: space-between; margin-top: 9px; color: var(--muted); font-size: 13px }
+.game-info a, .next-note { color: var(--ink); text-decoration: underline; text-underline-offset: 3px }
+.next-note { font-size: 14px; display: flex; align-items: center; gap: 3px; padding-block: 6px; margin-top: 3px }
+.guide-entry .choice-body small + small { font-size: 13px; margin-top: 2px }
 .guide .note { min-height: 3.4em }
 .guide .study-actions { margin: 13px 0 }
 .match-title, .credit { color: var(--muted); font-size: 13px }
@@ -206,6 +211,7 @@ summary { cursor: pointer }
   .sample-filter select { font-size: 14px; min-height: 36px }
   .choices h2 { font-size: 15px }
   .guide .playline button { min-height: 36px }
+  .guide .full-game { max-height: 130px }
   .guide .study-actions button { padding-inline: 10px }
 }
 @media (max-width: 374px) {

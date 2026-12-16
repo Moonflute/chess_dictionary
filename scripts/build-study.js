@@ -20,18 +20,28 @@ export function approvedVideos({ channels, videos }, lines) {
   })
 }
 
-export function buildStudy(lessons, positions, rapid) {
-  const references = json('content/references')
-  const raw = json('content/italian')
+function recordedMoves(record) {
+  const game = new Chess()
+  return record.uci.split(' ').map(uci => {
+    const move = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
+    assert.equal(moveKey(move), uci)
+    return move.san
+  })
+}
+
+function buildGuide(family, lessons, references, records) {
+  const raw = json('content/' + family)
   const root = raw.root.split(' ')
   const lines = []
   const sections = raw.sections.map(({ id, name, lines: entries }) => {
     for (const { tail, notes = {}, ...meta } of entries) {
       const base = lessons.find(item => item.id === meta.id)
-      const moves = base?.moves ?? [...root, ...tail.split(' ')]
+      const record = records[meta.record]
+      assert.equal(Number(!!base) + Number(!!tail) + Number(!!record), 1, meta.id)
+      const moves = record ? recordedMoves(record) : base?.moves ?? [...root, ...tail.split(' ')]
       assert.deepEqual(moves.slice(0, root.length), root)
       replay(moves)
-      assert.ok(meta.start <= moves.length && !lines.some(line => line.id === meta.id))
+      assert.ok(Number.isInteger(meta.start) && meta.start >= 0 && meta.start <= moves.length)
       assert.ok(meta.sources.length && meta.sources.every(key => references[key]?.url.startsWith('https://')))
       const byStep = {}
       for (const [step, description] of Object.entries(notes)) {
@@ -41,13 +51,32 @@ export function buildStudy(lessons, positions, rapid) {
         byStep[ply] = description
       }
       for (const stop of meta.stops ?? []) assert.ok(stop > 0 && stop <= moves.length)
-      lines.push({ ...base, ...meta, moves, byStep, section: id })
+      const item = { ...base, ...meta, family, moves, byStep, section: id }
+      if (id === 'routes') assert.ok(item.white && item.black)
+      if (record) {
+        const route = lines.find(l => l.section === 'routes' && l.id === item.follows)
+        assert.ok(route && id === 'game' && record.result && item.annotated <= moves.length)
+        assert.deepEqual(moves.slice(0, route.moves.length), route.moves, item.id)
+        for (let ply = route.moves.length + 1; ply <= item.annotated; ply++) {
+          assert.ok(byStep[ply], item.id + ' missing game note ' + ply)
+        }
+        const { white, black, result, year, site, round } = record
+        item.match = { white, black, result, year, site, round }
+      }
+      lines.push(item)
     }
     return { id, name }
   })
+  return { ...raw, id: family, root, sections, lines }
+}
+
+export function buildStudy(lessons, positions, rapid) {
+  const references = json('content/references')
+  const records = json('data/sources/championships')
+  const guides = ['italian', 'ruy-lopez', 'scotch'].map(id => buildGuide(id, lessons, references, records))
+  const lines = guides.flatMap(guide => guide.lines)
+  assert.equal(new Set(lines.map(line => line.id)).size, lines.length, 'Duplicate study ID')
   const videos = approvedVideos(json('content/videos'), lines)
-  // Exercises and recorded games stay separate from the book, especially the two Ng5 mistakes.
-  const guide = { ...raw, root, sections, lines, references, videos }
   const guidance = {}
   for (const [path, choices] of Object.entries(json('content/candidates'))) {
     const game = replay(path.split(' '))
@@ -64,7 +93,7 @@ export function buildStudy(lessons, positions, rapid) {
       guidance[key][uci] = text
     }
   }
-  return { guide, guidance }
+  return { guides, guidance, references, videos }
 }
 
 export function checkedRapid() {

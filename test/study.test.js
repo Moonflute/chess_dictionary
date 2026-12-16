@@ -3,12 +3,13 @@ import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import { approvedVideos } from '../scripts/build-study.js'
-import { candidates, guideMatch, lookup, rapidStats, searchGuide } from '../src/library.js'
+import { candidates, guideMatch, lookup, matchPgn, rapidStats, searchGuide } from '../src/library.js'
 import { positionKey, replay } from '../src/position.js'
 
 const read = file => JSON.parse(readFileSync(file, 'utf8'))
 const db = read('public/data/openings.json')
-const guide = db.guide
+const [guide, ruy, scotch] = db.guides
+const lines = db.guides.flatMap(g => g.lines)
 const play = s => replay(s.split(' '))
 const history = game => game.history({ verbose: true })
 const sum = a => a.reduce((t, n) => t + n, 0)
@@ -43,7 +44,7 @@ test('every candidate at the 28 early forks in 478 opening lines has an explanat
 test('frequent rapid moves in the study scope have notes even outside the book', () => {
   const seen = new Set()
   let common = 0, outside = 0
-  for (const line of [...subset, ...guide.lines]) {
+  for (const line of [...subset, ...lines]) {
     const game = new Chess()
     const through = line.section ? db.rapid.plies : 8
     for (const [ply, san] of line.moves.slice(0, through).entries()) {
@@ -65,7 +66,7 @@ test('frequent rapid moves in the study scope have notes even outside the book',
       game.move(san, { strict: true })
     }
   }
-  assert.deepEqual([seen.size, common, outside], [29, 113, 40])
+  assert.deepEqual([seen.size, common, outside], [31, 122, 43])
 })
 
 test('study ranking, actual frequencies and the rating of the side to move stay separate', () => {
@@ -105,20 +106,42 @@ test('321 sampled positions retain all observed legal moves, with 50 and 200 gam
   assert.equal(rapidStats(mock, new Chess()).total, 200)
 })
 
-test('eight annotated paths stay legal and join exploration only at the correct ply', () => {
-  assert.equal(guide.lines.length, 8)
-  for (const line of guide.lines) {
+test('all three guides cover every teaching move and connect only the representative lines to the book', () => {
+  assert.equal(db.guides.length, 3)
+  for (const family of db.guides) {
+    assert.deepEqual(family.sections.map(s => family.lines.filter(l => l.section === s.id).length), [4, 3, 1])
+    assert.equal(guideMatch(db.guides, history(replay(family.root))).item.family, family.id)
+  }
+  for (const line of lines) {
     const game = new Chess()
     for (const [i, san] of line.moves.entries()) {
       if (line.section === 'routes') {
         assert.ok(candidates(db, game).some(c => c.san === san), line.id + ' missing ' + san)
       }
-      game.move(san, { strict: true })
-      assert.ok(line.byStep[i + 1] || lookup(db, history(game)).note, line.id + ' ' + san)
+      assert.equal(game.move(san, { strict: true }).san, san)
+      if (!line.annotated || i < line.annotated) {
+        assert.ok(line.byStep[i + 1] || lookup(db, history(game)).note, line.id + ' ' + san)
+      }
+      if (line.section === 'routes') assert.ok(lookup(db, history(game)).note, line.id + ' ' + san)
     }
+    const current = guideMatch(db.guides, history(game))
+    assert.equal(current.item.family, line.family)
+    assert.equal(current.cursor, line.moves.length)
   }
-  assert.equal(guideMatch(guide, history(play('e4 e5 Nf3 Nc6'))), null)
-  assert.equal(guideMatch(guide, history(play('e4 e5 Nf3 Nc6 Bc4 Nf6'))).item.id, 'I2')
+  assert.equal(guideMatch(db.guides, history(play('e4 e5 Nf3 Nc6'))), null)
+  assert.equal(guideMatch(db.guides, history(play('e4 e5 Nf3 Nc6 Bc4 Nf6'))).item.id, 'I2')
+  assert.equal(guideMatch(db.guides, history(play('e4 e5 Nf3 Nc6 Bb5 a6 Bxc6'))).item.id, 'R3')
+  assert.equal(guideMatch(db.guides, history(play('e4 e5 Nf3 Nc6 d4 exd4 c3'))).item.id, 'S4')
+})
+
+test('Korean names, aliases, comparison tabs, players, ECO and SAN open the right guide', () => {
+  for (const [family, key, id] of [
+    [ruy, 'Spanish Game', 'R1'], [ruy, '베를린', 'R2'], [ruy, 'C69', 'R3'],
+    [ruy, '오픈 스페니시', 'R4'], [ruy, 'e5 비교', 'RX1'], [ruy, '피셔', 'RG1'],
+    [scotch, '미제스', 'S2'], [scotch, '스카치 갬빗', 'S3'], [scotch, 'Goring', 'S4'],
+    [scotch, 'c6 교환', 'SX1'], [scotch, '카르포프', 'SG1'], [scotch, '3.d4 exd4 4.Bc4', 'S3'],
+  ]) assert.equal(searchGuide(family, key)?.id, id, key)
+  assert.equal(searchGuide(scotch, 'C69'), null)
   assert.equal(searchGuide(guide, '에반스 갬빗').id, 'I4')
   assert.equal(searchGuide(guide, 'Evans Gambit').id, 'I4')
   assert.equal(searchGuide(guide, '헝가리 디펜스').id, 'K3')
@@ -150,9 +173,57 @@ test('Ng5 examples and independent engine lines agree on legal replies', () => {
   }
 })
 
+test('the championship games match the lesson, include the result and round-trip as full PGN', () => {
+  for (const [family, id, end, last] of [[ruy, 'R1', 111, 'Rb1'], [scotch, 'S2', 203, 'Ke7']]) {
+    const line = family.lines.find(l => l.match)
+    const route = family.lines.find(l => l.id === id)
+    assert.equal(line.follows, route.id)
+    assert.deepEqual(line.moves.slice(0, route.moves.length), route.moves)
+    assert.equal(line.moves.length, end)
+    assert.equal(line.moves.at(-1), last)
+    assert.ok(line.byStep[end])
+    for (const stop of line.stops) {
+      assert.ok(line.byStep[stop] || lookup(db, history(replay(line.moves, stop))).note)
+    }
+    const game = new Chess()
+    game.loadPgn(matchPgn(line), { strict: true })
+    assert.deepEqual(game.history(), line.moves)
+    assert.equal(game.getHeaders().Result, '1-0')
+    assert.equal(game.getHeaders().Round, String(line.match.round))
+    if (id === 'S2') assert.equal(game.history()[117], 'exf4+')
+  }
+})
+
+test('the six tactical examples contain engine-confirmed continuations without adding traps to the book', () => {
+  const tactics = read('data/sources/ruy-scotch-tactics.json')
+  const exercises = lines.filter(l => ['exchange', 'trade'].includes(l.section))
+  assert.equal(tactics.analyses.length, exercises.length)
+  for (const branch of tactics.analyses) {
+    const game = play(branch.path)
+    assert.equal(positionKey(game.fen()), branch.fen)
+    assert.equal(branch.lines.length, tactics.multiPV)
+    for (const pv of branch.lines) {
+      assert.equal(pv.depth, tactics.depth)
+      play(branch.path + ' ' + pv.moves)
+    }
+    const example = exercises.find(l => l.moves.slice(0, game.history().length).join(' ') === branch.path)
+    const response = example.moves[game.history().length]
+    assert.ok(branch.lines.some(pv => pv.moves.split(' ')[0] === response), branch.path)
+    if (branch.lines[0].mate) assert.ok(replay(example.moves).isCheckmate())
+  }
+  const beforeTrap = play('e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Nxc6 Qf6')
+  assert.ok(!candidates(db, beforeTrap).some(m => m.san === 'Nxa7'))
+  beforeTrap.move('Nxa7')
+  assert.match(lookup(db, history(beforeTrap)).note, /f2/)
+  beforeTrap.undo()
+  assert.match(lookup(db, history(beforeTrap)).note, /메이트/)
+  const open = ruy.lines.find(l => l.id === 'R4')
+  assert.ok(replay(open.moves).moves({ verbose: true }).some(m => m.isEnPassant()))
+})
+
 test('draft and unapproved videos never enter the index', () => {
-  assert.deepEqual(guide.videos, [])
+  assert.deepEqual(db.videos, [])
   const row = { channel: 'unapproved', status: 'draft', line: 'I1' }
-  assert.deepEqual(approvedVideos({ channels: [], videos: [row] }, guide.lines), [])
-  assert.throws(() => approvedVideos({ channels: [], videos: [{ ...row, status: 'reviewed' }] }, guide.lines))
+  assert.deepEqual(approvedVideos({ channels: [], videos: [row] }, lines), [])
+  assert.throws(() => approvedVideos({ channels: [], videos: [{ ...row, status: 'reviewed' }] }, lines))
 })
