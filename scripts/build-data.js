@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import Papa from 'papaparse'
 import { positionKey, moveKey, replay } from '../src/position.js'
-import { buildStudy, checkedRapid } from './build-study.js'
+import { buildStudy, checkedRapid, checkTactics } from './build-study.js'
 
 const read = file => readFileSync(file, 'utf8')
 const dir = 'data/sources/lichess/'
@@ -104,6 +104,7 @@ for (const [id, items] of Object.entries(byLesson)) {
 const output = 'public/data/openings.json'
 const rapid = checkedRapid()
 const study = buildStudy(lessons, positions, rapid)
+console.log('Study families', study.guides.length, 'Engine positions', checkTactics())
 // A tactical note can follow the exact sequence without adding the mistake to the book.
 for (const line of study.guides.flatMap(g => g.lines)) {
   if (line.section === 'game') continue

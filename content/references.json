@@ -1,4 +1,47 @@
 {
+  "c18": {
+    "title": "카루아나 – 칼센 · 2018 원 기보",
+    "url": "https://historicchessgames.com/games/world-championship-2018-caruana-carlsen-8/",
+    "scope": "카루아나 – 칼센 · 2018 세계선수권 8국 전체 75반수",
+    "checked": "2026-12-16",
+    "usage": "교육용 개별 대국 기록과 착수만 사용. 원문과 주석 제외.",
+    "terms": "https://historicchessgames.com/terms/"
+  },
+  "sicilian": {
+    "title": "Wikipedia · 시실리안",
+    "url": "https://en.wikipedia.org/wiki/Sicilian_Defence",
+    "scope": "오픈 시실리안과 로솔리모, 스베시니코프의 d5 전투",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
+  "najdorf": {
+    "title": "Chess.com · 나이도프",
+    "url": "https://www.chess.com/openings/Sicilian-Defense-Open-Najdorf-Variation",
+    "scope": "5...a6와 잉글리시 어택",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
+  "dragon": {
+    "title": "Chess.com · 드래곤",
+    "url": "https://www.chess.com/openings/Sicilian-Defense-Open-Dragon-Variation",
+    "scope": "5...g6와 유고슬라브 어택",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
+  "bowdler": {
+    "title": "Chess.com · 보들러",
+    "url": "https://www.chess.com/openings/Sicilian-Defense-Bowdler-Attack-2...Nc6",
+    "scope": "2.Bc4와 흑의 전개",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
+  "mor": {
+    "title": "Wikipedia · 스미스 모라",
+    "url": "https://en.wikipedia.org/wiki/Smith%E2%80%93Morra_Gambit",
+    "scope": "3.c3로 전개 속도를 얻는 진행",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
   "breyer": {
     "title": "Chesster · 브레이어의 나이트 재배치",
     "url": "https://chesster.gg/openings/ruy-lopez/model-games/ruy-lopez-fischer-spassky-1972",

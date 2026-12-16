@@ -14,6 +14,7 @@ Node.js 24와 npm 환경에서 확인했다. 처음 설치할 때 `npm ci`를 �
 | `npm run data:build` | 원본 데이터와 해설을 검증하고 앱용 JSON 재생성 |
 | `npm run data:check` | 원본으로 재구성한 결과와 현재 JSON의 일치 여부 확인 |
 | `npm test` | CSV 보존, 기보·전환·검색·학습 수순 검증 |
+| `npm run study:check` | 12개 주요 국면의 해설 50개와 대국 PGN을 검사하고 추가 편집이 필요한 수를 선택 빈도순으로 출력 |
 | `npm run lint` | 정적 검사 |
 | `npm run build` | 데이터 재생성 후 `dist/` 빌드 |
 | `npm run preview` | 빌드 결과를 `/chess_dictionary/` 경로에서 미리보기 |
@@ -32,6 +33,10 @@ Node.js 24와 npm 환경에서 확인했다. 처음 설치할 때 `npm ci`를 �
 - 브레이어와 미제스의 ‘실전에서 이어 보기’는 대표 수순이 끝난 바로 그 국면으로 이동한다. ‘실전 대국’ 탭에서는 주요 장면과 다음 해설로 건너뛰거나 한 수씩 끝까지 재생한다. 두 세계선수권 대국은 ‘전체 PGN 저장’으로 주석 없는 기보를 내려받을 수 있다.
 
 ## 데이터 편집
+
+학습 계열의 순서는 `content/guides.json`을 따른다. 각 ID에 대응하는 `content/<ID>.json`에 대표 변형, 비교 수순과 실전을 둔다. `npm run data:build`는 `data/sources/*-tactics.json`의 오프라인 엔진 분석도 재생한다. 검증 기록은 앱에 싣지 않는다.
+
+시실리안은 나이도프·드래곤·스베시니코프·알라핀·클로즈드·스미스 모라·보들러·로솔리모와 d5 비교 수순, 카루아나–칼센 2018 세계선수권 8국을 제공한다. 이전에 설명이 부족했던 12개 국면에서 5% 이상 등장한 50개 후보의 착수 전후 해설을 검사한다.
 
 - `data/sources/lichess/`에 [Lichess Chess Openings](https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074)의 CC0 원본 5개와 출처·해시를 보관한다. 같은 커밋에서 받은 파일로만 판본을 갱신하고 원본 집계 변화를 확인한다.
 - `data/sources/legacy/openings_db.csv`는 최초 파일 보존본이다. `public/openings_db.csv`는 쉼표를 복구한 기존 20행이다. 오프닝 판정에는 국면 색인을 사용한다.

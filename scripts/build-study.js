@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import { moveKey, positionKey, replay } from '../src/position.js'
 
@@ -34,12 +34,13 @@ function buildGuide(family, lessons, references, records) {
   const root = raw.root.split(' ')
   const lines = []
   const sections = raw.sections.map(({ id, name, lines: entries }) => {
-    for (const { tail, notes = {}, ...meta } of entries) {
+    for (const { tail, path, notes = {}, ...meta } of entries) {
       const base = lessons.find(item => item.id === meta.id)
       const record = records[meta.record]
-      assert.equal(Number(!!base) + Number(!!tail) + Number(!!record), 1, meta.id)
-      const moves = record ? recordedMoves(record) : base?.moves ?? [...root, ...tail.split(' ')]
-      assert.deepEqual(moves.slice(0, root.length), root)
+      assert.equal([base, tail, path, record].filter(Boolean).length, 1, meta.id)
+      const moves = record ? recordedMoves(record) : base?.moves ?? path?.split(' ') ?? [...root, ...tail.split(' ')]
+      const entry = [raw.root, ...(raw.alternateRoots ?? [])].find(s => (moves.join(' ') + ' ').startsWith(s + ' '))
+      assert.ok(entry, meta.id + ' is outside its opening')
       replay(moves)
       assert.ok(Number.isInteger(meta.start) && meta.start >= 0 && meta.start <= moves.length)
       assert.ok(meta.sources.length && meta.sources.every(key => references[key]?.url.startsWith('https://')))
@@ -51,7 +52,7 @@ function buildGuide(family, lessons, references, records) {
         byStep[ply] = description
       }
       for (const stop of meta.stops ?? []) assert.ok(stop > 0 && stop <= moves.length)
-      const item = { ...base, ...meta, family, moves, byStep, section: id }
+      const item = { ...base, ...meta, family, moves, byStep, section: id, rootPly: entry.split(' ').length }
       if (id === 'routes') assert.ok(item.white && item.black)
       if (record) {
         const route = lines.find(l => l.section === 'routes' && l.id === item.follows)
@@ -60,8 +61,8 @@ function buildGuide(family, lessons, references, records) {
         for (let ply = route.moves.length + 1; ply <= item.annotated; ply++) {
           assert.ok(byStep[ply], item.id + ' missing game note ' + ply)
         }
-        const { white, black, result, year, site, round } = record
-        item.match = { white, black, result, year, site, round }
+        const { white, black, result, year, site, round, event } = record
+        item.match = { white, black, result, year, site, round, event }
       }
       lines.push(item)
     }
@@ -73,7 +74,8 @@ function buildGuide(family, lessons, references, records) {
 export function buildStudy(lessons, positions, rapid) {
   const references = json('content/references')
   const records = json('data/sources/championships')
-  const guides = ['italian', 'ruy-lopez', 'scotch'].map(id => buildGuide(id, lessons, references, records))
+  const guides = json('content/guides').map(id => buildGuide(id, lessons, references, records))
+  assert.equal(new Set(guides.map(g => g.id)).size, guides.length)
   const lines = guides.flatMap(guide => guide.lines)
   assert.equal(new Set(lines.map(line => line.id)).size, lines.length, 'Duplicate study ID')
   const videos = approvedVideos(json('content/videos'), lines)
@@ -94,6 +96,25 @@ export function buildStudy(lessons, positions, rapid) {
     }
   }
   return { guides, guidance, references, videos }
+}
+
+// Replay offline engine records as part of the build. Engine data stays out of the client.
+export function checkTactics() {
+  let checked = 0
+  for (const file of readdirSync('data/sources').filter(name => name.endsWith('-tactics.json'))) {
+    const source = json('data/sources/' + file.slice(0, -5))
+    for (const entry of source.analyses) {
+      const game = replay(entry.path.split(' '))
+      assert.equal(positionKey(game.fen()), entry.fen)
+      assert.equal(entry.lines.length, source.multiPV)
+      for (const line of entry.lines) {
+        assert.equal(line.depth, source.depth)
+        replay((entry.path + ' ' + line.moves).split(' '))
+      }
+      checked++
+    }
+  }
+  return checked
 }
 
 export function checkedRapid() {

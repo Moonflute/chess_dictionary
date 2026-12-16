@@ -59,7 +59,7 @@ export default function OpeningStudy({ data, study, history, jump, branch, back,
     <p className="note" aria-live="polite">
       {cursor > 0 && <b>{moveLabel(moves[cursor - 1], cursor - 1)}</b>}
       {!cursor ? '첫 수부터 기보를 따라가거나 위 수순에서 원하는 장면을 선택하세요.'
-        : cursor === guide.root.length ? guide.intro : note}
+        : cursor === item.rootPly ? guide.intro : note}
       {nextNote && <button className="next-note" onClick={() => jump(nextNote)}>
         다음 해설 {moveLabel(moves[nextNote - 1], nextNote - 1)}로 이동 <Icon name="right" size={14} />
       </button>}

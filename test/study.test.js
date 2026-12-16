@@ -44,7 +44,7 @@ test('every candidate at the 28 early forks in 478 opening lines has an explanat
 test('frequent rapid moves in the study scope have notes even outside the book', () => {
   const seen = new Set()
   let common = 0, outside = 0
-  for (const line of [...subset, ...lines]) {
+  for (const line of [...subset, ...[guide, ruy, scotch].flatMap(g => g.lines)]) {
     const game = new Chess()
     const through = line.section ? db.rapid.plies : 8
     for (const [ply, san] of line.moves.slice(0, through).entries()) {
@@ -106,10 +106,12 @@ test('321 sampled positions retain all observed legal moves, with 50 and 200 gam
   assert.equal(rapidStats(mock, new Chess()).total, 200)
 })
 
-test('all three guides cover every teaching move and connect only the representative lines to the book', () => {
-  assert.equal(db.guides.length, 3)
+test('guides cover every teaching move and connect only the representative lines to the book', () => {
+  assert.deepEqual(db.guides.map(g => g.id), read('content/guides.json'))
   for (const family of db.guides) {
-    assert.deepEqual(family.sections.map(s => family.lines.filter(l => l.section === s.id).length), [4, 3, 1])
+    const sizes = family.sections.map(s => family.lines.filter(l => l.section === s.id).length)
+    if ([guide, ruy, scotch].includes(family)) assert.deepEqual(sizes, [4, 3, 1])
+    else assert.ok(sizes[0] >= 3 && sizes[1] >= 2 && sizes[2] >= 1)
     assert.equal(guideMatch(db.guides, history(replay(family.root))).item.family, family.id)
   }
   for (const line of lines) {
@@ -196,7 +198,7 @@ test('the championship games match the lesson, include the result and round-trip
 
 test('the six tactical examples contain engine-confirmed continuations without adding traps to the book', () => {
   const tactics = read('data/sources/ruy-scotch-tactics.json')
-  const exercises = lines.filter(l => ['exchange', 'trade'].includes(l.section))
+  const exercises = [...ruy.lines, ...scotch.lines].filter(l => ['exchange', 'trade'].includes(l.section))
   assert.equal(tactics.analyses.length, exercises.length)
   for (const branch of tactics.analyses) {
     const game = play(branch.path)

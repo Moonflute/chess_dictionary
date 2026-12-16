@@ -198,7 +198,7 @@ export function candidates(data, game, sample = null) {
 
 export function guideMatch(guides, history) {
   const path = history.map(m => m.san).join(' ')
-  const guide = guides.find(g => (path + ' ').startsWith(g.root.join(' ') + ' '))
+  const guide = guides.find(g => [g.root.join(' '), ...(g.alternateRoots ?? [])].some(p => (path + ' ').startsWith(p + ' ')))
   if (!guide) return null
   const item = guide.lines.find(line => (line.moves.join(' ') + ' ').startsWith(path + ' '))
   return { title: guide.shortTitle, item: item ?? guide.lines[0], cursor: item ? history.length : guide.root.length }
@@ -222,7 +222,7 @@ export function searchGuide(guide, query) {
 
 export function matchPgn(line) {
   const { white, black, year, site, round, result } = line.match
-  const tags = { Event: 'World Chess Championship ' + year, Site: site, Date: year + '.??.??',
+  const tags = { Event: (line.match.event ?? 'World Chess Championship') + ' ' + year, Site: site, Date: year + '.??.??',
     Round: round, White: white, Black: black, Result: result, ECO: line.eco }
   const header = Object.entries(tags).map(([key, value]) => '[' + key + ' "' + value + '"]').join('\n')
   const rows = []
