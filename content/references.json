@@ -412,10 +412,11 @@
   },
   "broadcast": {
     "title": "Lichess · 원 대국",
-    "url": "https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--rapid-open-1-30/round-11/iJTEu9lB/bZXt15xh",
-    "scope": "칼센–니먼, 세계 래피드 2025 11라운드 1~12수",
+    "url": "https://lichess.org/broadcast/fide-world-rapid-blitz-championships-2025-rapid-open-1-30/round-11/iJTEu9lB/bZXt15xh",
+    "scope": "칼센–니먼, 세계 래피드 2025 11라운드 전체 119반수",
     "checked": "2026-12-16",
-    "usage": "CC BY-SA 4.0 · 1~12수 발췌, 시계와 원 주석 제거, SAN 정리"
+    "usage": "CC BY-SA 4.0 · 시계와 원 주석 제거, SAN 정리, 연도와 라운드만 표기",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   "study": {
     "title": "Lichess · 기보 대조",

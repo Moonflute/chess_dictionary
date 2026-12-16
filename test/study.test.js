@@ -150,7 +150,13 @@ test('Korean names, aliases, comparison tabs, players, ECO and SAN open the righ
   assert.equal(searchGuide(guide, 'Ng5').id, 'K1')
   const game = searchGuide(guide, '칼센')
   assert.equal(game.start, 22)
-  assert.deepEqual(game.moves.slice(-3), ['c6', 'd4', 'd5'])
+  assert.deepEqual(game.moves.slice(21, 24), ['c6', 'd4', 'd5'])
+  assert.equal(game.annotated, 24)
+  assert.equal(game.shared, 6)
+  assert.equal(game.moves.length, 119)
+  assert.equal(game.moves.at(-1), 'Kc6')
+  assert.ok(matchPgn(game).includes(db.references.broadcast.url))
+  assert.ok(matchPgn(game).includes(game.licenseUrl))
   const evans = guide.lines.find(l => l.id === 'I4')
   assert.equal(replay(evans.moves, 12).moves().includes('cxd4'), false)
   assert.ok(!candidates(db, play('e4 e5 Nf3 Nc6 Bc4 Bc5')).some(c => c.san === 'Ng5'))
@@ -171,6 +177,10 @@ test('London move orders share a position but retain their own paths to the less
   }
   assert.equal(guideMatch(db.guides, history(play('d4 d5'))), null)
   assert.equal(guideMatch(db.guides, history(play('d4 d5 c4'))).item.family, 'queens-gambit')
+  const fork = guideMatch(db.guides, history(play('d4 Nf6 Nf3 d5 Bf4 e6')))
+  assert.equal(fork.item.id, 'LD2')
+  assert.equal(fork.cursor, 5)
+  assert.deepEqual(fork.item.moves.slice(0, fork.cursor), games[0].history())
   assert.equal(searchGuide(db.guides.find(g => g.id === 'queens-gambit'), '세미슬라브').id, 'QG4')
 })
 
@@ -242,7 +252,8 @@ test('the six tactical examples contain engine-confirmed continuations without a
 })
 
 test('draft and unapproved videos never enter the index', () => {
-  assert.deepEqual(db.videos, [])
+  const published = approvedVideos(read('content/videos.json'), lines)
+  assert.deepEqual(db.videos, JSON.parse(JSON.stringify(published)))
   const row = { channel: 'unapproved', status: 'draft', line: 'I1' }
   assert.deepEqual(approvedVideos({ channels: [], videos: [row] }, lines), [])
   assert.throws(() => approvedVideos({ channels: [], videos: [{ ...row, status: 'reviewed' }] }, lines))

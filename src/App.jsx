@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from './Board.jsx'
 import Icon from './Icon'
 import OpeningStudy from './OpeningStudy'
+import Practice from './Practice.jsx'
+import { progressKey, readProgress } from './practice.js'
 import { SampleFilter, MoveStats } from './Rapid'
 import { moveLabel, notation, play, positionKey, replay, seek, start } from './position'
 import { candidates, displayName, guideMatch, lookup, rapidStats, search, searchGuide, searchIndex } from './library'
@@ -96,7 +98,9 @@ function Explorer({ data, game, history, onPlay, onPreview, open, browse, band, 
       {first && <p>기물을 눌러 이동할 칸을 고르거나 직접 끌어서 두세요.</p>}
       {note && <p className="note"><b>{moveLabel(history.at(-1).san, history.length - 1)}</b> {note}</p>}
       {guide ? <button className="link" onClick={() => open(guide.item, guide.cursor)}>
-        <Icon name="book" size={16} />{guide.title} 변형과 계획 보기 <Icon name="right" size={14} />
+        <Icon name="book" size={16} />{guide.title} {guide.cursor < history.length
+          ? moveLabel(guide.item.moves[guide.cursor - 1], guide.cursor - 1) + '부터 해설 보기'
+          : '변형과 계획 보기'} <Icon name="right" size={14} />
       </button> : linked && <button className="link" onClick={() => open(linked, history.length)}>
         <Icon name="book" size={16} />{lesson ? '대표 수순과 계획 보기' : '사전에서 수순 보기'} <Icon name="right" size={14} />
       </button>}
@@ -127,15 +131,38 @@ function Explorer({ data, game, history, onPlay, onPreview, open, browse, band, 
   </div>
 }
 
-function Catalog({ data, query, onQuery, open }) {
+function Catalog({ data, query, onQuery, open, progress, retry }) {
   const [limit, setLimit] = useState(30)
+  const [filter, setFilter] = useState('all')
   const index = useMemo(() => searchIndex(data), [data])
   const matches = useMemo(() => search(index, query), [index, query])
   const guides = data.guides.map(guide => ({ guide, item: searchGuide(guide, query) })).filter(row => row.item)
   const lessons = matches.filter(row => row.id && !guides.some(({ guide }) => guide.lines.some(l => l.id === row.id)))
   const rows = matches.filter(row => !row.id)
+  const studied = data.guides.flatMap(guide => guide.lines.filter(line => progress[line.id]).map(item => ({
+    guide, item, record: progress[item.id],
+  })))
+  const saved = studied.filter(row => row.record.saved)
+  const missed = studied.filter(row => row.record.missed?.length)
+  const filtered = filter === 'saved' ? saved : missed
   return <div className="pane catalog">
     <h1>오프닝 찾기</h1>
+    {(saved.length > 0 || missed.length > 0) && <div className="guide-tabs" role="group" aria-label="학습 목록">
+      <button aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>전체</button>
+      <button aria-pressed={filter === 'saved'} onClick={() => setFilter('saved')}>저장한 수순 {saved.length}</button>
+      <button aria-pressed={filter === 'missed'} onClick={() => setFilter('missed')}>다시 풀기 {missed.length}</button>
+    </div>}
+    {filter !== 'all' ? <>
+      {!filtered.length && <p className="empty">{filter === 'saved' ? '해설에서 관심 수순을 저장해 보세요.' : '다시 풀 수순이 없습니다.'}</p>}
+      {filtered.map(({ guide, item, record }) => <button key={item.id} className="list-row"
+        onClick={() => filter === 'saved' ? open(item, item.start) : retry(item)}>
+        <span className="eco">{item.eco}</span>
+        <span className="choice-body"><strong>{guide.shortTitle} · {item.label}</strong>
+          <small>{record.rounds ? '연습 ' + record.rounds + '회 · 최근 정답 ' + record.correct + '/' + record.total : '저장한 수순'}
+            {!!record.missed?.length && ' · 다시 볼 수 ' + record.missed.length + '개'}</small></span>
+        <Icon name="right" />
+      </button>)}
+    </> : <>
     <div className="search">
       <Icon name="search" />
       <input type="search" aria-label="오프닝 검색" placeholder="이름, ECO 코드 또는 수순 검색"
@@ -175,6 +202,7 @@ function Catalog({ data, query, onQuery, open }) {
     </button>)}
     {rows.length > limit && <button className="more" onClick={() => setLimit(limit + 30)}>30개 더 보기 <Icon name="down" /></button>}
     {!matches.length && !guides.length && <p className="empty">검색 결과가 없습니다. 영문 이름이나 수순으로도 찾아보세요.</p>}
+    </>}
   </div>
 }
 
@@ -215,6 +243,11 @@ function Workspace({ data }) {
   const [original, saveOriginal] = useState(null)
   const [study, setStudy] = useState(null)
   const [mode, setMode] = useState('explore')
+  const [progress, setProgress] = useState(() => {
+    try { return readProgress(localStorage.getItem(progressKey), data.guides) }
+    catch { return {} }
+  })
+  const [memoryOnly, setMemoryOnly] = useState(false)
   const [query, setQuery] = useState('')
   const [band, setBand] = useState('book')
   const [orientation, orient] = useState('white')
@@ -223,6 +256,7 @@ function Workspace({ data }) {
   const help = useRef(null)
   const exploring = mode === 'explore'
   const reading = mode === 'study'
+  const practicing = mode === 'practice' || mode === 'retry'
   const active = reading ? study : line
   const game = useMemo(() => replay(active.moves, active.cursor), [active])
   const history = useMemo(() => game.history({ verbose: true }), [game])
@@ -235,6 +269,7 @@ function Workspace({ data }) {
 
   function navigate(next) {
     clear()
+    if (next !== mode && (next === 'practice' || next === 'retry' || practicing)) window.scrollTo(0, 0)
     setMode(next)
   }
 
@@ -247,6 +282,18 @@ function Workspace({ data }) {
   function open(item, cursor = 0) {
     setStudy({ item, moves: item.moves, cursor: Math.min(cursor, item.moves.length) })
     navigate('study')
+  }
+
+  function save(record) {
+    const next = { ...progress, [study.item.id]: record }
+    setProgress(next)
+    try { localStorage.setItem(progressKey, JSON.stringify(next)) }
+    catch { setMemoryOnly(true) }
+  }
+
+  function retry(item) {
+    setStudy({ item, moves: item.moves, cursor: progress[item.id].missed[0] })
+    navigate('retry')
   }
 
   function branch(san) {
@@ -273,7 +320,7 @@ function Workspace({ data }) {
 
   useEffect(() => {
     function keyboard(e) {
-      if (mode === 'catalog' || document.querySelector('dialog[open]') || e.target.closest('input, textarea, select, [contenteditable]') ||
+      if (practicing || mode === 'catalog' || document.querySelector('dialog[open]') || e.target.closest('input, textarea, select, [contenteditable]') ||
         e.altKey || e.ctrlKey || e.metaKey) return
       const delta = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
       if (!delta) return
@@ -285,7 +332,7 @@ function Workspace({ data }) {
     }
     window.addEventListener('keydown', keyboard)
     return () => window.removeEventListener('keydown', keyboard)
-  }, [reading, mode])
+  }, [reading, mode, practicing])
 
   return <>
     <header><div className="header-inner">
@@ -299,7 +346,10 @@ function Workspace({ data }) {
         <button className="help" aria-label="사용법" title="사용법" onClick={() => help.current.showModal()}><Icon name="help" size={20} /></button>
       </div>
     </div></header>
+    {memoryOnly && <p className="memory-warning" role="status">브라우저 저장소를 쓸 수 없어 이번 방문 동안만 학습 기록을 유지합니다.</p>}
     <main className={mode === 'catalog' ? 'catalog-view' : undefined}>
+      {practicing ? <Practice data={data} study={study} previous={progress[study.item.id]} save={save}
+        retry={mode === 'retry'} close={() => navigate('study')} review={ply => open(study.item, ply)} /> : <>
       <section className="workspace" aria-label="체스판과 기보">
         <div className="board-head">
           <div className="turn"><i className={'stone ' + (white ? 'white' : 'black')} />
@@ -327,12 +377,14 @@ function Workspace({ data }) {
       <aside aria-label={exploring ? '포지션 탐색' : '오프닝 사전'}>
         {exploring && <Explorer key={game.fen()} data={data} game={game} history={history} band={band} setBand={setBand}
           open={open} onPlay={makeMove} onPreview={setPreview} browse={() => navigate('catalog')} />}
-        {mode === 'catalog' && <Catalog data={data} query={query} onQuery={setQuery} open={open} />}
+        {mode === 'catalog' && <Catalog data={data} query={query} onQuery={setQuery} open={open} progress={progress} retry={retry} />}
         {reading && study.item.section && <OpeningStudy key={study.item.id} data={data} study={study} history={history}
+          record={progress[study.item.id]} save={save} practice={() => navigate('practice')}
           jump={jump} branch={() => branch()} back={() => navigate('catalog')} open={open} />}
         {reading && !study.item.section && <Study study={study} data={data} game={game} history={history}
           jump={jump} branch={() => branch()} back={() => navigate('catalog')} />}
       </aside>
+      </>}
     </main>
     <dialog ref={help} aria-label="사용법과 자료 출처">
       <div className="section-head"><h2>체스 오프닝 사전</h2>
@@ -342,8 +394,10 @@ function Workspace({ data }) {
       <p>키보드로 체스판에 들어가면 방향키로 칸을 이동하고 Enter로 선택합니다. 판 밖에서는 좌우 방향키로 기보를 넘깁니다.</p>
       <h3>오프닝 사전</h3>
       <p>주요 오프닝의 한글 이름, 영문명, ECO 코드나 기보로 검색하세요. 학습 도중 ‘이 위치에서 두기’를 선택하면 내 기보를 보존한 채 다른 수를 둘 수 있습니다.</p>
+      <h3>수순 연습</h3>
+      <p>해설에서 ‘수순 연습’을 눌러 백, 흑 또는 양쪽을 연습하세요. 실전은 수별 해설이 있는 초반까지 연습합니다. 마친 연습의 오답과 힌트를 본 수는 사전의 ‘다시 풀기’에 모입니다. 저장한 수순과 연습 기록은 현재 브라우저에만 남습니다.</p>
       <h3>자료 출처</h3>
-      <p>원본 {data.openings.length.toLocaleString('ko-KR')}개 수순에 한국어 시범 해설을 더했습니다. 사전에서는 학습할 수를 먼저 보여줍니다. 실전 빈도는 리체스의 2025년 9월 래피드 일부를 집계한 값입니다. 두 순서 모두 엔진 평가와 무관합니다.</p>
+      <p>리체스 기보 {data.openings.length.toLocaleString('ko-KR')}개 중 {data.guides.length}개 오프닝 계열에 한국어 학습 자료를 제공하고 있습니다. 사전에서는 학습할 수를 먼저 보여줍니다. 실전 빈도는 리체스의 2025년 9월 래피드 일부를 집계한 값입니다. 두 순서 모두 엔진 평가와 무관합니다.</p>
       <a className="link" href={data.source} target="_blank" rel="noreferrer">Lichess Chess Openings · {data.license} <Icon name="external" size={14} /></a>
       <details className="references">
         <summary>실전 표본과 이론 참고 자료</summary>

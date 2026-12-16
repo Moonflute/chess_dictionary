@@ -190,18 +190,34 @@ export function candidates(data, game, sample = null) {
       uci, san: move.san, opening, course,
       title: opening ? displayName(opening) : course?.variation || (!edge ? '사전 밖의 수' : ''),
       note, stats: sample?.results[uci],
-      order: order >= 0 ? order : course ? 20 : note ? 30 : 40,
+        order: order >= 0 ? order : course ? 20 : note ? 30 : 40,
     }
   })
-  return choices.sort((a, b) => sample ? b.stats.games - a.stats.games : a.order - b.order)
+  return choices.sort((a, b) => {
+    if (sample) return b.stats.games - a.stats.games
+    // Keep the editorial ordering within a course, even when more replies receive notes.
+    if (!preferred && !!a.course !== !!b.course) return a.course ? -1 : 1
+    return a.order - b.order
+  })
 }
 
 export function guideMatch(guides, history) {
   const path = history.map(m => m.san).join(' ')
   const guide = guides.find(g => [g.root.join(' '), ...(g.alternateRoots ?? [])].some(p => (path + ' ').startsWith(p + ' ')))
   if (!guide) return null
-  const item = guide.lines.find(line => (line.moves.join(' ') + ' ').startsWith(path + ' '))
-  return { title: guide.shortTitle, item: item ?? guide.lines[0], cursor: item ? history.length : guide.root.length }
+  // If a player branches off, return to the last shared position of their actual move order.
+  let item = guide.lines[0]
+  let cursor = 0
+  for (const line of guide.lines) {
+    let common = 0
+    while (common < history.length && line.moves[common] === history[common].san) common++
+    if (common > cursor) {
+      item = line
+      cursor = common
+    }
+    if (cursor === history.length) break
+  }
+  return { title: guide.shortTitle, item, cursor }
 }
 
 export function searchGuide(guide, query) {
@@ -224,6 +240,11 @@ export function matchPgn(line) {
   const { white, black, year, site, round, result } = line.match
   const tags = { Event: (line.match.event ?? 'World Chess Championship') + ' ' + year, Site: site, Date: year + '.??.??',
     Round: round, White: white, Black: black, Result: result, ECO: line.eco }
+  if (line.match.source) {
+    tags.Source = line.match.source
+    tags.License = line.licenseUrl
+    tags.SourceInfo = 'Lichess broadcast, moves only, clocks and annotations removed'
+  }
   const header = Object.entries(tags).map(([key, value]) => '[' + key + ' "' + value + '"]').join('\n')
   const rows = []
   for (let i = 0; i < line.moves.length; i += 2) {

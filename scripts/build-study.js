@@ -5,19 +5,41 @@ import { moveKey, positionKey, replay } from '../src/position.js'
 
 const json = name => JSON.parse(readFileSync(name + '.json', 'utf8'))
 
+const nonempty = s => typeof s === 'string' && s.trim().length > 0
+
+// Editorial validation is also available for a local, unpublished candidate list.
+export function validateVideos({ channels, videos }, lines) {
+  const allowed = new Map()
+  for (const channel of channels) {
+    assert.ok(nonempty(channel.name) && /^UC[\w-]{22}$/.test(channel.id), 'Invalid YouTube channel')
+    assert.ok(!allowed.has(channel.id), 'Duplicate channel ' + channel.id)
+    allowed.set(channel.id, channel)
+  }
+  const seen = new Set()
+  for (const v of videos) {
+    assert.ok(allowed.has(v.channel), 'Channel must be approved')
+    assert.ok(['reviewed', 'draft'].includes(v.status))
+    assert.ok(/^[\w-]{11}$/.test(v.videoId) && nonempty(v.title) && nonempty(v.point))
+    assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(v.checked) &&
+      new Date(v.checked).toISOString().slice(0, 10) === v.checked, 'Invalid check date')
+    assert.ok(v.start == null || (Number.isSafeInteger(v.start) && v.start >= 0))
+    assert.ok(nonempty(v.line) !== nonempty(v.family), 'Choose one variation or family')
+    assert.ok(lines.some(l => v.line ? l.id === v.line : l.family === v.family), 'Unknown opening for ' + v.videoId)
+    const key = [v.line || v.family, v.videoId, v.start ?? 0].join('/')
+    assert.ok(!seen.has(key), 'Duplicate lecture ' + key)
+    seen.add(key)
+  }
+  return allowed
+}
+
 export function approvedVideos({ channels, videos }, lines) {
-  const allowed = new Map(channels.map(c => [c.id, c]))
-  return videos.filter(v => v.status === 'reviewed').map(v => {
-    const channel = allowed.get(v.channel)
-    assert.ok(channel?.name && /^UC[\w-]{22}$/.test(channel.id), 'Channel must be approved')
-    assert.ok(lines.some(line => line.id === v.line) && v.title && v.checked && v.point)
-    assert.ok(/^[\w-]{11}$/.test(v.videoId))
-    assert.ok(v.start == null || (Number.isInteger(v.start) && v.start >= 0))
-    return {
-      line: v.line, title: v.title, channel: channel.name, point: v.point,
-      url: 'https://www.youtube.com/watch?v=' + v.videoId + (v.start ? '&t=' + v.start + 's' : ''),
-    }
-  })
+  const reviewed = videos.filter(v => v.status === 'reviewed')
+  const allowed = validateVideos({ channels, videos: reviewed }, lines)
+  return reviewed.map(v => ({
+    ...(v.line ? { line: v.line } : { family: v.family }),
+    title: v.title, channel: allowed.get(v.channel).name, point: v.point, start: v.start,
+    url: 'https://www.youtube.com/watch?v=' + v.videoId + (v.start ? '&t=' + v.start + 's' : ''),
+  }))
 }
 
 function recordedMoves(record) {
@@ -57,12 +79,16 @@ function buildGuide(family, lessons, references, records) {
       if (record) {
         const route = lines.find(l => l.section === 'routes' && l.id === item.follows)
         assert.ok(route && id === 'game' && record.result && item.annotated <= moves.length)
-        assert.deepEqual(moves.slice(0, route.moves.length), route.moves, item.id)
-        for (let ply = route.moves.length + 1; ply <= item.annotated; ply++) {
+        const shared = item.shared ?? route.moves.length
+        assert.ok(Number.isInteger(shared) && shared >= item.rootPly && shared <= route.moves.length && shared <= item.annotated)
+        assert.deepEqual(moves.slice(0, shared), route.moves.slice(0, shared), item.id)
+        if (shared < route.moves.length) assert.notEqual(moves[shared], route.moves[shared])
+        for (let ply = shared + 1; ply <= item.annotated; ply++) {
           assert.ok(byStep[ply], item.id + ' missing game note ' + ply)
         }
         const { white, black, result, year, site, round, event } = record
         item.match = { white, black, result, year, site, round, event }
+        if (item.licenseUrl) item.match.source = references[item.sources[0]].url
       }
       lines.push(item)
     }

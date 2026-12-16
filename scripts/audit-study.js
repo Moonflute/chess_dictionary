@@ -23,6 +23,7 @@ assert.equal(choices, 50)
 console.log('Opening sample:', first.length, 'positions,', choices, 'frequent moves annotated')
 const gaps = []
 const seen = new Set()
+let covered = 0
 for (const guide of db.guides) {
   const routes = guide.lines.filter(l => l.section === 'routes')
   for (const line of guide.lines.filter(l => l.match)) {
@@ -41,14 +42,20 @@ for (const guide of db.guides) {
       if (sample && !seen.has(key)) {
         seen.add(key)
         for (const c of candidates(db, game, sample)) {
-          if (!c.note && c.stats.games * 20 >= sample.total) {
-            gaps.push([c.stats.games, game.history().join(' '), c.san])
-          }
+          if (c.stats.games * 20 < sample.total) continue
+          const before = game.history().join(' ')
+          game.move(c.san, { strict: true })
+          const after = lookup(db, game.history({ verbose: true })).note
+          game.undo()
+          if (!c.note || !after) {
+            gaps.push([c.stats.games, before, c.san])
+          } else covered++
         }
       }
       game.move(san, { strict: true })
     }
   }
 }
-console.log('Editorial backlog along study routes (5% or more):', gaps.length)
+console.log('Along study routes (5% or more):', seen.size, 'sampled positions,', covered, 'annotated,', gaps.length, 'missing')
 for (const [count, path, move] of gaps.sort((a, b) => b[0] - a[0]).slice(0, 15)) console.log(count, path, '→', move)
+assert.equal(gaps.length, 0, 'Missing explanations at common moves on study routes')

@@ -2,7 +2,7 @@
 
 [체스 오프닝 사전 열기](https://moonflute.github.io/chess_dictionary/)
 
-체스판에서 다음 수를 비교하고, 오프닝 이름으로 대표 수순과 백·흑의 계획을 찾아보는 한국어 시범판이다.
+체스판에서 다음 수를 비교하고, 오프닝 이름으로 대표 수순과 백·흑의 계획을 찾아보는 한국어 사전이다. v0.8은 3,865개 원본 수순을 검색할 수 있고, 13개 계열에서 대표 변형 51개와 비교 수순 30개, 실전 대국 13국을 학습할 수 있다.
 
 ## 실행
 
@@ -14,7 +14,8 @@ Node.js 24와 npm 환경에서 확인했다. 처음 설치할 때 `npm ci`를 �
 | `npm run data:build` | 원본 데이터와 해설을 검증하고 앱용 JSON 재생성 |
 | `npm run data:check` | 원본으로 재구성한 결과와 현재 JSON의 일치 여부 확인 |
 | `npm test` | CSV 보존, 기보·전환·검색·학습 수순 검증 |
-| `npm run study:check` | 12개 주요 국면의 해설 50개와 대국 PGN을 검사하고 추가 편집이 필요한 수를 선택 빈도순으로 출력 |
+| `npm run study:check` | 대표 수순에서 실전 표본이 있는 100개 국면의 주요 후보 378개와 대국 PGN을 검사하고 누락된 해설을 빈도순으로 출력 |
+| `npm run videos:check` | 강의별 채널과 연결 대상, ID, 날짜, 중복을 검사. 인자로 별도 JSON 경로를 주면 게시 목록을 바꾸지 않고 후보만 점검 |
 | `npm run lint` | 정적 검사 |
 | `npm run build` | 데이터 재생성 후 `dist/` 빌드 |
 | `npm run preview` | 빌드 결과를 `/chess_dictionary/` 경로에서 미리보기 |
@@ -30,9 +31,13 @@ Node.js 24와 npm 환경에서 확인했다. 처음 설치할 때 `npm ci`를 �
 - ‘이탈리안 게임’에서 피아니시모·클래시컬·투 나이츠·에반스 갬빗의 수순과 계획을 비교한다. ‘Ng5 비교’에서는 흑의 세 번째 수에 따라 누가 g5를 지키는지 확인한다. ‘실전 대국’에서는 칼센이 언제 d4를 뒀고 니먼이 어떻게 대응했는지 살펴본다.
 - ‘루이 로페즈’에서는 브레이어·베를린·교환·오픈 디펜스를 비교한다. ‘e5 비교’에서 `4.Bxc6 dxc6` 뒤 바로 폰을 잡는 경우와 캐슬링 후 잡는 경우, h파일이 열리는 함정을 확인한다.
 - ‘스카치 게임’에서는 클래시컬·미제스·스카치 갬빗·괴링 갬빗을 비교한다. ‘c6 교환’에서 `5.Nxc6 Qf6` 뒤 f2 메이트를 막는 수와 `5.Be3`을 먼저 뒀을 때의 차이를 확인한다.
-- 브레이어와 미제스의 ‘실전에서 이어 보기’는 대표 수순이 끝난 바로 그 국면으로 이동한다. ‘실전 대국’ 탭에서는 주요 장면과 다음 해설로 건너뛰거나 한 수씩 끝까지 재생한다. 두 세계선수권 대국은 ‘전체 PGN 저장’으로 주석 없는 기보를 내려받을 수 있다.
+- ‘실전 대국’ 탭에서 주요 장면을 골라 보거나 한 수씩 끝까지 재생한다. 13국 모두 ‘전체 PGN 저장’으로 주석 없는 기보를 내려받을 수 있다. 대표 변형과 실전이 중간에 갈라지면 마지막으로 일치하는 수까지 연결한다.
+- ‘수순 연습’에서 양쪽, 백만, 흑만 중 하나를 선택한다. 한쪽을 고르면 상대 수를 자동으로 둔다. 처음부터 연습하거나 해설에서 보고 있던 장면부터 시작할 수 있다. 실전은 수별 해설이 있는 초반까지 연습한다.
+- 선택한 수순과 다른 합법수도 악수로 판정하지 않는다. 연습을 마치면 기보와 다르게 둔 장면과 힌트를 본 장면만 ‘다시 풀기’에 남긴다. ‘수순 저장’으로 모아 둔 변형은 ‘저장한 수순’에서 연다. 기록은 해당 브라우저의 로컬 저장소에만 남는다.
 
 ## 데이터 편집
+
+대표 수순 위에서 리체스 래피드 표본이 200판 이상인 국면마다 전체 선택률 5% 이상인 후보를 검사한다. v0.8에서 55개 국면의 144개 후보를 추가로 설명했다. 같은 국면을 여러 수순으로 지나면 한 번만 센다. 후보 목록과 실제 착수 후에 모두 해설이 있어야 검사를 통과한다. 표본 빈도와 학습용 추천 순서는 구분한다.
 
 v0.7은 1.d4 Nf6 2.c4 뒤의 킹스 인디언·님조 인디언·그륀펠드·퀸스 인디언을 각각 세 변형과 비교 수순 두 개, 실전 한 국으로 구성한다. 대회명과 선수, 라운드, 결과를 담은 원 기보와 해설 구간을 구분한다.
 
@@ -50,9 +55,9 @@ v0.6은 퀸스 갬빗 수락·거절·슬라브·세미슬라브, 런던 시스�
 - `content/candidates.json`에 국면을 나타내는 SAN 수순과 각 후보의 짧은 설명을 순서대로 둔다. 같은 국면에 도달한 모든 수순에서 공유한다. 이탈리안·루이 로페즈·스카치 478개 수순에서 3수째부터 4수째까지 28개 갈림길의 114개 후보 모두에 착수 전후 해설이 있는지 테스트한다.
 - 위 범위와 세 계열 학습 기보의 3~8수에서 표본이 충분한 31개 국면을 따로 검사한다. 전체 표본에서 국면별 선택률이 5% 이상인 122개 수에 모두 해설을 연결했다. 이 중 사전 경로에 없는 43개는 실전 목록과 직접 착수에서 볼 수 있다. 사전 후보와 실전 후보는 서로 겹친다.
 - `content/italian.json`, `content/ruy-lopez.json`, `content/scotch.json`에서 각 계열의 대표 변형 4개, 비교 수순 3개, 실전 대국 1개를 편집한다. 기존 여섯 수순은 ID로 재사용한다. 추가 수순은 공통 시작 뒤에 `tail`을 붙이거나 `record`로 대국 원본을 지정한다. `start`와 `stops`는 반수 단위다. 대표 변형만 사전 후보를 늘리고 실수 예시는 그 수순을 실제로 뒀을 때 해설을 표시한다.
-- `data/sources/championships.json`에는 세계선수권 대국 정보와 좌표 기보(UCI)를 보관한다. 빌드 시 처음부터 재생해 SAN으로 변환한다. `follows`가 가리키는 대표 수순과 실전이 처음부터 일치하는지, `annotated`까지 수별 해설이 있는지 확인한다. 이후에는 주요 장면에 해설을 붙인다. 앱에서 내보낸 PGN은 테스트에서 다시 읽어 전 수순과 결과를 대조한다.
+- `data/sources/championships.json`에는 대회 정보와 좌표 기보(UCI)를 보관한다. 빌드 시 처음부터 재생해 SAN으로 변환한다. 기본적으로 `follows`가 가리키는 대표 수순 전체가 실전 앞부분과 일치해야 한다. 더 일찍 갈라질 때만 마지막 공통 반수 `shared`를 지정한다. `annotated`까지 한 수씩 해설하고 이후에는 주요 장면에 해설을 붙인다. 앱에서 내보낸 PGN은 다시 읽어 전 수순과 결과를 대조한다.
 - `content/references.json`에 참고한 이론 자료와 기보의 URL, 용도, 확인일, 사용 범위를 남긴다. [Wikibooks](https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._Bc4)와 [Chess.com](https://www.chess.com/openings/Giuoco-Piano-Game) 등의 자료를 대조하고 한국어 해설은 새로 작성했다. 전략 해설은 시범 자료로 추가 검토가 필요하다.
-- `content/videos.json`의 `channels`에 사용자가 선정한 채널의 `id`와 `name`을 기록한다. `videos`에는 `channel`(채널 ID), `videoId`, `title`, `line`(수순 ID), `point`(학습 내용), `checked`(확인일), `status`를 둔다. 시작 구간을 확인한 경우 `start`에 초를 넣는다. 선정 채널의 `reviewed` 항목만 게시하며 현재 두 목록은 비어 있다.
+- `content/videos.json`의 `channels`에 사용자가 선정한 채널의 `id`와 `name`을 기록한다. 개관 강의는 `family`에 계열 ID를, 변형 강의는 `line`에 수순 ID를 넣는다. 둘 중 하나만 지정한다. `videos`의 나머지 필드는 `channel`(채널 ID), `videoId`, `title`, `point`(학습 내용), `checked`(확인일), `status`다. 검토 전에는 `draft`로 두고 실제 영상을 대조한 뒤 `reviewed`로 바꾼다. 확인한 구간만 `start`에 초로 기록한다. 허용된 채널의 검토 완료 영상만 노출한다. 미선정 후보는 `work/`에 따로 두고 `npm run videos:check -- work/video-candidates.json`으로 검사할 수 있다. 이 명령은 실제 영상 재생과 내용 검토를 대신하지 않는다.
 - `scripts/build-data.js`와 `scripts/build-study.js`가 원본을 검사하고 `public/data/openings.json`을 생성한다. 직접 수정하지 않는다. 조회에는 기물 배치·차례·캐슬링·합법 앙파상 칸을 사용하며 재생과 무르기에는 실제 기보를 사용한다.
 
 ## 실전 통계
@@ -77,11 +82,11 @@ npm test
 
 ## 대회 기보와 전술 검증
 
-- [칼센–니먼, 2025 세계 래피드 11라운드](https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--rapid-open-1-30/round-11/iJTEu9lB/bZXt15xh)의 Lichess 중계 기보에서 1~12수를 발췌했다. 시계와 원 주석을 제거하고 SAN을 정리했다. 이 기보 발췌본은 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)으로 제공한다.
+- [칼센–니먼, 2025 세계 래피드 11라운드](https://lichess.org/broadcast/fide-world-rapid-blitz-championships-2025-rapid-open-1-30/round-11/iJTEu9lB/bZXt15xh)의 Lichess 중계 기보를 60.Kc6까지 재생했다. 시계와 원 주석을 제거하고 SAN을 정리했다. 이 기보는 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)으로 제공하며 PGN에 원본과 라이선스 주소를 포함한다.
 - [피셔–스파스키, 1972 세계선수권 10국](https://historicchessgames.com/games/world-championship-1972-fischer-spassky-10/)은 브레이어의 `10.d4`에서 이어진다. 56수 전체를 [별도 기록](https://en.wikipedia.org/wiki/World_Chess_Championship_1972)과 대조했다. 20수까지 한 수씩 설명하고 이후에는 f7에서의 교환과 룩의 침투 등을 짚는다.
 - [카스파로프–카르포프, 1990 세계선수권 16국](https://historicchessgames.com/games/world-championship-1990-kasparov-karpov-16/)은 미제스의 `8...Nb6`에서 이어진다. 102수 전체를 [별도 기록](https://en.wikipedia.org/wiki/World_Chess_Championship_1990)과 대조하고 `59...exf4+`의 체크를 확인했다. 16수까지 한 수씩 설명하고 이후에는 e폰의 전진과 킹의 활동 등을 짚는다.
-- 두 대국은 [Historic Chess Games 이용 조건](https://historicchessgames.com/terms/)에 따라 개별 기보를 교육용으로 사용했다. 착수와 대국 정보를 대조하고 한국어 해설은 직접 작성했다.
-- `data/sources/italian-tactics.json`과 `data/sources/ruy-scotch-tactics.json`은 [Stockfish 19 WASM](https://www.npmjs.com/package/stockfish/v/19.0.2)의 단일 스레드 버전으로 이탈리안 4개, 루이 로페즈 3개, 스카치 3개 국면을 깊이 18, MultiPV 3으로 분석한 기록이다. 각 후보에서 최대 8반수와 백 기준 평가를 남겼다. 테스트는 기보 합법성과 핵심 응수를 대조한다. 엔진과 평가 수치는 사이트에 싣지 않는다.
+- 이탈리안 외 12국은 [Historic Chess Games 이용 조건](https://historicchessgames.com/terms/)에 따라 개별 기보를 교육용으로 사용했다. 각 대국의 원문 링크는 `content/references.json`에 있다. 착수와 대국 정보를 대조하고 한국어 해설을 작성했다.
+- `data/sources/*-tactics.json`은 [Stockfish 19 WASM](https://www.npmjs.com/package/stockfish/v/19.0.2)의 단일 스레드 버전으로 22개 국면을 깊이 18, MultiPV 3으로 분석한 기록이다. 각 후보에서 최대 8반수와 백 기준 평가를 남겼다. 테스트는 기보 합법성과 핵심 응수를 대조한다. 엔진과 평가 수치는 사이트에 싣지 않는다.
 
 ## 배포
 

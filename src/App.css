@@ -157,6 +157,28 @@ summary { cursor: pointer }
 .reading a { display: inline-flex; gap: 4px; align-items: center }
 .references { margin-top: 15px; font-size: 14px }
 .references a { display: block; padding-top: 9px }
+.study-title { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.study-title button { flex-shrink: 0; font-size: 13px; height: 34px; padding-inline: 10px }
+.study-title [aria-pressed=true] { border-color: var(--ink); background: var(--wash) }
+.guide .study-actions button { padding-inline: 12px }
+.study-result, .practice .muted { font-size: 13px }
+.memory-warning { text-align: center; font-size: 13px }
+.lectures { margin-block: 16px; border-block: 1px solid var(--rule); padding: 14px 0 }
+.lectures summary { cursor: pointer; font-weight: 650; font-size: 15px }
+.lectures a { display: grid; gap: 3px; margin-top: 14px; line-height: 1.5; color: var(--ink); font-size: 15px }
+.lectures a:hover strong { text-decoration: underline; text-underline-offset: 3px }
+.lectures span, .lectures small { font-size: 13px; color: var(--muted) }
+.practice h1 { margin-bottom: 6px }
+.practice h2 { margin-bottom: 6px }
+.practice-score { font: 500 15px/1.8 var(--mono); margin: 16px 0; color: var(--ink) }
+.practice .note { min-height: 0; margin-bottom: 8px }
+.answer-note { border-block: 1px solid var(--rule); padding: 14px 0 6px }
+.practice-feedback { min-height: 62px; display: flex; gap: 10px; align-items: center; justify-content: space-between; font-size: 15px }
+.practice-feedback button { flex-shrink: 0; height: 36px }
+.workspace progress { display: block; width: 100%; height: 4px; border: 0; background: var(--rule); accent-color: var(--ink) }
+.workspace progress::-webkit-progress-bar { background: var(--rule) }
+.workspace progress::-webkit-progress-value { background: var(--ink) }
+
 @media (hover: hover) {
   .tool:not(:disabled):hover, .more:hover, .strip button:not([aria-current]):hover,
   .playline button:not([aria-current]):hover, .list-row:hover, .secondary:hover, .candidate:hover { background: var(--wash) }

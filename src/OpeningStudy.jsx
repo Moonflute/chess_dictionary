@@ -3,7 +3,7 @@ import Icon from './Icon'
 import { moveLabel } from './position'
 import { lookup, matchPgn } from './library'
 
-export default function OpeningStudy({ data, study, history, jump, branch, back, open }) {
+export default function OpeningStudy({ data, study, history, jump, branch, back, open, practice, record, save }) {
   const { item, moves, cursor } = study
   const guide = data.guides.find(g => g.id === item.family)
   const group = guide.lines.filter(line => line.section === item.section)
@@ -13,7 +13,7 @@ export default function OpeningStudy({ data, study, history, jump, branch, back,
   const note = item.byStep[cursor] || (item.match && cursor > item.annotated ? null : lookup(data, history).note)
   const nextNote = item.match && cursor >= item.annotated &&
     Object.keys(item.byStep).map(Number).find(ply => ply > cursor)
-  const videos = data.videos.filter(v => v.line === item.id)
+  const videos = data.videos.filter(v => v.line === item.id || v.family === item.family)
   const choose = line => open(line, line.start)
   const score = useRef(null)
 
@@ -33,7 +33,12 @@ export default function OpeningStudy({ data, study, history, jump, branch, back,
       <button className="link" onClick={back}><Icon name="left" size={14} />사전 목록</button>
       <span className="eco">{item.eco}</span>
     </div>
-    <h1>{guide.title}</h1>
+    <div className="study-title">
+      <h1>{guide.title}</h1>
+      <button className="secondary" aria-pressed={!!record?.saved} onClick={() => save({ ...record, saved: !record?.saved })}>
+        {record?.saved ? '저장됨' : '수순 저장'}
+      </button>
+    </div>
     <div className="guide-tabs" role="group" aria-label={guide.shortTitle + ' 학습 방식'}>
       {guide.sections.map(s => <button key={s.id} aria-pressed={s.id === item.section}
         onClick={() => choose(guide.lines.find(l => l.section === s.id))}>{s.name}</button>)}
@@ -69,21 +74,30 @@ export default function OpeningStudy({ data, study, history, jump, branch, back,
         {next ? '다음 수  ' + moveLabel(next, cursor) : '처음부터 보기'} <Icon name={next ? 'right' : 'reset'} size={15} />
       </button>
       <button className="secondary" onClick={branch}>이 위치에서 두기</button>
+      <button className="secondary" onClick={practice}>수순 연습</button>
     </div>
+    {record?.rounds > 0 && <p className="muted study-result">연습 {record.rounds}회 · 최근 정답 {record.correct}/{record.total}
+      {!!record.missed.length && ' · 다시 볼 수 ' + record.missed.length + '개'}</p>}
     {item.stops && <div className="stops">주요 장면
       {item.stops.map(ply => <button key={ply} onClick={() => jump(ply)}>{moveLabel(moves[ply - 1], ply - 1)}</button>)}
     </div>}
-    {follow && <button className="link" onClick={() => open(follow, moves.length)}>
-      {follow.label} 실전에서 이어 보기 <Icon name="right" size={14} />
+    {follow && <button className="link" onClick={() => open(follow, follow.shared ?? moves.length)}>
+      {follow.label} 실전{follow.shared ? ' ' + moveLabel(moves[follow.shared - 1], follow.shared - 1) + '부터 보기' : '에서 이어 보기'} <Icon name="right" size={14} />
     </button>}
     <p className="focus-text">{item.focus}</p>
     {item.white && <section className="plans">
       <h3><i className="stone white" />백의 계획</h3><p>{item.white}</p>
       <h3><i className="stone black" />흑의 계획</h3><p>{item.black}</p>
     </section>}
-    {videos.map(video => <a className="link" href={video.url} key={video.url} target="_blank" rel="noreferrer">
-      {video.channel} · {video.title} — {video.point} <Icon name="external" size={14} />
-    </a>)}
+    {!!videos.length && <details className="lectures">
+      <summary>유튜브 강의 {videos.length}편</summary>
+      {videos.map(video => <a key={video.url} href={video.url} target="_blank" rel="noreferrer">
+        <small>{video.channel} · {video.line ? item.label : guide.shortTitle + ' 개요'}
+          {video.start != null && ' · ' + Math.floor(video.start / 60) + ':' + String(video.start % 60).padStart(2, '0')}</small>
+        <strong>{video.title} <Icon name="external" size={14} /></strong>
+        <span>{video.point}</span>
+      </a>)}
+    </details>}
     <div className="reading">
       {item.sources.map(key => <a key={key} href={data.references[key].url} target="_blank" rel="noreferrer">
         {data.references[key].title} <Icon name="external" size={13} />

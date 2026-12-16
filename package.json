@@ -1,7 +1,7 @@
 {
   "name": "13-chess-opening-dictionary",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
   "scripts": {
     "data:build": "node scripts/build-data.js",
@@ -12,6 +12,7 @@
     "build": "vite build",
     "pretest": "npm run data:build",
     "study:check": "node scripts/audit-study.js",
+    "videos:check": "node scripts/check-videos.js",
     "test": "node --test && npm run study:check",
     "lint": "eslint .",
     "preview": "vite preview"
