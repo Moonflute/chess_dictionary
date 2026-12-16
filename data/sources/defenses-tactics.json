@@ -1,0 +1,93 @@
+{
+  "engine": "Stockfish 19 WASM",
+  "package": "stockfish@19.0.2",
+  "binary": "stockfish-19-single.js",
+  "source": "https://www.npmjs.com/package/stockfish/v/19.0.2",
+  "date": "2026-12-16",
+  "perspective": "white",
+  "multiPV": 3,
+  "depth": 18,
+  "analyses": [
+    {
+      "path": "e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6",
+      "fen": "r1b1kbnr/pp3ppp/1qn1p3/2ppP3/3P4/2P2N2/PP3PPP/RNBQKB1R w KQkq -",
+      "lines": [
+        {
+          "nodes": 958313,
+          "depth": 18,
+          "cp": 35,
+          "mate": null,
+          "moves": "Be2 cxd4 cxd4 Nh6 Bxh6 Qxb2 Nbd2 gxh6"
+        },
+        {
+          "nodes": 958313,
+          "depth": 18,
+          "cp": 34,
+          "mate": null,
+          "moves": "a3 a5 Bd3 Bd7 Bc2 Nh6 O-O cxd4"
+        },
+        {
+          "nodes": 958313,
+          "depth": 18,
+          "cp": 24,
+          "mate": null,
+          "moves": "Bd3 cxd4 O-O Bd7 Re1 Rc8 Nbd2 dxc3"
+        }
+      ]
+    },
+    {
+      "path": "e4 c6 d4 d5 e5 Bf5 Nc3 e6 g4",
+      "fen": "rn1qkbnr/pp3ppp/2p1p3/3pPb2/3P2P1/2N5/PPP2P1P/R1BQKBNR b KQkq -",
+      "lines": [
+        {
+          "nodes": 907811,
+          "depth": 18,
+          "cp": -2,
+          "mate": null,
+          "moves": "Bg6 Nge2 c5 h4 h5 Nf4 Bh7 Nxh5"
+        },
+        {
+          "nodes": 907811,
+          "depth": 18,
+          "cp": 162,
+          "mate": null,
+          "moves": "Be4 Nxe4 dxe4 Bg2 c5 Bxe4 Nc6 Nf3"
+        },
+        {
+          "nodes": 907811,
+          "depth": 18,
+          "cp": 552,
+          "mate": null,
+          "moves": "Bxc2 Qxc2 Nd7 Nf3 a6 Bg2 c5 Bg5"
+        }
+      ]
+    },
+    {
+      "path": "e4 d5 exd5 Qxd5 Nc3",
+      "fen": "rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq -",
+      "lines": [
+        {
+          "nodes": 650459,
+          "depth": 18,
+          "cp": 69,
+          "mate": null,
+          "moves": "Qd8 d4 g6 Nf3 Bg7 Bf4 Nf6 Qd2"
+        },
+        {
+          "nodes": 650459,
+          "depth": 18,
+          "cp": 77,
+          "mate": null,
+          "moves": "Qa5 d4 Bf5 Nf3 c6 Ne5 Nf6 Bc4"
+        },
+        {
+          "nodes": 650459,
+          "depth": 18,
+          "cp": 78,
+          "mate": null,
+          "moves": "Qd6 Nf3 g6 d4 Nf6 Nb5 Qb6 a4"
+        }
+      ]
+    }
+  ]
+}

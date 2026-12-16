@@ -1,4 +1,49 @@
 {
+  "n23": {
+    "title": "네폼니아치 – 딩리런 · 2023 원 기보",
+    "url": "https://historicchessgames.com/games/world-championship-2023-nepomniachtchi-ding-7/",
+    "scope": "네폼니아치 – 딩리런 · 2023 세계선수권 7국 전체 74반수",
+    "checked": "2026-12-16",
+    "usage": "교육용 개별 대국 기록과 착수만 사용. 원문과 주석 제외.",
+    "terms": "https://historicchessgames.com/terms/"
+  },
+  "a13": {
+    "title": "아난드 – 칼센 · 2013 원 기보",
+    "url": "https://historicchessgames.com/games/world-championship-2013-anand-carlsen-2/",
+    "scope": "아난드 – 칼센 · 2013 세계선수권 2국 전체 50반수",
+    "checked": "2026-12-16",
+    "usage": "교육용 개별 대국 기록과 착수만 사용. 원문과 주석 제외.",
+    "terms": "https://historicchessgames.com/terms/"
+  },
+  "k95": {
+    "title": "카스파로프 – 아난드 · 1995 원 기보",
+    "url": "https://historicchessgames.com/games/pca-world-championship-1995-kasparov-anand-14/",
+    "scope": "카스파로프 – 아난드 · 1995 PCA 세계선수권 14국 전체 81반수",
+    "checked": "2026-12-16",
+    "usage": "교육용 개별 대국 기록과 착수만 사용. 원문과 주석 제외.",
+    "terms": "https://historicchessgames.com/terms/"
+  },
+  "fr": {
+    "title": "Wikipedia · 프렌치",
+    "url": "https://en.wikipedia.org/wiki/French_Defence",
+    "scope": "전진, 교환, 타라시, 위나워의 비교",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
+  "ck": {
+    "title": "Wikipedia · 카로칸",
+    "url": "https://en.wikipedia.org/wiki/Caro%E2%80%93Kann_Defence",
+    "scope": "밝은 칸 비숍의 전개와 교환 뒤의 폰 구조",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
+  "scan": {
+    "title": "Wikipedia · 스칸디나비안",
+    "url": "https://en.wikipedia.org/wiki/Scandinavian_Defence",
+    "scope": "퀸의 행선지와 2...Nf6",
+    "checked": "2026-12-16",
+    "usage": "기보와 이론 대조 및 링크. 원문·도표·주석 미전재."
+  },
   "c18": {
     "title": "카루아나 – 칼센 · 2018 원 기보",
     "url": "https://historicchessgames.com/games/world-championship-2018-caruana-carlsen-8/",
