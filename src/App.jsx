@@ -4,6 +4,7 @@ import Icon from './Icon'
 import OpeningStudy from './OpeningStudy'
 import Practice from './Practice.jsx'
 import { progressKey, readProgress } from './practice.js'
+import { usePwa } from './usePwa'
 import { SampleFilter, MoveStats } from './Rapid'
 import { moveLabel, notation, play, positionKey, replay, seek, start } from './position'
 import { candidates, displayName, guideMatch, lookup, rapidStats, search, searchGuide, searchIndex } from './library'
@@ -238,7 +239,27 @@ function Study({ data, study, game, history, jump, branch, back }) {
   </div>
 }
 
-function Workspace({ data }) {
+function InstallHelp({ installed, install, status }) {
+  const info = {
+    saving: '기보와 해설을 이 기기에 저장하고 있습니다.',
+    ready: '오프라인 준비 완료 · 인터넷 없이도 탐색과 연습을 할 수 있습니다.',
+    update: '새 버전이 준비됐습니다. 사전 창과 탭을 모두 닫았다가 다시 열면 적용됩니다.',
+    failed: '오프라인 저장을 마치지 못했습니다. 인터넷 연결과 저장 공간을 확인한 후 다시 열어 주세요.',
+    unavailable: '현재 환경에서는 오프라인 저장을 사용할 수 없습니다.',
+  }
+  return <section className="install-help" aria-label="앱 설치와 오프라인 사용">
+    <div className="install-row">
+      <img src={import.meta.env.BASE_URL + 'icons/icon-192.png'} width="40" height="40" alt="" />
+      <h3>{installed ? '오프라인 사용' : '앱 설치와 오프라인 사용'}</h3>
+      {install && <button className="primary" onClick={install}>앱 설치</button>}
+    </div>
+    <p role="status">{info[status]}</p>
+    {!installed && !install && <p>iPhone과 iPad는 Safari의 공유 메뉴에서 ‘홈 화면에 추가’를 선택하세요.
+      Android는 Chrome 메뉴의 ‘홈 화면에 추가’, PC는 브라우저의 설치 메뉴를 이용하세요.</p>}
+  </section>
+}
+
+function Workspace({ data, pwa }) {
   const [line, setLine] = useState(start)
   const [original, saveOriginal] = useState(null)
   const [study, setStudy] = useState(null)
@@ -389,6 +410,7 @@ function Workspace({ data }) {
     <dialog ref={help} aria-label="사용법과 자료 출처">
       <div className="section-head"><h2>체스 오프닝 사전</h2>
         <Tool name="close" label="닫기" onClick={() => help.current.close()} /></div>
+      <InstallHelp {...pwa} />
       <h3>포지션 탐색</h3>
       <p>기물을 끌거나 출발 칸과 도착 칸을 차례로 누르세요. 점은 이동할 칸, 원은 잡을 수 있는 칸입니다. 같은 기물을 다시 누르면 선택이 풀립니다. 후보 수에 마우스를 올리면 이동 경로가 보입니다.</p>
       <p>키보드로 체스판에 들어가면 방향키로 칸을 이동하고 Enter로 선택합니다. 판 밖에서는 좌우 방향키로 기보를 넘깁니다.</p>
@@ -409,6 +431,7 @@ function Workspace({ data }) {
 }
 
 export default function App() {
+  const pwa = usePwa()
   const [data, setData] = useState(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -425,5 +448,5 @@ export default function App() {
   if (failed) return <div className="loading" role="alert">오프닝 자료를 불러오지 못했습니다.
     <button className="secondary" onClick={() => window.location.reload()}>다시 시도</button></div>
   if (!data) return <div className="loading" role="status">오프닝 사전을 여는 중…</div>
-  return <Workspace data={data} />
+  return <Workspace data={data} pwa={pwa} />
 }

@@ -1,0 +1,17 @@
+{
+  "id": "/chess_dictionary/",
+  "name": "체스 오프닝 사전",
+  "short_name": "체스 사전",
+  "lang": "ko",
+  "description": "체스판에서 다음 수를 비교하고 오프닝 수순과 실전 대국을 한국어로 공부하세요.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf6ed",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

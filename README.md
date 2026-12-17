@@ -2,7 +2,14 @@
 
 [체스 오프닝 사전 열기](https://moonflute.github.io/chess_dictionary/)
 
-체스판에서 다음 수를 비교하고, 오프닝 이름으로 대표 수순과 백·흑의 계획을 찾아보는 한국어 사전이다. v0.8은 3,865개 원본 수순을 검색할 수 있고, 13개 계열에서 대표 변형 51개와 비교 수순 30개, 실전 대국 13국을 학습할 수 있다.
+체스판에서 다음 수를 비교하고, 오프닝 이름으로 대표 수순과 백·흑의 계획을 찾아보는 한국어 사전이다. 3,865개 원본 수순을 검색할 수 있고, 13개 계열에서 대표 변형 51개와 비교 수순 30개, 실전 대국 13국을 학습할 수 있다.
+
+## 앱 설치와 오프라인 사용
+
+- 오른쪽 위 물음표를 눌러 ‘사용법’을 연다. ‘앱 설치’ 버튼이 보이면 눌러 설치한다. 브라우저에 따라 설치 메뉴의 이름과 위치가 다르다.
+- [iPhone과 iPad](https://support.apple.com/ko-kr/guide/iphone/iph42ab2f3a7/ios)에서는 Safari 공유 메뉴에서 ‘홈 화면에 추가’를 선택한다. ‘웹 앱으로 열기’가 보이면 켠다. [Android](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=ko)에서는 Chrome 메뉴의 ‘홈 화면에 추가’에서 설치한다.
+- 처음에는 인터넷에 연결한 상태에서 설치한 앱을 열고 ‘사용법’에 ‘오프라인 준비 완료’가 표시되는지 확인한다. 이후 오프닝 탐색, 기보 재생, 해설, 연습과 복습은 연결 없이 쓸 수 있다. 외부 참고 링크와 영상은 인터넷이 필요하다.
+- 새 버전이 준비되면 사전 탭과 앱 창을 모두 닫고 다시 연다. 브라우저가 저장 공간을 비우면 다음 접속 시 사전 자료를 다시 내려받는다. 사이트 데이터를 직접 삭제하면 저장한 수순과 복습 기록도 지워질 수 있다.
 
 ## 실행
 
@@ -13,11 +20,12 @@ Node.js 24와 npm 환경에서 확인했다. 처음 설치할 때 `npm ci`를 �
 | `npm run dev` | 색인을 생성한 뒤 Vite 개발 서버 실행 |
 | `npm run data:build` | 원본 데이터와 해설을 검증하고 앱용 JSON 재생성 |
 | `npm run data:check` | 원본으로 재구성한 결과와 현재 JSON의 일치 여부 확인 |
-| `npm test` | CSV 보존, 기보·전환·검색·학습 수순 검증 |
+| `npm test` | CSV 보존, 기보·전환·검색·학습 수순, 설치 아이콘과 오프라인 요청 처리 검증 |
+| `npm run icons:build` | `public/favicon.svg`와 매니페스트의 배경색으로 `public/icons/`의 PNG 4개 재생성 |
 | `npm run study:check` | 대표 수순에서 실전 표본이 있는 100개 국면의 주요 후보 378개와 대국 PGN을 검사하고 누락된 해설을 빈도순으로 출력 |
 | `npm run videos:check` | 강의별 채널과 연결 대상, ID, 날짜, 중복을 검사. 인자로 별도 JSON 경로를 주면 게시 목록을 바꾸지 않고 후보만 점검 |
 | `npm run lint` | 정적 검사 |
-| `npm run build` | 데이터 재생성 후 `dist/` 빌드 |
+| `npm run build` | 데이터 재생성 후 `dist/` 빌드와 서비스 워커 생성 |
 | `npm run preview` | 빌드 결과를 `/chess_dictionary/` 경로에서 미리보기 |
 
 ## 사용
@@ -89,5 +97,9 @@ npm test
 - `data/sources/*-tactics.json`은 [Stockfish 19 WASM](https://www.npmjs.com/package/stockfish/v/19.0.2)의 단일 스레드 버전으로 22개 국면을 깊이 18, MultiPV 3으로 분석한 기록이다. 각 후보에서 최대 8반수와 백 기준 평가를 남겼다. 테스트는 기보 합법성과 핵심 응수를 대조한다. 엔진과 평가 수치는 사이트에 싣지 않는다.
 
 ## 배포
+
+v0.9의 앱 ID는 GitHub Pages 프로젝트 경로인 `/chess_dictionary/`다. 배포 경로를 옮기면 `vite.config.js`의 기본 경로와 `public/manifest.webmanifest`의 ID를 함께 확인한다. 서비스 워커는 HTTPS 또는 localhost의 배포 빌드에서 등록한다. 개발 서버에서는 등록하지 않는다.
+
+`npm run build`의 마지막 단계에서 `scripts/build-offline.js`가 실제 JS·CSS 파일명과 사전 데이터, 아이콘, 앱 화면의 해시를 사용해 `dist/sw.js`를 만든다. 새 파일을 모두 저장한 뒤 이전 버전의 창이 닫히면 새 캐시로 전환한다. 사전 범위의 캐시만 정리하고 다른 프로젝트의 캐시와 개인 연습 기록은 유지한다.
 
 [Moonflute/chess_dictionary](https://github.com/Moonflute/chess_dictionary)의 `main`에 푸시하면 [Pages 워크플로](.github/workflows/pages.yml)가 Node.js 24 환경에서 의존성 설치, 데이터 생성과 검증, 테스트, 정적 검사, 빌드를 수행한다. 모든 검사를 통과하면 `dist/`만 GitHub Pages에 게시한다. 배포 경로는 `/chess_dictionary/`이며 번들에 포함된 라이브러리의 라이선스는 [licenses.txt](https://moonflute.github.io/chess_dictionary/licenses.txt)에서 확인할 수 있다.

@@ -1,15 +1,17 @@
 {
   "name": "13-chess-opening-dictionary",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.9.0",
   "type": "module",
   "scripts": {
     "data:build": "node scripts/build-data.js",
     "data:check": "node scripts/build-data.js --check",
+    "icons:build": "node scripts/build-icons.js",
     "predev": "npm run data:build",
     "dev": "vite",
     "prebuild": "npm run data:build",
     "build": "vite build",
+    "postbuild": "node scripts/build-offline.js",
     "pretest": "npm run data:build",
     "study:check": "node scripts/audit-study.js",
     "videos:check": "node scripts/check-videos.js",
@@ -26,6 +28,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
+    "@resvg/resvg-js": "2.6.2",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",

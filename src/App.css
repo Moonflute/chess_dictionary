@@ -112,6 +112,11 @@ aside { min-width: 0; height: calc(var(--board) + var(--tools)) }
 .loading { display: flex; gap: 15px; justify-content: center; align-items: center; min-height: 75vh }
 dialog { background: var(--paper); padding: 24px; border-radius: 5px; border: 1px solid var(--rule); color: inherit; width: min(450px, 92vw) }
 dialog .section-head { margin: 0 }
+.install-help { padding: 16px 0; border-bottom: 1px solid var(--rule) }
+.install-row { display: flex; align-items: center; gap: 10px }
+.install-row img { border-radius: 9px }
+.install-row h3 { margin: 0; flex: 1 }
+.install-row .primary { height: 36px; padding-inline: 12px }
 dialog p { font-size: 14px; margin-top: 6px }
 dialog::backdrop { background: #0007 }
 .section-head.choices { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; padding-bottom: 8px }

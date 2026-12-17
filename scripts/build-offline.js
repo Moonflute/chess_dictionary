@@ -1,0 +1,21 @@
+import { createHash } from 'node:crypto'
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+
+// Vite has assigned the JS and CSS filenames by the time postbuild runs.
+const worker = readFileSync('src/service-worker.js', 'utf8')
+const index = readFileSync('dist/index.html', 'utf8')
+const manifest = JSON.parse(readFileSync('dist/manifest.webmanifest', 'utf8'))
+for (const path of ['manifest.webmanifest', 'icons/apple-touch-icon.png']) {
+  assert.ok(index.includes('href="' + manifest.id + path + '"'), 'Check the Pages base for ' + path)
+}
+const files = [
+  'index.html', 'manifest.webmanifest', 'favicon.svg', 'data/openings.json',
+  ...['assets', 'icons'].flatMap(dir => readdirSync('dist/' + dir).sort().map(name => dir + '/' + name)),
+]
+const hash = createHash('sha256').update(worker)
+for (const file of files) hash.update(file).update(readFileSync('dist/' + file))
+const revision = hash.digest('hex').slice(0, 20)
+const urls = files.map(file => file === 'index.html' ? './' : file)
+writeFileSync('dist/sw.js', 'self.precache = ' + JSON.stringify({ revision, urls }) + '\n' + worker)
+console.log('Offline cache:', revision, urls.length, 'files')
