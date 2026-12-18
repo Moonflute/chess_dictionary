@@ -48,11 +48,11 @@ test('the opaque launcher icons have the advertised sizes and a mask-safe knight
   checkIcon('icons/apple-touch-icon.png', 180, false)
 })
 
-function worker(caches) {
+function worker(caches, urls = ['./', 'data/openings.json', 'assets/code.js']) {
   const handlers = {}
   const self = {
     registration: { scope }, clients: { claim: async () => {} },
-    precache: { revision: 'current', urls: ['./', 'data/openings.json', 'assets/code.js'] },
+    precache: { revision: 'current', urls },
     addEventListener(name, fn) { handlers[name] = fn },
   }
   runInNewContext(readFileSync('src/service-worker.js', 'utf8'), {
@@ -93,6 +93,14 @@ test('offline launch and opening data use one cache without capturing other Page
     assert.equal(dispatch('fetch', new Request(url)), undefined)
   }
   assert.equal(dispatch('fetch', new Request(scope, { method: 'POST' })), undefined)
+})
+
+test('the 3D link bypasses older home caches and opens offline after updating', async () => {
+  const request = { method: 'GET', mode: 'navigate', url: scope + '3d.html' }
+  const caches = { match: async key => key }
+  assert.equal(worker(caches)('fetch', request), undefined)
+  const updated = worker(caches, ['./', '3d.html'])
+  assert.equal(await updated('fetch', request), request.url)
 })
 
 test('an incomplete download rejects installation and leaves the active release untouched', async () => {

@@ -9,8 +9,11 @@ const manifest = JSON.parse(readFileSync('dist/manifest.webmanifest', 'utf8'))
 for (const path of ['manifest.webmanifest', 'icons/apple-touch-icon.png']) {
   assert.ok(index.includes('href="' + manifest.id + path + '"'), 'Check the Pages base for ' + path)
 }
+// Older offline releases serve their cached home page even for query parameters.
+// A separate Pages path can open the current 3D view on the first visit.
+writeFileSync('dist/3d.html', index)
 const files = [
-  'index.html', 'manifest.webmanifest', 'favicon.svg', 'data/openings.json',
+  'index.html', '3d.html', 'manifest.webmanifest', 'favicon.svg', 'data/openings.json',
   ...['assets', 'icons'].flatMap(dir => readdirSync('dist/' + dir).sort().map(name => dir + '/' + name)),
 ]
 const hash = createHash('sha256').update(worker)

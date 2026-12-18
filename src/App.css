@@ -17,6 +17,7 @@ header { border-bottom: 1px solid var(--rule) }
 .brand img { width: 34px; height: 34px }
 nav { display: flex; align-self: stretch; gap: clamp(24px, 3vw, 54px) }
 nav button { font-size: 15px; color: var(--muted); font-weight: 500; position: relative; padding-inline: 3px }
+.world-nav { display: none }
 nav button[aria-pressed=true] { color: var(--ink); font-weight: 700 }
 nav button[aria-pressed=true]::after {
   content: ''; height: 2px; background: currentColor; position: absolute; inset: auto 0 -1px;
@@ -253,6 +254,13 @@ summary { cursor: pointer }
   .brand img { width: 28px; height: 28px }
   nav { width: 100%; order: 3; gap: 0 }
   nav button { flex: 1; font-size: 14px; padding: 0 5px; height: 44px }
+  nav .world-nav {
+    display: inline-flex; flex: 0 0 auto; align-self: center; padding-inline: 12px; height: 37px;
+    white-space: nowrap; border-radius: 7px; background: var(--ink); color: var(--paper); font-weight: 650;
+  }
+  nav .world-nav:hover { color: var(--paper); background: var(--body) }
+  nav .world-nav:focus-visible { outline-color: var(--paper) }
+  .board-head .enter-world { display: none }
   .themes { gap: 13px }
   .themes button { font-size: 12px; gap: 6px }
   .themes i { width: 14px; height: 14px }
@@ -285,7 +293,13 @@ summary { cursor: pointer }
   .guide .full-game { max-height: 130px }
   .guide .study-actions button { padding-inline: 10px }
 }
+@media (max-width: 840px) and (min-height: 540px) {
+  header { position: sticky; top: 0; z-index: 6; background: var(--paper) }
+  html { scroll-padding-top: 100px }
+}
 @media (max-width: 374px) {
+  nav button { font-size: 12px; padding-inline: 2px }
+  nav .world-nav { padding-inline: 8px; gap: 4px }
   .brand { font-size: 15px; gap: 4px }
   .brand img { width: 24px; height: 24px }
   .themes { gap: 9px }

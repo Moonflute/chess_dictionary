@@ -288,7 +288,9 @@ function Workspace({ data, pwa }) {
   const [message, report] = useState('')
   const help = useRef(null)
   const world = useRef(null)
-  const [inside, setInside] = useState(false)
+  const practice = useRef(null)
+  const [visit, setVisit] = useState(() => location.pathname === import.meta.env.BASE_URL + '3d.html'
+    ? { line: start, orientation: 'white' } : null)
   const exploring = mode === 'explore'
   const reading = mode === 'study'
   const practicing = mode === 'practice' || mode === 'retry'
@@ -300,6 +302,22 @@ function Workspace({ data, pwa }) {
   function clear() {
     setPreview(null)
     report('')
+  }
+
+  function enterWorld() {
+    clear()
+    setVisit(practicing ? practice.current : { line: active, orientation })
+  }
+
+  useEffect(() => {
+    if (visit && !world.current.open) world.current.showModal()
+  }, [visit])
+
+  function leaveWorld() {
+    setVisit(null)
+    if (location.pathname === import.meta.env.BASE_URL + '3d.html') {
+      window.history.replaceState(window.history.state, '', import.meta.env.BASE_URL)
+    }
   }
 
   function navigate(next) {
@@ -375,6 +393,9 @@ function Workspace({ data, pwa }) {
       <nav aria-label="학습 방식">
         <button aria-pressed={exploring} onClick={() => navigate('explore')}>포지션 탐색</button>
         <button aria-pressed={!exploring} onClick={() => navigate('catalog')}>오프닝 사전</button>
+        <button className="world-nav" aria-haspopup="dialog" onClick={enterWorld}>
+          <Icon name="cube" size={17} />체스판 속으로
+        </button>
       </nav>
       <div className="settings">
         <ThemeSwitch />
@@ -383,7 +404,7 @@ function Workspace({ data, pwa }) {
     </div></header>
     {memoryOnly && <p className="memory-warning" role="status">브라우저 저장소를 쓸 수 없어 이번 방문 동안만 학습 기록을 유지합니다.</p>}
     <main className={mode === 'catalog' ? 'catalog-view' : undefined}>
-      {practicing ? <Practice data={data} study={study} previous={progress[study.item.id]} save={save}
+      {practicing ? <Practice ref={practice} data={data} study={study} previous={progress[study.item.id]} save={save}
         retry={mode === 'retry'} close={() => navigate('study')} review={ply => open(study.item, ply)} /> : <>
       <section className="workspace" aria-label="체스판과 기보">
         <div className="board-head">
@@ -397,11 +418,8 @@ function Workspace({ data, pwa }) {
             navigate('explore')
           }}>내 기보로 복귀</button>}
           {reading && <button className="return" onClick={() => navigate('explore')}>탐색으로 복귀</button>}
-          <button className="enter-world" aria-label="체스판 속으로" title="체스판 속으로" onClick={() => {
-            clear()
-            setInside(true)
-            world.current.showModal()
-          }}><Icon name="cube" size={17} /><span>체스판 속으로</span><b>3D</b></button>
+          <button className="enter-world" aria-label="체스판 속으로" aria-haspopup="dialog" title="체스판 속으로"
+            onClick={enterWorld}><Icon name="cube" size={17} /><span>체스판 속으로</span><b>3D</b></button>
           <button className="board-utility" aria-label="판 뒤집기" title="판 뒤집기"
             onClick={() => orient(whiteSide => whiteSide === 'white' ? 'black' : 'white')}>
             <Icon name="flip" size={17} /><span>판 뒤집기</span>
@@ -427,13 +445,13 @@ function Workspace({ data, pwa }) {
       </aside>
       </>}
     </main>
-    <dialog className="world-dialog" ref={world} aria-label="체스판 속으로" onClose={() => setInside(false)}>
+    <dialog className="world-dialog" ref={world} aria-label="체스판 속으로" onClose={leaveWorld}>
       <button className="leave-world" onClick={() => world.current.close()} aria-label="사전으로 복귀" title="사전으로 복귀 (Esc)">
         <Icon name="left" /><span>사전으로</span>
       </button>
-      {inside && <WorldBoundary>
+      {visit && <WorldBoundary>
         <Suspense fallback={<div className="world-loading" role="status">체스판 속으로 들어가는 중…</div>}>
-          <World data={data} initial={active} orientation={orientation} />
+          <World data={data} initial={visit.line} orientation={visit.orientation} />
         </Suspense>
       </WorldBoundary>}
     </dialog>
@@ -447,7 +465,7 @@ function Workspace({ data, pwa }) {
       <h3>오프닝 사전</h3>
       <p>주요 오프닝의 한글 이름, 영문명, ECO 코드나 기보로 검색하세요. 학습 도중 ‘이 위치에서 두기’를 선택하면 내 기보를 보존한 채 다른 수를 둘 수 있습니다.</p>
       <h3>체스판 속으로</h3>
-      <p>판 위의 3D 버튼으로 현재 위치에 들어갑니다. 산책에서 기보를 재생하며 오르골과 공간 음향을 켜 보세요. 멀티버스에서는 오프닝 분기를 탐색하고 레이저 미로에서는 공격 칸을 피해 이동합니다. 사전으로 돌아오면 원래 기보와 위치가 유지됩니다.</p>
+      <p>휴대폰은 상단 ‘오프닝 사전’ 오른쪽의 ‘체스판 속으로’를, PC는 판 위의 ‘체스판 속으로’ 또는 ‘3D’를 누르세요. 산책에서 기보를 재생하며 오르골과 공간 음향을 켜 보세요. 멀티버스에서는 오프닝 분기를 탐색하고 레이저 미로에서는 공격 칸을 피해 이동합니다. 사전으로 돌아오면 원래 기보와 위치가 유지됩니다.</p>
       <h3>수순 연습</h3>
       <p>해설에서 ‘수순 연습’을 눌러 백, 흑 또는 양쪽을 연습하세요. 실전은 수별 해설이 있는 초반까지 연습합니다. 마친 연습의 오답과 힌트를 본 수는 사전의 ‘다시 풀기’에 모입니다. 저장한 수순과 연습 기록은 현재 브라우저에만 남습니다.</p>
       <h3>자료 출처</h3>

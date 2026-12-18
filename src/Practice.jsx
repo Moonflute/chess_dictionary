@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useImperativeHandle, useMemo, useState } from 'react'
 import Board from './Board'
 import Icon from './Icon'
 import { lookup } from './library'
@@ -7,13 +7,17 @@ import { answer, begin, limitOf, recordResult } from './practice.js'
 
 const sides = { both: '양쪽', white: '백만', black: '흑만' }
 
-export default function Practice({ data, study, previous, save, close, review, retry }) {
+export default function Practice({ ref, data, study, previous, save, close, review, retry }) {
   const { item, moves } = study
   const guide = data.guides.find(g => g.id === item.family)
   const [session, setSession] = useState(() => begin(item, 'both', { retry: retry ? previous.missed : null }))
   const [orientation, orient] = useState('white')
   const [message, report] = useState('')
   const { cursor, index, done, last, side, hint, wrong, missed, questions } = session
+  // A 3D visit can replay only the part already played in this exercise.
+  useImperativeHandle(ref, () => ({
+    line: { moves: moves.slice(0, cursor), cursor }, orientation,
+  }), [moves, cursor, orientation])
   const game = useMemo(() => replay(moves, cursor), [moves, cursor])
   const history = useMemo(() => game.history({ verbose: true }), [game])
   const expected = moves[cursor]
