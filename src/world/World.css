@@ -1,0 +1,235 @@
+.wg {
+  --top-pad: max(16px, env(safe-area-inset-top));
+  --foot: max(22px, env(safe-area-inset-bottom));
+  --gold: #ffdda1;
+  --glass: #081326d9;
+  --line: #e0edff36;
+  position: relative; height: 100%; min-height: 350px; isolation: isolate; overflow: hidden;
+  color: #f9f6f1; font-size: 14px; font-weight: 500; user-select: none;
+}
+.wg canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none }
+.wg canvas:active { cursor: grabbing }
+.wg-maze canvas, .wg-film canvas { cursor: default }
+.wg-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(#03081985, #03081900 30%, #03081900 65%, #030819ae),
+    radial-gradient(ellipse, transparent 55%, #01061555);
+}
+.wg-check .wg-shade { box-shadow: inset 0 0 15vmin #ee283374 }
+.wg-film .wg-shade { border-block: 8vh solid #020612 }
+.wg button { min-height: 34px; border-radius: 24px; font-size: inherit; padding: 0 12px; white-space: nowrap }
+.wg button:hover:not(:disabled), .wg select:hover { background-color: #ffffff1c }
+.wg button[aria-pressed=true], .wg .wg-action {
+  background: var(--gold); color: #251c12; font-weight: 700;
+}
+.wg button[aria-pressed=true]:hover, .wg .wg-action:not(:disabled):hover { background: #ffeac5 }
+.wg :focus-visible { outline: 2px solid #fff; outline-offset: 1px }
+.wg select {
+  background: transparent; color: inherit; border: 0; font: inherit; letter-spacing: inherit;
+  min-height: 32px; padding: 0 5px; border-radius: 12px; cursor: pointer;
+}
+.wg option { background: #101c30; color: #fff }
+.wg input[type=range] { margin: 0; accent-color: var(--gold); cursor: pointer; height: 16px; min-width: 0 }
+.wg-glass {
+  display: flex; align-items: center; position: absolute; border: 1px solid var(--line); padding: 4px;
+  background: var(--glass); border-radius: 24px; box-shadow: 0 6px 24px #03071233; backdrop-filter: blur(12px);
+}
+.wg-tabs, .wg-transport, .wg-views, .wg-maze-top, .wg-maze-hint, .wg-problem, .wg-door-row, .wg-choices,
+.wg-door-label, .wg-locator { left: 50%; transform: translateX(-50%) }
+.wg-tabs, .wg-tools { top: var(--top-pad) }
+.wg-tabs { gap: 3px }
+.wg-tools { right: 16px }
+.wg-tools button, .wg-player button { padding: 0 8px }
+.wg-env, .wg-audio { top: calc(var(--top-pad) + 58px); font-size: 13px }
+.wg-env { left: 16px; padding-inline: 13px 8px }
+.wg-audio { right: 16px }
+.wg-audio input { width: 74px; margin-inline: 8px !important }
+.wg-problem { top: 30%; z-index: 3 }
+.wg-locator, .wg-door-label, .wg-film-title {
+  position: absolute; width: max-content; max-width: min(90%, 680px); pointer-events: none;
+  text-align: center; display: grid; gap: 5px; top: calc(var(--top-pad) + 66px);
+  text-shadow: 0 1px 4px #01051e, 0 1px 16px #000, 1px 2px 4px #000b;
+}
+.wg-locator b, .wg-door-label strong, .wg-film-title strong { font-size: 20px; letter-spacing: -.045em }
+.wg-locator span, .wg-door-label span, .wg-film-title span { font-size: 13px; line-height: 1.55; color: #e6f1ff }
+.wg-locator b, .wg-door-label strong, .wg-film-title > * {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+}
+.wg-locator, .wg-door-label { max-width: min(475px, 100% - 670px) }
+.wg-views { bottom: calc(var(--foot) + 74px); font-size: 13px; gap: 2px }
+.wg-transport {
+  width: min(620px, 100% - 300px); gap: 15px; bottom: var(--foot); border-radius: 21px; padding: 10px 15px;
+}
+.wg-transport .wg-pick { padding: 0 8px }
+.wg-player { display: flex; align-items: center; gap: 4px }
+.wg-player .wg-play { min-width: 38px; height: 38px }
+.wg-play svg { fill: currentColor; stroke-width: 2.5px }
+.wg-time { flex: 1; min-width: 0; display: grid; gap: 2px; font: 13px var(--mono); letter-spacing: 0 }
+.wg-time input { width: 100% }
+.wg-time div, .wg-between, .wg-heading { display: flex; justify-content: space-between; align-items: center; gap: 6px }
+.wg-time span { color: #c9d3e6; font-size: 12px }
+.wg-stick {
+  position: absolute; bottom: calc(var(--foot) + 24px); left: clamp(24px, 4vw, 96px);
+  width: 104px; aspect-ratio: 1; touch-action: none; border: 1px solid #fffc;
+  border-radius: 50%; background: #07122959; display: grid; place-items: center; cursor: move;
+}
+.wg-stick::before, .wg-stick::after {
+  content: ''; width: 87%; height: 1px; background: #fffa; position: absolute;
+}
+.wg-stick::after { transform: rotate(90deg) }
+.wg-stick i {
+  z-index: 1; width: 36%; aspect-ratio: 1; border-radius: 50%; background: #fff5dc;
+  border: 3px solid #fff; box-shadow: 0 1px 10px #090e2094;
+}
+.wg-choices {
+  position: absolute; bottom: calc(var(--foot) + 58px); display: flex; justify-content: center;
+  gap: 12px; width: min(730px, 100% - 330px);
+}
+.wg-choices button {
+  flex: 1; max-width: 240px; min-width: 0; border-radius: 14px; display: grid; gap: 3px;
+  padding: 10px 16px; border: 1px solid var(--door); background: var(--glass); text-align: center;
+}
+.wg-choices button:not(:disabled):hover { background: #172a44 }
+.wg-choices button > * { min-width: 0; overflow: hidden; text-overflow: ellipsis }
+.wg-choices b { font: 600 24px Georgia, serif; color: var(--door) }
+.wg-choices small { color: #c6d2e3; font-size: 12px }
+.wg-door-row, .wg-maze-hint { bottom: var(--foot) }
+.wg-maze-top { top: calc(var(--top-pad) + 54px); padding-left: 18px; gap: 10px }
+.wg-maze-top b, .wg-maze-hint b { color: var(--gold) }
+.wg-maze-top span { font-size: 13px }
+.wg-maze-hint { padding: 9px 18px; text-align: center; gap: 15px; min-height: 44px }
+.wg-arrows {
+  position: absolute; bottom: var(--foot); right: 22px;
+  display: grid; grid-template-columns: repeat(3, 44px); gap: 5px;
+}
+.wg-arrows button { width: 44px; height: 44px; border: 1px solid var(--line); background: var(--glass) }
+.wg-arrows button:first-child { grid-column: 2 }
+.wg-arrows button:nth-child(2) { grid-column: 1 }
+.wg-map {
+  position: absolute; top: 32%; left: 3%; display: grid; gap: 2px; padding: 7px;
+  grid-template-columns: repeat(8, clamp(8px, 1.2vw, 16px)); border-radius: 10px;
+  background: var(--glass); pointer-events: none;
+}
+.wg-map i { background: #e3edff44; aspect-ratio: 1 }
+.wg-map .danger { background: #f64462 }
+.wg-map .here { background: #ffdb59; border-radius: 50% }
+.wg-map .goal { background: #65ffbd }
+.wg-map .warning { background: #ff9b27 }
+.wg-film-title { top: auto; text-align: left; left: 4%; bottom: calc(var(--foot) + 89px) }
+.wg-film-title strong { font-size: clamp(19px, 2.4vw, 42px) }
+.wg-credits {
+  background: radial-gradient(ellipse, #050814dc, #03061282); position: absolute; inset: 20% 0 23%;
+  display: grid; align-content: center; justify-items: center; gap: 8px; text-align: center;
+}
+.wg-credits strong { font-size: clamp(28px, 4vw, 55px); color: var(--gold) }
+.wg-credits button { border: 1px solid var(--line); margin-top: 8px }
+.wg-credits p, .wg-sheet p { color: #dae4fa }
+.wg-scrim, .wg .wg-dark { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: #03081788 }
+.wg-sheet {
+  width: min(445px, calc(100% - 24px)); max-height: calc(100% - 32px); overflow: auto;
+  background: #101d31; border: 1px solid var(--line); padding: 22px; border-radius: 19px; user-select: text;
+}
+.wg-heading { margin-bottom: 10px }
+.wg-sheet h2 { font-size: 21px }
+.wg-sheet h3, .wg-sheet label { color: var(--gold) }
+.wg-sheet .wg-row {
+  width: 100%; min-height: 44px; padding: 6px 0; justify-content: space-between; text-align: left;
+  white-space: normal; border-bottom: 1px solid var(--line); border-radius: 0;
+}
+.wg-sheet label { display: block; margin: 16px 0 10px }
+.wg-sheet select, .wg-sheet textarea {
+  display: block; margin-top: 8px; width: 100%; background: #081225; border-radius: 9px;
+  color: #fff; border: 1px solid var(--line); padding: 10px; font-size: 14px;
+}
+.wg-sheet textarea { min-height: 110px; resize: vertical }
+.wg-sheet .wg-file { position: relative; cursor: pointer; margin: 0; padding: 10px; text-decoration: underline }
+.wg-file input { width: 100%; height: 100%; opacity: 0; cursor: pointer; position: absolute; inset: 0 }
+.wg-file:focus-within { outline: 2px solid var(--gold) }
+.wg-sheet p[role=alert] { color: #ffa796 }
+.wg .wg-dark { background: black; border-radius: 0; z-index: 5 }
+.wg .wg-dark:hover:not(:disabled) { background: black }
+.wg-dark span { animation: wg-fade 3s forwards }
+@keyframes wg-fade { 55% { opacity: 1 } 100% { opacity: 0 } }
+.wg-restore { right: 16px; top: var(--top-pad); opacity: .6 }
+.world-dialog:has(.wg-dark, .wg-restore, .wg-scrim) .leave-world { display: none }
+@media (max-width: 1140px) {
+  .wg-locator, .wg-door-label, .wg-maze-top { top: calc(var(--top-pad) + 112px); max-width: 88%; width: max-content }
+  .wg-transport { width: min(570px, 100% - 275px); gap: 6px }
+  .wg-choices { width: min(620px, 100% - 290px) }
+  .wg-stick { width: 92px; left: 20px }
+}
+@media (max-width: 920px) {
+  .wg { --top-pad: max(9px, env(safe-area-inset-top)); --foot: max(12px, env(safe-area-inset-bottom)); font-size: 13px }
+  .wg-tools { right: 9px; padding: 1px }
+  .wg-tabs { padding: 2px }
+  .wg-tabs button, .wg-audio button { padding-inline: 9px }
+  .wg-env, .wg-audio { top: calc(var(--top-pad) + 47px) }
+  .wg-env { left: 9px }
+  .wg-audio { right: 9px }
+  .wg-locator, .wg-door-label, .wg-maze-top { top: calc(var(--top-pad) + 102px) }
+  .wg-stick { width: 82px; left: 14px; bottom: calc(var(--foot) + 68px) }
+  .wg-transport { width: min(560px, 96%); padding: 7px 10px }
+  .wg-choices { width: calc(100% - 220px); gap: 6px }
+  .wg-choices button { padding: 7px }
+  .wg-maze-hint { width: calc(100% - 205px); left: 12px; transform: none }
+}
+@media (max-width: 690px) {
+  .wg-tabs { left: 53px; right: 53px; transform: none; gap: 0 }
+  .wg-tabs button { flex: 1; padding: 0 3px; font-size: clamp(10px, 3.1vw, 13px) }
+  .wg-tabs svg, .wg-tools button:first-child { display: none }
+  .wg-tools { width: 38px }
+  .wg-env, .wg-audio, .wg-views { font-size: 12px; padding: 2px }
+  .wg-env { padding-left: 8px; gap: 0 }
+  .wg-env select { max-width: 103px }
+  .wg-audio button { padding-inline: 7px; gap: 3px }
+  .wg-audio input { position: absolute; top: 45px; right: 0; width: 83px }
+  .wg-locator, .wg-door-label, .wg-maze-top { top: calc(var(--top-pad) + 116px) }
+  .wg-locator b, .wg-door-label strong { font-size: 17px }
+  .wg-locator span, .wg-door-label span { font-size: 12px }
+  .wg-views { bottom: calc(var(--foot) + 65px) }
+  .wg-views button { padding-inline: 9px }
+  .wg-stick { bottom: calc(var(--foot) + 129px); left: 16px; width: 75px }
+  .wg-transport { padding: 6px; gap: 3px }
+  .wg-transport .wg-pick, .wg-player button { padding-inline: 5px; gap: 2px }
+  .wg-pick svg:first-child { display: none }
+  .wg-transport select { padding: 0 }
+  .wg-time { font-size: 12px }
+  .wg-time span { font-size: 10px }
+  .wg-player { gap: 1px }
+  .wg-doors .wg-stick { bottom: calc(var(--foot) + 145px) }
+  .wg-choices { width: 96%; bottom: calc(var(--foot) + 48px) }
+  .wg-choices b { font-size: 18px }
+  .wg-choices span { font-size: 12px }
+  .wg-door-row button { padding-inline: 7px; font-size: 12px }
+  .wg-maze-top { display: grid; grid-template-columns: auto auto auto; gap: 0 4px; padding-left: 15px; top: calc(var(--top-pad) + 102px) }
+  .wg-maze-top span { grid-column: 1; font-size: 11px }
+  .wg-maze-top button { grid-row: 1 / 3; grid-column: 2; padding: 0 7px }
+  .wg-maze-top button:last-child { grid-column: 3 }
+  .wg-maze-hint { width: calc(100% - 172px); left: 8px; padding: 10px; flex-direction: column; gap: 6px; line-height: 1.6 }
+  .wg-arrows { right: 9px }
+  .wg-film-title { bottom: calc(var(--foot) + 72px) }
+}
+@media (max-width: 379px) {
+  .wg-audio svg, .wg-env svg, .wg-time span { display: none }
+  .wg-audio button { font-size: 11px }
+}
+@media (max-height: 590px) and (orientation: landscape) {
+  .wg { --foot: 8px; --top-pad: 8px; font-size: 12px }
+  .wg-locator, .wg-door-label { top: 58px; max-width: calc(100% - 530px) }
+  .wg-locator span, .wg-door-label span, .wg-maze-top span { display: none }
+  .wg-locator b, .wg-door-label strong { font-size: 14px }
+  .wg-maze-top { top: 53px; display: flex; gap: 1px; padding: 0 6px }
+  .wg-maze-top button { padding-inline: 4px }
+  .wg-maze-hint { font-size: 11px; padding: 5px 9px; flex-direction: row; width: auto; max-width: 58% }
+  .wg-choices { bottom: 47px; max-width: 64% }
+  .wg-choices button { display: flex; padding: 0 4px }
+  .wg-choices b { font-size: 15px }
+  .wg-choices small { display: none }
+  .wg-door-row { padding: 0 }
+  .wg .wg-stick { bottom: 16px; left: 13px; width: 66px }
+  .wg-transport { width: min(510px, 100% - 180px); padding: 3px 8px }
+  .wg-views { bottom: 60px; padding: 0 }
+  .wg-film-title { bottom: 61px }
+  .wg-credits { gap: 0; inset: 23% 0 18% }
+  .wg-credits button { margin-top: 3px }
+}

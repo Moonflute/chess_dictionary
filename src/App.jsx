@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import Board from './Board.jsx'
 import Icon from './Icon'
 import OpeningStudy from './OpeningStudy'
@@ -9,6 +9,18 @@ import { SampleFilter, MoveStats } from './Rapid'
 import { moveLabel, notation, play, positionKey, replay, seek, start } from './position'
 import { candidates, displayName, guideMatch, lookup, rapidStats, search, searchGuide, searchIndex } from './library'
 import './App.css'
+
+const World = lazy(() => import('./world/World.jsx'))
+
+class WorldBoundary extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() {
+    return this.state.failed
+      ? <div className="world-loading" role="alert">3D 화면을 열 수 없습니다. 연결과 브라우저의 WebGL 2 지원을 확인하세요.</div>
+      : this.props.children
+  }
+}
 
 function Tool({ name, label, onClick, disabled }) {
   return <button type="button" className="tool" aria-label={label} title={label}
@@ -275,6 +287,8 @@ function Workspace({ data, pwa }) {
   const [preview, setPreview] = useState(null)
   const [message, report] = useState('')
   const help = useRef(null)
+  const world = useRef(null)
+  const [inside, setInside] = useState(false)
   const exploring = mode === 'explore'
   const reading = mode === 'study'
   const practicing = mode === 'practice' || mode === 'retry'
@@ -383,13 +397,19 @@ function Workspace({ data, pwa }) {
             navigate('explore')
           }}>내 기보로 복귀</button>}
           {reading && <button className="return" onClick={() => navigate('explore')}>탐색으로 복귀</button>}
-          <button onClick={() => orient(whiteSide => whiteSide === 'white' ? 'black' : 'white')}>
-            <Icon name="flip" size={17} />판 뒤집기
+          <button className="enter-world" aria-label="체스판 속으로" title="체스판 속으로" onClick={() => {
+            clear()
+            setInside(true)
+            world.current.showModal()
+          }}><Icon name="cube" size={17} /><span>체스판 속으로</span><b>3D</b></button>
+          <button className="board-utility" aria-label="판 뒤집기" title="판 뒤집기"
+            onClick={() => orient(whiteSide => whiteSide === 'white' ? 'black' : 'white')}>
+            <Icon name="flip" size={17} /><span>판 뒤집기</span>
           </button>
-          <button onClick={() => {
+          <button className="board-utility" aria-label={reading ? '처음으로' : '초기화'} title={reading ? '처음으로' : '초기화'} onClick={() => {
             if (reading) jump(0)
             else { setLine(start); clear() }
-          }}><Icon name="reset" size={16} />{reading ? '처음으로' : '초기화'}</button>
+          }}><Icon name="reset" size={16} /><span>{reading ? '처음으로' : '초기화'}</span></button>
         </div>
         <Board key={mode + orientation + game.fen()} game={game} last={history.at(-1)} orientation={orientation}
           preview={preview} onPlay={makeMove} onMessage={report} />
@@ -407,6 +427,16 @@ function Workspace({ data, pwa }) {
       </aside>
       </>}
     </main>
+    <dialog className="world-dialog" ref={world} aria-label="체스판 속으로" onClose={() => setInside(false)}>
+      <button className="leave-world" onClick={() => world.current.close()} aria-label="사전으로 복귀" title="사전으로 복귀 (Esc)">
+        <Icon name="left" /><span>사전으로</span>
+      </button>
+      {inside && <WorldBoundary>
+        <Suspense fallback={<div className="world-loading" role="status">체스판 속으로 들어가는 중…</div>}>
+          <World data={data} initial={active} orientation={orientation} />
+        </Suspense>
+      </WorldBoundary>}
+    </dialog>
     <dialog ref={help} aria-label="사용법과 자료 출처">
       <div className="section-head"><h2>체스 오프닝 사전</h2>
         <Tool name="close" label="닫기" onClick={() => help.current.close()} /></div>
@@ -416,6 +446,8 @@ function Workspace({ data, pwa }) {
       <p>키보드로 체스판에 들어가면 방향키로 칸을 이동하고 Enter로 선택합니다. 판 밖에서는 좌우 방향키로 기보를 넘깁니다.</p>
       <h3>오프닝 사전</h3>
       <p>주요 오프닝의 한글 이름, 영문명, ECO 코드나 기보로 검색하세요. 학습 도중 ‘이 위치에서 두기’를 선택하면 내 기보를 보존한 채 다른 수를 둘 수 있습니다.</p>
+      <h3>체스판 속으로</h3>
+      <p>판 위의 3D 버튼으로 현재 위치에 들어갑니다. 산책에서 기보를 재생하며 오르골과 공간 음향을 켜 보세요. 멀티버스에서는 오프닝 분기를 탐색하고 레이저 미로에서는 공격 칸을 피해 이동합니다. 사전으로 돌아오면 원래 기보와 위치가 유지됩니다.</p>
       <h3>수순 연습</h3>
       <p>해설에서 ‘수순 연습’을 눌러 백, 흑 또는 양쪽을 연습하세요. 실전은 수별 해설이 있는 초반까지 연습합니다. 마친 연습의 오답과 힌트를 본 수는 사전의 ‘다시 풀기’에 모입니다. 저장한 수순과 연습 기록은 현재 브라우저에만 남습니다.</p>
       <h3>자료 출처</h3>

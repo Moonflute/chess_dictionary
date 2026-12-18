@@ -35,17 +35,61 @@ main {
   grid-template-columns: var(--board) minmax(0, var(--panel));
   margin-top: var(--top); padding-bottom: var(--top);
 }
-.workspace { min-width: 0; position: relative }
+.workspace { min-width: 0; position: relative; container-type: inline-size }
 .board-head, .history, .section-head, .transport, .turn, .study-actions, .plans h3, .heading {
   display: flex; align-items: center;
 }
 .board-head { height: 46px; padding-bottom: 10px; gap: 19px; font-size: 13px }
-.board-head button { color: var(--body); min-height: 34px }
+.board-head button { color: var(--body); min-height: 34px; white-space: nowrap }
 .turn { gap: 9px; margin-right: auto; white-space: nowrap; font-size: 15px; font-weight: 650 }
 .stone { display: inline-block; width: 15px; height: 15px; border: 1.5px solid #161616; border-radius: 50%; flex-shrink: 0 }
 .white { background: #fff }
 .black { background: #171717 }
 .board-head .return { text-decoration: underline; text-underline-offset: 3px }
+.board-head .enter-world {
+  padding: 0 10px; min-height: 30px; border-radius: 5px;
+  color: var(--paper); background: var(--ink); font-weight: 600; white-space: nowrap;
+}
+.board-head .enter-world:hover { color: var(--paper); background: var(--body) }
+.board-head .enter-world:focus-visible { outline-color: var(--paper) }
+.enter-world b { display: none }
+@container (max-width: 560px) {
+  .board-head:has(.return) { gap: 11px }
+  .return ~ .enter-world b { display: inline }
+  .return ~ .enter-world span { display: none }
+}
+@container (max-width: 475px) {
+  .board-head { gap: 10px; font-size: 12px }
+  .enter-world b { display: inline }
+  .enter-world span { display: none }
+  .board-head .enter-world { padding-inline: 7px }
+  .board-head .turn { font-size: 13px; gap: 5px }
+}
+@container (max-width: 408px) {
+  .return ~ .board-utility span { display: none }
+  .return ~ .board-utility { min-width: 31px }
+  .board-head:has(.return) { gap: 6px }
+}
+@container (max-width: 324px) {
+  .board-utility span, .return ~ .enter-world svg { display: none }
+  .board-utility { min-width: 31px }
+}
+body:has(.world-dialog[open]) { overflow: hidden }
+dialog.world-dialog {
+  width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; border-radius: 0;
+  margin: 0; color: #fff; background: #071023; color-scheme: dark; --ink: #ffdda2;
+}
+.leave-world {
+  position: absolute; top: max(16px, env(safe-area-inset-top)); left: 16px; height: 40px;
+  font-size: 14px; padding: 0 13px 0 9px; border: 1px solid #ffffff38;
+  border-radius: 24px; background: #091324c9; z-index: 4;
+}
+.leave-world:hover { background: #213148 }
+.world-loading { display: grid; height: 100%; place-items: center; padding: 32px }
+@media (max-width: 920px) {
+  .leave-world { padding: 0; width: 38px; height: 38px; top: max(9px, env(safe-area-inset-top)); left: 9px }
+  .leave-world span { display: none }
+}
 .history { gap: 14px; height: 54px; border-bottom: 1px solid var(--rule) }
 .label { font-size: 13px; color: var(--muted); font-weight: 600 }
 .strip {
