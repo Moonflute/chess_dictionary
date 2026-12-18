@@ -34,6 +34,15 @@ const families = {
   'Ponziani Opening': '폰치아니 오프닝',
   'Philidor Defense': '필리도어 디펜스',
   "Petrov's Defense": '페트로프 디펜스',
+  "King's Indian Attack": '킹스 인디언 어택',
+  'Catalan Opening': '카탈란 오프닝',
+  'Danish Gambit': '대니시 갬빗',
+  'Rapport-Jobava System': '요바바 런던',
+  'Benoni Defense': '베노니 디펜스',
+  'Benko Gambit': '벤코 갬빗',
+  'Budapest Gambit': '부다페스트 갬빗',
+  'Tarrasch Defense': '타라시 디펜스',
+  'Semi-Slav Defense': '세미슬라브 디펜스',
 }
 
 const variants = {
@@ -52,6 +61,19 @@ const variants = {
   'Alapin Variation': '알라핀 변형', 'Closed': '클로즈드', 'Smith-Morra Gambit': '스미스 모라 갬빗',
   'Bowdler Attack': '보들러 어택', 'Steinitz Defense': '슈타이니츠 디펜스',
   'Polerio Defense': '폴레리오 디펜스',
+  'Accelerated Dragon': '가속 드래곤', 'Hyperaccelerated Dragon': '하이퍼 가속 드래곤',
+  'Maróczy Bind': '마로치 바인드', 'Scheveningen Variation': '스헤베닝언 변형',
+  'Kan Variation': '칸 변형', 'Taimanov Variation': '타이마노프 변형',
+  'Moscow Variation': '모스크바 변형', 'Rossolimo Variation': '로솔리모 변형',
+  'Kalashnikov Variation': '칼라시니코프 변형', 'Grand Prix Attack': '그랑프리 어택',
+  'Delayed Alapin Variation': '지연 알라핀', 'Poisoned Pawn Variation': '독 묻은 폰',
+  'Sveshnikov Variation': '스베시니코프 변형', 'Levenfish Variation': '레벤피시 변형',
+  'Richter-Rauzer Variation': '리히터 라우저 변형', 'Keres Attack': '케레스 어택',
+  'Scotch Variation': '스카치형', 'Vienna Gambit': '비엔나 갬빗',
+  'Rubinstein Variation': '루빈스타인 변형', 'Tartakower Variation': '타르타코워 변형',
+  'Portuguese Gambit': '포르투기즈 갬빗', 'Albin Countergambit': '알빈 카운터갬빗',
+  'Budapest Gambit': '부다페스트 갬빗', 'Austrian Attack': '오스트리안 어택',
+  'Modern Variation': '모던 변형', 'Two Knights Attack': '투 나이츠 어택',
   'Open': '오픈 디펜스', 'Closed Defense': '클로즈드 디펜스',
   'Breyer Defense': '브레이어 디펜스', 'Berlin Wall': '베를린 엔드게임',
   'Classical Defense': '클래시컬 디펜스', 'Exchange': '교환 변형',
@@ -94,6 +116,30 @@ export function search(index, query) {
   }
   return matches.sort((a, b) => a.rank - b.rank || Number(!!b.item.id) - Number(!!a.item.id)
     || a.item.moves.length - b.item.moves.length).map(m => m.item)
+}
+
+// Some teaching families span more than one heading in the Lichess opening book.
+export function guideOpenings(openings, guide) {
+  return openings.filter(({ name, moves }) => {
+    const family = name.split(':')[0]
+    if (family === guide.name) return true
+    switch (guide.id) {
+      case 'queens-gambit':
+        return /^(Queen's Gambit (Accepted|Declined)|Slav Defense|Semi-Slav Defense|Tarrasch Defense)/.test(family)
+      case 'london': return /London System|Jobava/.test(name)
+      case 'danish': return family.startsWith('Danish Gambit ')
+      case 'benoni':
+      case 'budapest': return guide.root.every((move, i) => moves[i] === move)
+      default: return false
+    }
+  })
+}
+
+export function sicilianBranch({ moves }) {
+  if (moves[2] === 'Nf3') {
+    return ['d6', 'Nc6', 'e6'].includes(moves[3]) ? '2.Nf3 ' + moves[3] : '2.Nf3 기타'
+  }
+  return ['Nc3', 'c3', 'd4', 'Bc4'].includes(moves[2]) ? '2.' + moves[2] : '기타'
 }
 
 // An editorial order for learning, independent of game frequency and engine scores.
@@ -183,14 +229,16 @@ export function candidates(data, game, sample = null) {
     const target = data.positions[edge?.target ?? positionKey(move.after)]
     const opening = data.openings[target?.index]
     const path = (played + ' ' + move.san).trim()
-    const course = routes.find(l => l.moves[history.length] === move.san)
+    const continuations = routes.filter(l => l.moves[history.length] === move.san)
+    const course = continuations[0]
     const order = preferred ? preferred.indexOf(move.san) : Object.keys(guidance).indexOf(uci)
     const note = exceptions[path] || shortNotes[path] || guidance[uci] || data.notes[path] || edge?.note
     return {
       uci, san: move.san, opening, course,
-      title: opening ? displayName(opening) : course?.variation || (!edge ? '사전 밖의 수' : ''),
+      title: opening ? displayName(opening) : continuations.length === 1 && history.length + 1 >= course.rootPly
+        ? course.variation : (!edge ? '사전 밖의 수' : ''),
       note, stats: sample?.results[uci],
-        order: order >= 0 ? order : course ? 20 : note ? 30 : 40,
+      order: order >= 0 ? order : course ? 20 : note ? 30 : 40,
     }
   })
   return choices.sort((a, b) => {
@@ -220,9 +268,34 @@ export function videoLine(guide, history) {
   }
 }
 
+export function studyGame(guide, item) {
+  if (item.section !== 'routes') return null
+  const games = guide.lines.filter(l => l.match)
+  const direct = games.find(l => l.follows === item.id)
+  if (direct) return { game: direct, ply: direct.shared ?? item.moves.length }
+  // A chapter may lead to two different plans, e.g. 5.Nc3 or 5.c4 in the Accelerated Dragon.
+  if (item.start <= item.rootPly) return null
+  let best = null
+  for (const game of games) {
+    let ply = 0
+    while (ply < item.moves.length && item.moves[ply] === game.moves[ply]) ply++
+    if (ply >= item.start && ply > (best?.ply ?? 0)) best = { game, ply }
+  }
+  return best
+}
+
 export function guideMatch(guides, history) {
   const path = history.map(m => m.san).join(' ')
-  const guide = guides.find(g => [g.root.join(' '), ...(g.alternateRoots ?? [])].some(p => (path + ' ').startsWith(p + ' ')))
+  // A wider opening (e.g. Petrov) may lead into a more specific one (Four Knights).
+  let guide, longest = 0
+  for (const g of guides) {
+    for (const root of [g.root.join(' '), ...(g.alternateRoots ?? [])]) {
+      if (root.length > longest && (path + ' ').startsWith(root + ' ')) {
+        guide = g
+        longest = root.length
+      }
+    }
+  }
   if (!guide) return null
   // If a player branches off, return to the last shared position of their actual move order.
   let item = guide.lines[0]
@@ -257,7 +330,8 @@ export function searchGuide(guide, query) {
 
 export function matchPgn(line) {
   const { white, black, year, site, round, result } = line.match
-  const tags = { Event: (line.match.event ?? 'World Chess Championship') + ' ' + year, Site: site, Date: year + '.??.??',
+  const tags = { Event: line.match.date ? line.match.event : (line.match.event ?? 'World Chess Championship') + ' ' + year,
+    Site: line.match.date ? line.match.source : site, Date: line.match.date || year + '.??.??',
     Round: round, White: white, Black: black, Result: result, ECO: line.eco }
   if (line.match.source) {
     tags.Source = line.match.source

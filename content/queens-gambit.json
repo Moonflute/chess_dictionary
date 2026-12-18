@@ -158,6 +158,124 @@
             12,
             14
           ]
+        },
+        {
+          "id": "QG5",
+          "label": "타라시 디펜스",
+          "variation": "타라시 디펜스",
+          "name": "Tarrasch Defense",
+          "eco": "D32",
+          "start": 6,
+          "path": "d4 d5 c4 e6 Nc3 c5 cxd5 exd5 Nf3 Nc6 dxc5 d4",
+          "summary": "흑은 고립될 수 있는 d폰을 왜 밀까요?",
+          "sources": [
+            "ANb",
+            "qd"
+          ],
+          "notes": {
+            "6 c5": "양쪽 d폰이 공격받아 대칭적인 긴장이 생깁니다.",
+            "7 cxd5": "백은 중앙의 흑 d폰을 없앱니다.",
+            "8 exd5": "흑 e폰이 d5로 와 두 폰이 나란히 섭니다.",
+            "9 Nf3": "d4를 지키고 e5를 봅니다.",
+            "10 Nc6": "d4에 압박을 더합니다.",
+            "11 dxc5": "흑 d폰이 이웃 폰 없이 남습니다.",
+            "12 d4": "고립 폰을 전진시켜 c3 나이트를 쫓습니다."
+          },
+          "aliases": [
+            "타라쉬"
+          ],
+          "white": "c3 나이트를 옮길 때 c5 폰까지 지킬 수 있는지 봅니다.",
+          "black": "...Bxc5로 폰을 되찾고 d4의 공간을 활용합니다."
+        },
+        {
+          "id": "QG6",
+          "label": "거절 · 교환형",
+          "variation": "거절 · 교환형",
+          "name": "Queen’s Gambit Declined Exchange Carlsbad",
+          "eco": "D35",
+          "start": 8,
+          "path": "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 h6 Bh4 O-O",
+          "summary": "같은 수로 되잡아도 왜 구조가 비대칭일까요?",
+          "sources": [
+            "ANw",
+            "qd"
+          ],
+          "notes": {
+            "7 cxd5": "c폰으로 흑의 d폰을 바꿉니다.",
+            "8 exd5": "흑은 e파일, 백은 c파일이 반쯤 열립니다.",
+            "9 Bg5": "나이트를 퀸에 묶습니다.",
+            "10 Be7": "핀을 풀어 캐슬링을 준비합니다.",
+            "11 e3": "비숍을 밖에 둔 채 d4를 지킵니다.",
+            "12 h6": "교환 여부를 백에게 묻습니다.",
+            "13 Bh4": "비숍을 보존하며 대각선에 남습니다.",
+            "14 O-O": "킹을 피하고 e파일의 룩 전개를 준비합니다."
+          },
+          "aliases": [
+            "퀸스 갬빗 거절 교환형",
+            "칼스바드"
+          ],
+          "white": "Rb1과 b4–b5로 c6를 약하게 만들거나 Nge2와 f3로 e4를 준비합니다.",
+          "black": "...c6로 d5를 받치고 ...Ne4로 킹 쪽 반격을 찾습니다."
+        },
+        {
+          "id": "QG7",
+          "label": "슬라브 · 4.e3",
+          "variation": "슬라브 · 4.e3",
+          "name": "Slav Defense Quiet Variation",
+          "eco": "D12",
+          "start": 7,
+          "path": "d4 d5 c4 c6 Nf3 Nf6 e3 Bf5 Nc3 e6 Nh4 Be4 f3 Bg6",
+          "summary": "e3를 먼저 두면 흑 비숍은 어디로 나올까요?",
+          "sources": [
+            "ANw",
+            "sl"
+          ],
+          "notes": {
+            "7 e3": "d4를 지키고 c4를 비숍으로 받칩니다.",
+            "8 Bf5": "폰 사슬 밖에 비숍을 꺼냅니다.",
+            "9 Nc3": "d5를 공격합니다.",
+            "10 e6": "비숍을 가두지 않고 중앙을 보강합니다.",
+            "11 Nh4": "바깥으로 나온 비숍을 쫓습니다.",
+            "12 Be4": "나이트를 피해 중앙에 들어옵니다.",
+            "13 f3": "비숍을 다시 공격하지만 킹 앞이 비어집니다.",
+            "14 Bg6": "h4 나이트에 교환 여부를 묻습니다."
+          },
+          "aliases": [
+            "슬라브 4.e3",
+            "조용한 슬라브"
+          ],
+          "white": "Nxg6 교환 전 ...hxg6로 열리는 h파일을 고려합니다.",
+          "black": "비숍을 양보해도 열린 h파일과 중앙의 밝은 칸을 활용합니다."
+        },
+        {
+          "id": "QG8",
+          "label": "알빈 카운터갬빗",
+          "variation": "알빈 카운터갬빗",
+          "name": "Albin Countergambit",
+          "eco": "D08",
+          "start": 4,
+          "path": "d4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 Nge7 Nbd2 Ng6",
+          "summary": "흑의 d4 폰이 c3를 막으면?",
+          "sources": [
+            "VM",
+            "qg"
+          ],
+          "notes": {
+            "4 e5": "흑도 폰을 걸어 중앙을 엽니다.",
+            "5 dxe5": "백 d폰이 e5로 이동합니다.",
+            "6 d4": "c3와 e3를 통제해 전개를 방해합니다.",
+            "7 Nf3": "e5를 지키며 d4를 공격합니다.",
+            "8 Nc6": "d4를 받치고 e5를 노립니다.",
+            "9 a3": "b4 체크를 미리 막습니다.",
+            "10 Nge7": "g6로 갈 나이트를 준비합니다.",
+            "11 Nbd2": "c3를 피해 b3에서 d4를 공격하려 합니다.",
+            "12 Ng6": "e5에 두 번째 나이트가 압박을 더합니다."
+          },
+          "aliases": [
+            "알빈 카운터 갬빗"
+          ],
+          "white": "a3로 ...Bb4+를 막고 Nd2로 e4와 b3에 접근합니다.",
+          "black": "전진한 폰을 지키며 ...Ng6로 e5를 회수합니다."
         }
       ]
     },
@@ -270,6 +388,142 @@
             "21 Qxc3": "퀸으로 되잡아 c파일에 들어섭니다.",
             "22 Rc8": "룩으로 c파일을 맞서 점유합니다.",
             "64 Bxb3": "흑이 b3에서 되잡고 무승부에 합의합니다. 양쪽이 열린 c파일을 어떻게 다퉜는지 돌아보세요."
+          }
+        },
+        {
+          "id": "GMQG5",
+          "label": "Fedoseev – Mamedov",
+          "variation": "타라시 디펜스 · Fedoseev – Mamedov (2025)",
+          "name": "Fedoseev, Vladimir Mamedov, Rauf",
+          "eco": "D32",
+          "record": "bcQG5",
+          "follows": "QG5",
+          "shared": 12,
+          "annotated": 16,
+          "start": 12,
+          "summary": "d4를 지나친 흑 폰은 어떤 전술을 만들까요?",
+          "stops": [
+            12,
+            16,
+            22,
+            35
+          ],
+          "sources": [
+            "bcQG5",
+            "ANb"
+          ],
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "credit": "Lichess Broadcast · Round 6: Fedoseev, Vladimir - Mamedov, Rauf · 2025.12.11 · 6.3라운드. 시계와 원 주석을 제외하고 기보에 한국어 해설을 추가했습니다.",
+          "notes": {
+            "13 Na4": "a4에서 c5 폰을 지킵니다.",
+            "14 Bxc5": "흑이 비숍으로 c5를 회수합니다.",
+            "15 Nxc5": "나이트가 비숍을 잡습니다.",
+            "16 Qa5+": "흑 퀸이 체크하면서 c5 나이트도 겨눕니다.",
+            "22 Qxe3+": "e3에서 퀸을 교환하며 체크가 이어집니다. 폰 전진이 만든 전술의 결과입니다.",
+            "35 Rfd1": "백 룩이 d파일에 도착한 뒤 무승부로 끝났습니다."
+          }
+        },
+        {
+          "id": "GMQG6",
+          "label": "Le – Carlsen",
+          "variation": "거절 · 교환형 · Le – Carlsen (2026)",
+          "name": "Le, Quang Liem Carlsen, Magnus",
+          "eco": "D35",
+          "record": "bcQG6",
+          "follows": "QG6",
+          "shared": 14,
+          "annotated": 18,
+          "start": 14,
+          "summary": "백이 g1 나이트를 f3에 두지 않은 이유는?",
+          "stops": [
+            14,
+            18,
+            25,
+            100
+          ],
+          "sources": [
+            "bcQG6",
+            "ANw"
+          ],
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "credit": "Lichess Broadcast · 2026 Asean E Sports Chess Cup Championship Stage · 2026.06.13 · 2.2라운드. 시계와 원 주석을 제외하고 기보에 한국어 해설을 추가했습니다.",
+          "notes": {
+            "15 Bd3": "h7을 겨눈 채 e4도 지킵니다.",
+            "16 c6": "d5를 받쳐 칼스바드 구조를 만듭니다.",
+            "17 Nge2": "f폰을 비워 f3와 e4의 선택을 남깁니다.",
+            "18 Ne8": "핀에서 벗어나 비숍 교환을 준비합니다.",
+            "25 Rae1": "백은 두 번째 룩도 e파일 쪽으로 옮깁니다. f3와 e4 구상에 무게를 둡니다.",
+            "100 gxf3": "흑 g폰이 f3를 잡아 백 킹 바로 앞까지 침투하며 흑승으로 끝납니다."
+          }
+        },
+        {
+          "id": "GMQG7",
+          "label": "Erigaisi Arjun – Abdusattorov",
+          "variation": "슬라브 · 4.e3 · Erigaisi Arjun – Abdusattorov (2025)",
+          "name": "Erigaisi Arjun Abdusattorov, Nodirbek",
+          "eco": "D12",
+          "record": "bcQG7",
+          "follows": "QG7",
+          "shared": 14,
+          "annotated": 18,
+          "start": 14,
+          "summary": "백은 g6에서 교환하기 전에 무엇을 정리할까요?",
+          "stops": [
+            14,
+            18,
+            26,
+            66
+          ],
+          "sources": [
+            "bcQG7",
+            "ANw"
+          ],
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "credit": "Lichess Broadcast · World Blitz 2025 Open · 2025.12.30 · 22.38라운드. 시계와 원 주석을 제외하고 기보에 한국어 해설을 추가했습니다.",
+          "notes": {
+            "15 Bd2": "c3에 수비를 더하고 c1을 비웁니다.",
+            "16 Nbd7": "...e5와 ...c5를 준비합니다.",
+            "17 Nxg6": "백 나이트와 흑의 밝은 칸 비숍이 바뀝니다.",
+            "18 hxg6": "g폰이 겹치는 대신 h파일이 열립니다.",
+            "26 c5": "흑은 c5로 d4를 공격해 중앙의 폰 구조를 바꿉니다.",
+            "66 Nh5": "흑 나이트가 h5로 돌아오고 백 룩이 f4에 남은 채 무승부가 됐습니다."
+          }
+        },
+        {
+          "id": "GMQG8",
+          "label": "Erigaisi Arjun – Cuartas",
+          "variation": "알빈 카운터갬빗 · Erigaisi Arjun – Cuartas (2026)",
+          "name": "Erigaisi Arjun Cuartas, Jaime Alexander",
+          "eco": "D08",
+          "record": "bcQG8",
+          "follows": "QG8",
+          "shared": 12,
+          "annotated": 16,
+          "start": 12,
+          "summary": "d4의 흑 폰을 누가 제거할까요?",
+          "stops": [
+            12,
+            16,
+            24,
+            41
+          ],
+          "sources": [
+            "bcQG8",
+            "VM"
+          ],
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "credit": "Lichess Broadcast · Round 5: Erigaisi Arjun - Cuartas, Jaime Alexander · 2026.06.20 · 5.13라운드. 시계와 원 주석을 제외하고 기보에 한국어 해설을 추가했습니다.",
+          "notes": {
+            "13 Nb3": "나이트를 b3로 돌려 d4를 노립니다.",
+            "14 Be6": "c4를 겨냥해 반격합니다.",
+            "15 Nbxd4": "b3 나이트가 전진 폰을 없앱니다.",
+            "16 Bxc4": "비숍이 c4 폰을 잡아 선을 엽니다.",
+            "24 O-O-O": "흑이 긴 캐슬링으로 d파일에 룩을 가져옵니다. 백 왕은 아직 중앙입니다.",
+            "41 e4": "백이 e4로 d5 비숍을 공격하자 c5 룩과 폰이 동시에 비숍을 겨눕니다. 이 국면에서 백이 이겼습니다."
           }
         }
       ]

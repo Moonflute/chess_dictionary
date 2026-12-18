@@ -141,7 +141,64 @@
     "GR3": "9 Qb3",
     "QI1": "8 Ba6",
     "QI2": "8 Bb7",
-    "QI3": "7 a3"
+    "QI3": "7 a3",
+    "PI1": "7 f4",
+    "PI3": "9 Qd2",
+    "MD1": "9 g4",
+    "MD2": "7 f4",
+    "MD3": "8 a6",
+    "EN1": "2 e5",
+    "EN2": "2 c5",
+    "EN3": "6 Bb4",
+    "RE1": "4 dxc4",
+    "RE2": "4 d4",
+    "RE3": "4 c6",
+    "CA1": "12 dxc4",
+    "CA2": "12 Nbd7",
+    "CA3": "6 Bb4+",
+    "FN1": "7 d4",
+    "FN2": "7 Bb5",
+    "PT1": "9 Nc3",
+    "PT2": "9 d4",
+    "PT3": "5 d4",
+    "VN1": "5 f4",
+    "VN2": "5 Bc4",
+    "VN3": "5 g3",
+    "VNX1": "6 exf4",
+    "DA1": "8 cxb2",
+    "DU1": "6 g6",
+    "DU2": "8 d5",
+    "BN1": "15 h3",
+    "BN2": "13 f4",
+    "BK2": "9 bxa6",
+    "BK3": "9 b6",
+    "BKX1": "7 Nf3",
+    "BKX2": "11 g3",
+    "LD5": "5 Bf4",
+    "QG5": "6 c5",
+    "QG6": "8 exd5",
+    "QG7": "7 e3",
+    "QG8": "4 e5",
+    "FR5": "6 dxe4",
+    "CK5": "6 c5",
+    "CK6": "5 Nf3",
+    "CK7": "10 exf6",
+    "KI4": "11 h3",
+    "SD4": "6 Bg4",
+    "SI9": "8 g6",
+    "SI10": "9 c4",
+    "SI11": "10 d6",
+    "SI12": "8 Nc6",
+    "SI13": "8 a6",
+    "SI14": "10 d6",
+    "SI15": "11 Bg5",
+    "SI16": "5 Bb5+",
+    "SI17": "5 c3",
+    "SI18": "5 f4",
+    "SI19": "4 a6",
+    "SI20": "14 Qb6",
+    "SI21": "6 Nf6",
+    "SI22": "11 f4"
   },
   "videos": [
     {
@@ -962,6 +1019,907 @@
       "line": "QI3",
       "start": 1770,
       "point": "백이 4.a3로 ...Bb4를 막아 둔 뒤 Nc3를 준비하는 페트로시안 변형입니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCnUPEKHg9B8Ut75rsgqXWYw",
+      "videoId": "waRhlssN2aU",
+      "title": "[오늘의 경기]#82 뭐? 체스에서 KIA는 자동차가 아니라고!?",
+      "family": "kings-indian-attack",
+      "point": "피셔가 킹 쪽 공격을 준비한 대국에서 e5 폰의 역할을 보세요.",
+      "checked": "2026-12-19",
+      "kind": "game"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "jC08eYnrSfY",
+      "title": "The King's Indian Attack · Chess Openings",
+      "family": "kings-indian-attack",
+      "point": "g2 비숍 앞의 나이트를 옮기는 시점과 e4 준비를 살펴보세요.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCFE9BolPlT2qtVFmJa9Y6gA",
+      "videoId": "yS7an9eVzoQ",
+      "title": "[체스 오프닝] 피어츠 디펜스(Pirc Defense) 소개",
+      "family": "pirc",
+      "point": "넓은 백 중앙을 흑이 어느 폰으로 공격할지 비교합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "UecuOK_miKA",
+      "title": "Pirc Defense | Ideas, Principles and Common Variations",
+      "family": "pirc",
+      "point": "백 c폰 앞에 나이트가 선 이유를 놓치지 마세요.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "7W2dB74VcUQ",
+      "title": "The Austrian Attack | Pirc Defense Opening Theory",
+      "line": "PI1",
+      "point": "백이 f4를 넣은 뒤 흑이 e5를 먼저 칠 수 있는지 확인하세요.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "rHOZ65s-IlY",
+      "title": "150 Attack | Pirc Defense Opening Theory",
+      "line": "PI3",
+      "point": "Be3와 Qd2가 h6에서 만나는 과정을 봅니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCO5rDIUWfCX7gsCzURXMUCg",
+      "videoId": "yMzhRMmqUFU",
+      "title": "중앙을 줬다가 뺏어보세요 | 힙스러운 오프닝 피어츠vs 모던 무엇이 다를까?",
+      "family": "modern",
+      "point": "피르츠와 모던에서 ...Nf6의 순서가 가져오는 차이입니다.",
+      "checked": "2026-12-19",
+      "start": 6
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "slNeLTit2J8",
+      "title": "Modern Defense | Ideas, Principles and Common Variations",
+      "family": "modern",
+      "point": "...Bg7으로 중앙을 먼저 겨누고 나이트를 늦게 전개합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCO5rDIUWfCX7gsCzURXMUCg",
+      "videoId": "yMzhRMmqUFU",
+      "title": "중앙을 줬다가 뺏어보세요 | 힙스러운 오프닝 피어츠vs 모던 무엇이 다를까?",
+      "line": "MD1",
+      "point": "실전에서 모던의 중앙 반격이 시작되는 순간을 찾아보세요.",
+      "checked": "2026-12-19",
+      "start": 285
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "l8kuosZc9Dk",
+      "title": "The Three Pawns Attack | Modern Defense Opening Theory",
+      "line": "MD2",
+      "point": "f4까지 나온 백 폰을 ...c5로 흔드는 방법을 봅니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "2vJoqXVTXjM",
+      "title": "Standard Line and Tiger’s Modern | Modern Defense Opening Theory",
+      "line": "MD3",
+      "point": "...a6와 ...b5의 역할을 일반적인 전개와 비교하세요.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "3aedSwUI9UU",
+      "title": "Introduction to the English Opening",
+      "family": "english",
+      "point": "대칭형과 색이 바뀐 시실리안의 시작점을 비교합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCQHX6ViZmPsWiYSFAyS0a3Q",
+      "videoId": "va0s92praEM",
+      "title": "How to play the English Opening | 10-Minute Chess Openings",
+      "family": "english",
+      "point": "c4로 d5를 잡은 뒤 백 중앙 폰의 위치를 고릅니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "3aedSwUI9UU",
+      "title": "Introduction to the English Opening",
+      "line": "EN1",
+      "point": "1...e5부터 역 시실리안의 기본 구조를 봅니다.",
+      "checked": "2026-12-19",
+      "start": 951
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "b22YC1OxaJ4",
+      "title": "The Reversed Sicilian: 1.c4 e5 · English Opening Theory",
+      "line": "EN1",
+      "point": "역 시실리안의 다른 전개와 비교해 보세요.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "xE0uUuAcMUg",
+      "title": "The Symmetrical English: 1.c4 c5 · English Opening Theory",
+      "line": "EN2",
+      "point": "흑이 계속 대칭을 유지할 때 언제 중앙을 여는지 봅니다.",
+      "checked": "2026-12-19",
+      "start": 2235
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "7Zo6etwzIQg",
+      "title": "Nimzo-English · English Opening Theory",
+      "line": "EN3",
+      "point": "4.Qc2로 c3 교환에 대비하는 수순입니다.",
+      "checked": "2026-12-19",
+      "start": 340
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "eStsxnEzvI4",
+      "title": "Réti Opening: Ideas, Principles, Theory, Transpositions, Structures · Chess Openings",
+      "family": "reti",
+      "point": "d폰을 남긴 백이 흑의 중앙을 공격하는 세 방향을 봅니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "dYJXxMAIp3k",
+      "title": "A Simple Réti Repertoire: avoid e4 and d4 main lines without 100 hours of study",
+      "family": "reti",
+      "point": "Nf3에서 시작해 다른 오프닝에 합류하는 길을 살펴보세요.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "eStsxnEzvI4",
+      "title": "Réti Opening: Ideas, Principles, Theory, Transpositions, Structures · Chess Openings",
+      "line": "RE1",
+      "point": "...dxc4 수락에 백이 어떤 방식으로 폰을 회수하는지 봅니다.",
+      "checked": "2026-12-19",
+      "start": 3630
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "eStsxnEzvI4",
+      "title": "Réti Opening: Ideas, Principles, Theory, Transpositions, Structures · Chess Openings",
+      "line": "RE2",
+      "point": "흑 d폰이 넘어올 때 생기는 역 베노니 구조입니다.",
+      "checked": "2026-12-19",
+      "start": 2971
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "eStsxnEzvI4",
+      "title": "Réti Opening: Ideas, Principles, Theory, Transpositions, Structures · Chess Openings",
+      "line": "RE3",
+      "point": "...c6로 d5를 지킨 슬라브형에서 백의 비숍 배치를 봅니다.",
+      "checked": "2026-12-19",
+      "start": 2714
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCO5rDIUWfCX7gsCzURXMUCg",
+      "videoId": "Sm9LF45me_Y",
+      "title": "카탈란 오프닝! 피앙케토 비숍의 힘! 흑이 빠른b6를 하지 못하는 이유 | 교훈적인 체스경기",
+      "family": "catalan",
+      "point": "g2 비숍이 흑의 이른 ...b6 전진을 얼마나 제한하는지 살펴보세요.",
+      "checked": "2026-12-19",
+      "kind": "game"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "s0mAzxJRHpk",
+      "title": "Introduction to the Catalan",
+      "family": "catalan",
+      "point": "c4 폰 교환에 따라 g2 비숍이 어떤 역할을 맡는지 비교합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "ifQcedH_3II",
+      "title": "The Closed Catalan · Variations, Plans, Ideas, Structures",
+      "line": "CA1",
+      "point": "흑이 캐슬링 뒤 c4를 받은 시점부터 살펴봅니다.",
+      "checked": "2026-12-19",
+      "start": 580
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "ifQcedH_3II",
+      "title": "The Closed Catalan · Variations, Plans, Ideas, Structures",
+      "line": "CA2",
+      "point": "나이트를 d7에 두고 중앙을 닫아 두는 선택입니다.",
+      "checked": "2026-12-19",
+      "start": 1838
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "OCGadjDT6JI",
+      "title": "The Catalan with 4...Bb4+ and the Open Catalan with 5...Bb4+",
+      "line": "CA3",
+      "point": "...Bb4+를 끼워 넣는 수순에서 체크를 막는 기물을 비교합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCFE9BolPlT2qtVFmJa9Y6gA",
+      "videoId": "NyEZvENGe_w",
+      "title": "포 나이트 게임이 지루해? 깽판 한번 쳐주자  | Four Knights Game",
+      "family": "four-knights",
+      "point": "네 나이트가 중앙을 잡은 뒤 백이 먼저 대칭을 깹니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCHP9CdeguNUI-_nBv_UXBhw",
+      "videoId": "-FRuDd_oXz4",
+      "title": "Mastering the Four Knights Game | An Aggressive Approach | GM Naroditsky’s Theory Speed Run",
+      "family": "four-knights",
+      "point": "실전 복기에서 중앙을 여는 타이밍을 확인하세요.",
+      "checked": "2026-12-19",
+      "start": 1185
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCO5rDIUWfCX7gsCzURXMUCg",
+      "videoId": "BC-nKkz2mu8",
+      "title": "체스 초보일때 강력추천 오프닝 “4나잇 스카치”",
+      "line": "FN1",
+      "point": "4.d4로 중앙을 여는 스카치형의 전개입니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCHP9CdeguNUI-_nBv_UXBhw",
+      "videoId": "D7sbbap9lIc",
+      "title": "Four Knights Game: Scotch Variation | The Sensei Speedrun | Grandmaster Naroditsky",
+      "line": "FN1",
+      "point": "스카치형 실전 분석에서 중앙 폰을 주고받을 때를 보세요.",
+      "checked": "2026-12-19",
+      "start": 795,
+      "kind": "game"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCFE9BolPlT2qtVFmJa9Y6gA",
+      "videoId": "NyEZvENGe_w",
+      "title": "포 나이트 게임이 지루해? 깽판 한번 쳐주자  | Four Knights Game",
+      "line": "FN2",
+      "point": "4.Bb5 이후 여러 수비 임무가 겹치는 기물을 봅니다.",
+      "checked": "2026-12-19",
+      "start": 346
+    },
+    {
+      "status": "reviewed",
+      "channel": "UC4fzh71ZN0EqG7kn4M4051g",
+      "videoId": "llQx8JWJV44",
+      "title": "페트로프 디펜스(Petroff Defense) - 체스닷컴 체스 오프닝 50",
+      "family": "petrov",
+      "point": "나이트로 서로의 e폰을 노리는 기본형을 정리합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "L8X6f8rBiVA",
+      "title": "Petrov Defense | Ideas, Principles and Common Variations",
+      "family": "petrov",
+      "point": "e5와 e4의 폰을 회수하는 순서에 주목하세요.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UC4fzh71ZN0EqG7kn4M4051g",
+      "videoId": "llQx8JWJV44",
+      "title": "페트로프 디펜스(Petroff Defense) - 체스닷컴 체스 오프닝 50",
+      "line": "PT1",
+      "point": "님조비치 어택에서 e4 나이트를 교환하고 d파일을 쓰는 방법입니다.",
+      "checked": "2026-12-19",
+      "start": 1268
+    },
+    {
+      "status": "reviewed",
+      "channel": "UC4fzh71ZN0EqG7kn4M4051g",
+      "videoId": "llQx8JWJV44",
+      "title": "페트로프 디펜스(Petroff Defense) - 체스닷컴 체스 오프닝 50",
+      "line": "PT2",
+      "point": "5.d4 이후 백이 흑의 중앙 나이트를 흔드는 방법입니다.",
+      "checked": "2026-12-19",
+      "start": 548
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "KrGPeutGfaQ",
+      "title": "Petrov Defense Classical Variation (main line)",
+      "line": "PT2",
+      "point": "5.d4에서 시작해 흑의 d5 폰을 공략합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UC4fzh71ZN0EqG7kn4M4051g",
+      "videoId": "llQx8JWJV44",
+      "title": "페트로프 디펜스(Petroff Defense) - 체스닷컴 체스 오프닝 50",
+      "line": "PT3",
+      "point": "백이 3.d4로 중앙을 먼저 여는 선택입니다.",
+      "checked": "2026-12-19",
+      "start": 1405
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCB1uiuTn1FZuXgq9BcWK5Fg",
+      "videoId": "Ddkk7EABmxU",
+      "title": "[쉽게 배우는 체스 오프닝강의] 공격적인 체스 오프닝으로 초반 공략! 비엔나 게임! | # 1 비엔나 게임 소개",
+      "family": "vienna",
+      "point": "2.Nc3로 f폰의 선택권을 남기는 까닭을 봅니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "FV67KSxkJQw",
+      "title": "The Vienna Game: Ideas, Principles and Common Variations · Chess Openings",
+      "family": "vienna",
+      "point": "나이트를 c3에 둔 뒤 f4와 Bc4의 차이를 살펴보세요.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "FV67KSxkJQw",
+      "title": "The Vienna Game: Ideas, Principles and Common Variations · Chess Openings",
+      "line": "VN1",
+      "point": "갬빗의 주 수순에서 흑이 d5로 중앙에 반격합니다.",
+      "checked": "2026-12-19",
+      "start": 519
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCQHX6ViZmPsWiYSFAyS0a3Q",
+      "videoId": "JVxENCPcCjU",
+      "title": "WIN WITH 1. E4 | The Vienna Gambit",
+      "line": "VN1",
+      "point": "2...Nf6를 확인하고 갬빗을 시도하는 순서입니다.",
+      "checked": "2026-12-19",
+      "start": 45
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "FV67KSxkJQw",
+      "title": "The Vienna Game: Ideas, Principles and Common Variations · Chess Openings",
+      "line": "VN2",
+      "point": "3.Bc4로 시작하는 스탠리 변형을 봅니다.",
+      "checked": "2026-12-19",
+      "start": 895
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "FV67KSxkJQw",
+      "title": "The Vienna Game: Ideas, Principles and Common Variations · Chess Openings",
+      "line": "VN3",
+      "point": "3.g3로 긴 대각선을 택하는 미제스 변형입니다.",
+      "checked": "2026-12-19",
+      "start": 827
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "FV67KSxkJQw",
+      "title": "The Vienna Game: Ideas, Principles and Common Variations · Chess Openings",
+      "line": "VNX1",
+      "point": "흑이 f4 폰을 잡으면 e5가 나이트를 쫓는 이유를 살펴보세요.",
+      "checked": "2026-12-19",
+      "start": 115
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCB1uiuTn1FZuXgq9BcWK5Fg",
+      "videoId": "8fndzWrwBB0",
+      "title": "체스 승률 100% 사기 오프닝 대니시 갬빗 | 체스닷컴 스피드런",
+      "family": "danish",
+      "point": "대니시 실전에서 c폰을 내준 뒤 전개가 얼마나 빨라지는지 봅니다.",
+      "checked": "2026-12-19",
+      "kind": "game"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "Q-2D6ulmIdg",
+      "title": "The Danish Gambit (how to attack with it and how to defend against it)",
+      "family": "danish",
+      "point": "두 폰을 모두 잡는 길과 흑의 중앙 반격을 비교합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCQHX6ViZmPsWiYSFAyS0a3Q",
+      "videoId": "Nd7ZiSvdwN8",
+      "title": "CRUSH EVERYONE With The Danish Gambit",
+      "line": "DA1",
+      "point": "비숍 두 개가 동시에 열리는 공격과 흑의 대응을 봅니다.",
+      "checked": "2026-12-19",
+      "start": 53
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCB1uiuTn1FZuXgq9BcWK5Fg",
+      "videoId": "7rvbyKQ-0a8",
+      "title": "[체스 오프닝] 더치 디펜스 | 흑으로 쉽게 배우는 강력한 체크메이트 기술",
+      "family": "dutch",
+      "point": "f5 폰이 마련하는 흑의 킹 쪽 공격을 살펴보세요.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "hVNzZi0EBfo",
+      "title": "Introduction to the Dutch Defense · Chess Openings",
+      "family": "dutch",
+      "point": "e폰과 g폰의 위치에 따라 바뀌는 주요 갈래를 정리합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCO5rDIUWfCX7gsCzURXMUCg",
+      "videoId": "m8K4TZTLKD8",
+      "title": "1.d4 f5 공격적인 체스오프닝 | 더치 레닌그라드 Dutch Leningrad",
+      "line": "DU1",
+      "point": "레닌그라드의 ...g6 배치와 중앙 반격을 살펴봅니다.",
+      "checked": "2026-12-19",
+      "start": 332
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCQHX6ViZmPsWiYSFAyS0a3Q",
+      "videoId": "4_brAnORWGw",
+      "title": "Learn the Stonewall Defense & Attack | 10-Minute Chess Openings",
+      "line": "DU2",
+      "point": "스톤월 폰 구조의 전초기지와 비숍 문제를 비교합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UC4fzh71ZN0EqG7kn4M4051g",
+      "videoId": "LDS9hXcGzMI",
+      "title": "베노니 디펜스(Benoni Defense) - 체스닷컴 체스 오프닝 50",
+      "family": "benoni",
+      "point": "모던 베노니의 폰 교환과 퀸 쪽 다수 폰을 봅니다.",
+      "checked": "2026-12-19",
+      "start": 710
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "9dokTA8p8tM",
+      "title": "A Detailed Guide to the Modern Benoni",
+      "family": "benoni",
+      "point": "열린 e파일과 양쪽 폰 돌파가 만나는 과정을 봅니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UC4fzh71ZN0EqG7kn4M4051g",
+      "videoId": "LDS9hXcGzMI",
+      "title": "베노니 디펜스(Benoni Defense) - 체스닷컴 체스 오프닝 50",
+      "line": "BN1",
+      "point": "모던 변형의 백 비숍과 h폰 배치를 확인합니다.",
+      "checked": "2026-12-19",
+      "start": 1594
+    },
+    {
+      "status": "reviewed",
+      "channel": "UC4fzh71ZN0EqG7kn4M4051g",
+      "videoId": "LDS9hXcGzMI",
+      "title": "베노니 디펜스(Benoni Defense) - 체스닷컴 체스 오프닝 50",
+      "line": "BN2",
+      "point": "f3와 f4 중에서 공격적으로 전진하는 길을 비교합니다.",
+      "checked": "2026-12-19",
+      "start": 845
+    },
+    {
+      "status": "reviewed",
+      "channel": "UC4fzh71ZN0EqG7kn4M4051g",
+      "videoId": "ve_psHUXfyE",
+      "title": "벤코 갬빗(Benko Gambit) - 체스닷컴 체스 오프닝 50",
+      "family": "benko",
+      "point": "흑이 폰을 내주고 a·b파일에서 얻게 되는 압박을 봅니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "_x_jp_7Ephc",
+      "title": "A Detailed Guide to the Benko Gambit",
+      "family": "benko",
+      "point": "갬빗을 받아들이는 정도에 따라 다른 퀸 쪽 구조를 비교합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "_x_jp_7Ephc",
+      "title": "A Detailed Guide to the Benko Gambit",
+      "line": "BK2",
+      "point": "백이 a6까지 잡을 때 흑이 비숍을 쓰는 법입니다.",
+      "checked": "2026-12-19",
+      "start": 1280
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "_x_jp_7Ephc",
+      "title": "A Detailed Guide to the Benko Gambit",
+      "line": "BK3",
+      "point": "백이 폰을 돌려주어 한쪽 파일만 열리게 합니다.",
+      "checked": "2026-12-19",
+      "start": 1915
+    },
+    {
+      "status": "reviewed",
+      "channel": "UC4fzh71ZN0EqG7kn4M4051g",
+      "videoId": "ve_psHUXfyE",
+      "title": "벤코 갬빗(Benko Gambit) - 체스닷컴 체스 오프닝 50",
+      "line": "BKX1",
+      "point": "벤코를 거절하면 흑의 압박이 어떻게 바뀌는지 봅니다.",
+      "checked": "2026-12-19",
+      "start": 402
+    },
+    {
+      "status": "reviewed",
+      "channel": "UC4fzh71ZN0EqG7kn4M4051g",
+      "videoId": "ve_psHUXfyE",
+      "title": "벤코 갬빗(Benko Gambit) - 체스닷컴 체스 오프닝 50",
+      "line": "BKX2",
+      "point": "f1 비숍을 피앙케토로 살리는 길을 봅니다.",
+      "checked": "2026-12-19",
+      "start": 1111
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCO5rDIUWfCX7gsCzURXMUCg",
+      "videoId": "yDION1JVmIM",
+      "title": "[체스오프닝 입문] 12분 교과서, 부다페스트 갬빗 Budapest Gambit",
+      "family": "budapest",
+      "point": "e5 폰을 지키는 백과 회수하는 흑의 전개 경쟁입니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "GHAYsm8FOh0",
+      "title": "The Budapest Gambit · Chess Openings",
+      "family": "budapest",
+      "point": "나이트가 g4 또는 e4에 있을 때의 공격 방향을 비교합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCO5rDIUWfCX7gsCzURXMUCg",
+      "videoId": "wm_9RyGtr3Y",
+      "title": "최신 사기 시스템오프닝, 쉽고 강력한 \"조바바 런던 Jobava London\"",
+      "line": "LD5",
+      "point": "c3 나이트와 f4 비숍이 만드는 c7 위협을 보세요.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "8o5UitW0bRM",
+      "title": "Introduction to the Jobava London System",
+      "line": "LD5",
+      "point": "일반 런던과 달리 퀸 쪽 나이트를 먼저 꺼내는 이유입니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "esjT83wWr78",
+      "title": "Tarrasch Defense Opening Theory",
+      "line": "QG5",
+      "point": "...c5를 일찍 두고 고립 폰과 기물 활동성을 바꿉니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UC4fzh71ZN0EqG7kn4M4051g",
+      "videoId": "-fu-kq3HNso",
+      "title": "퀸스 갬빗 거절: 익스체인지 (Queen's Gambit Declined: Exchange Variation) - 체스닷컴 체스 오프닝 50",
+      "line": "QG6",
+      "point": "칼스바드 구조에서 퀸 쪽 폰 개수가 달라지는 이유입니다.",
+      "checked": "2026-12-19",
+      "start": 52
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "G2F8inwFmk0",
+      "title": "Exchange Variation of the Queen’s Gambit Declined",
+      "line": "QG6",
+      "point": "교환형에서 백이 중앙을 밀거나 b폰을 전진시키는 계획을 봅니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "nT0Fy5vbA9M",
+      "title": "Slav Defense Theory: Quiet Variation",
+      "line": "QG7",
+      "point": "슬라브의 4.e3에서 b1 나이트의 전개를 늦출 때를 봅니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "drRFTPODZlA",
+      "title": "The Albin Counter-Gambit · Chess Openings",
+      "line": "QG8",
+      "point": "...d4로 넘어온 폰이 백의 나이트 전개를 어떻게 막는지 보세요.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCFE9BolPlT2qtVFmJa9Y6gA",
+      "videoId": "TWUn3f3ymIo",
+      "title": "알빈 카운터갬빗을 만나면 서로 불쾌한 이유",
+      "line": "QG8",
+      "point": "전진 폰을 봉쇄할 때 양쪽이 피해야 하는 실수를 봅니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "THkLmg9vmv0",
+      "title": "Rubinstein Variation of the French Defense (C10) ⎸Chess Openings",
+      "line": "FR5",
+      "point": "중앙을 먼저 교환한 뒤 ...Nd7과 ...Ngf6의 순서를 봅니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "3i3PryQmYEU",
+      "title": "Caro-Kann, Botvinnik-Carls Defense · Complete Chess Openings",
+      "line": "CK5",
+      "point": "전진형에서 바로 d4를 공격하는 보트비닉–칼스 수비입니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "s8akm_XPIzg",
+      "title": "Caro-Kann, Two Knights Attack · Complete Chess Openings",
+      "line": "CK6",
+      "point": "두 나이트가 먼저 나온 국면의 전략과 d4를 미룬 효과를 봅니다.",
+      "checked": "2026-12-19",
+      "start": 845
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "-nXUoWhvTjE",
+      "title": "Caro-Kann, Tartakower Variation (exf6) · Complete Chess Openings",
+      "line": "CK7",
+      "point": "...exf6로 되잡는 폰 구조와 열린 e파일 활용입니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "BKJo4I67_Uc",
+      "title": "Makogonov Variation of the King’s Indian Defense",
+      "line": "KI4",
+      "point": "5.h3부터 시작하는 마코고노프와 Nf3를 먼저 둔 6.h3의 공통 아이디어를 비교하세요.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCFE9BolPlT2qtVFmJa9Y6gA",
+      "videoId": "elo9LsWZdtc",
+      "title": "킹스인디언 디펜스 마코고노프 찍먹 해보기  (Makogonov Variation of the King’s Indian Defense)",
+      "line": "KI4",
+      "point": "h3로 g4를 막는 목적을 마코고노프의 실전 수순과 비교합니다.",
+      "checked": "2026-12-19",
+      "start": 115
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCQHX6ViZmPsWiYSFAyS0a3Q",
+      "videoId": "S9N6Bo7BBPg",
+      "title": "The Chess GAMBITS Tier List ft. Hikaru Nakamura",
+      "line": "SD4",
+      "point": "포르투기즈 갬빗에 대한 두 해설자의 평가와 그 근거를 비교합니다.",
+      "checked": "2026-12-19",
+      "start": 3893
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "9uBJtJY96Pw",
+      "title": "Accelerated Dragon · Basics, Strategy, Theory, Maroczy Bind and all the sidelines",
+      "line": "SI9",
+      "point": "가속 드래곤에서 백이 5.Nc3로 전개하는 갈래입니다.",
+      "checked": "2026-12-19",
+      "start": 1243
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "rd1eKLJ3DGQ",
+      "title": "The Accelerated Dragon ⎸Sicilian Defense Theory",
+      "line": "SI9",
+      "point": "...d6를 미루는 이유와 ...d5 돌파의 조건을 확인합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "9uBJtJY96Pw",
+      "title": "Accelerated Dragon · Basics, Strategy, Theory, Maroczy Bind and all the sidelines",
+      "line": "SI10",
+      "point": "마로치 바인드에서 c4와 e4가 통제하는 칸을 봅니다.",
+      "checked": "2026-12-19",
+      "start": 1921
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "KoM5y8Siw4A",
+      "title": "Kalashnikov Variation | Sicilian Defense Theory",
+      "line": "SI11",
+      "point": "...e5로 나이트를 몰고 ...d6로 d5 약점을 관리하는 변형입니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "urpEN-6XDoY",
+      "title": "Taimanov Sicilian · Basics, Strategy, Theory, Transpositions",
+      "line": "SI12",
+      "point": "...e6와 ...Nc6 뒤의 타이마노프 주요 수순입니다.",
+      "checked": "2026-12-19",
+      "start": 1177
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "9CxgfDX44Ug",
+      "title": "Sicilian Kan ⎸Chess Openings",
+      "line": "SI13",
+      "point": "...a6을 먼저 두고 나이트의 자리를 나중에 정합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "8G9jKtm8Sds",
+      "title": "Scheveningen Variation | Sicilian Defense Theory",
+      "line": "SI14",
+      "point": "백이 6.g4로 나서는 케레스 어택입니다.",
+      "checked": "2026-12-19",
+      "start": 121
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "vB2KeP_JAeM",
+      "title": "Richter-Rauzer Attack | Sicilian Defense Theory",
+      "line": "SI15",
+      "point": "6.Bg5로 f6을 압박하고 긴 캐슬링을 준비합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "vwQVr9bHmXk",
+      "title": "Moscow Variation | Sicilian Defense Theory",
+      "line": "SI16",
+      "point": "흑이 ...Bd7으로 체크를 막는 모스크바 갈래입니다.",
+      "checked": "2026-12-19",
+      "start": 1167
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCHP9CdeguNUI-_nBv_UXBhw",
+      "videoId": "UVJ75kdDdt8",
+      "title": "Tactics and Combinations | Sicilian; Delayed Alapin | The Sensei Speedrun | GM Naroditsky",
+      "line": "SI17",
+      "point": "지연 알라핀 실전 복기에서 중앙 폰 교환을 살펴보세요.",
+      "checked": "2026-12-19",
+      "start": 883,
+      "kind": "game"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "y_nTGCFsrUc",
+      "title": "The Grand Prix Attack against the Sicilian",
+      "line": "SI18",
+      "point": "그랑프리의 공격 방향과 흑의 방어 계획을 확인합니다.",
+      "checked": "2026-12-19",
+      "start": 325
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCO5rDIUWfCX7gsCzURXMUCg",
+      "videoId": "_eZBJEwNhkk",
+      "title": "그랑프리 어택 Grand Prix Attack 시실리안 박살내세요!",
+      "line": "SI18",
+      "point": "백의 f폰을 활용한 공격을 배웁니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "tpa6DD6yQag",
+      "title": "O’Kelly Variation (2...a6) | Sicilian Defense Theory",
+      "line": "SI19",
+      "point": "...a6가 b5 칸을 지키면 백이 어떻게 대응할지 봅니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "JzFo36r4yAU",
+      "title": "Sicilian Najdorf · 6.Bg5, Poisoned Pawn variation and sidelines",
+      "line": "SI20",
+      "point": "흑 퀸이 b2 폰을 잡는 동안 백은 기물 전개에 집중합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCkJdvwRC-oGPhRHW_XPNokg",
+      "videoId": "iddK1iAVP70",
+      "title": "Rossolimo Attack (Pin Variation) | Sicilian Defense Theory",
+      "line": "SI21",
+      "point": "로솔리모에서 흑의 비숍 대응과 나이트 전개를 비교합니다.",
+      "checked": "2026-12-19"
+    },
+    {
+      "status": "reviewed",
+      "channel": "UCO5rDIUWfCX7gsCzURXMUCg",
+      "videoId": "3iQZLSDmLX0",
+      "title": "레벤피쉬 어택 - 시실리안 드래곤 상대할때 함정라인 [체스 오프닝함정]",
+      "line": "SI22",
+      "point": "드래곤에서 f4가 만들 수 있는 전술을 살펴봅니다.",
       "checked": "2026-12-19"
     }
   ]

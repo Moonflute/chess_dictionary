@@ -142,6 +142,36 @@
             6,
             12
           ]
+        },
+        {
+          "id": "FR5",
+          "label": "루빈스타인",
+          "variation": "루빈스타인",
+          "name": "Rubinstein Variation",
+          "eco": "C10",
+          "start": 6,
+          "path": "e4 e6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Nf3 Ngf6 Bg5 h6 Nxf6+ Nxf6",
+          "summary": "프렌치에서 흑이 먼저 중앙을 풀면?",
+          "sources": [
+            "fr",
+            "ANb"
+          ],
+          "notes": {
+            "6 dxe4": "위나워의 ...Bb4 대신 e4를 교환합니다.",
+            "7 Nxe4": "나이트로 중앙을 되찾습니다.",
+            "8 Nd7": "f6 교환에 나이트로 되잡을 준비입니다.",
+            "9 Nf3": "d4와 e5를 지킵니다.",
+            "10 Ngf6": "e4 나이트를 공격해 교환을 유도합니다.",
+            "11 Bg5": "f6 나이트를 퀸에 묶습니다.",
+            "12 h6": "비숍에 결정을 요구합니다.",
+            "13 Nxf6+": "먼저 체크로 나이트를 교환합니다.",
+            "14 Nxf6": "d7 나이트로 잡아 폰 구조를 지킵니다."
+          },
+          "aliases": [
+            "루빈슈타인"
+          ],
+          "white": "활동적인 비숍을 이용해 d파일과 e5를 통제합니다.",
+          "black": "...c5로 남은 d4를 치고 ...b6와 ...Bb7을 준비합니다."
         }
       ]
     },
@@ -235,6 +265,40 @@
             "21 Qe2": "퀸이 e2에서 e파일을 차지하고 e4로 나갈 준비를 합니다.",
             "27 Qh4": "퀸이 h4로 향합니다. d3 비숍과 함께 흑 킹 주변을 공격할 수 있습니다.",
             "74 Qxc3": "흑이 c3에서 잡은 뒤 백의 승리로 끝났습니다. 기보의 마지막 수는 체크메이트가 아닙니다."
+          }
+        },
+        {
+          "id": "GMFR5",
+          "label": "Vachier-Lagrave – Shimanov",
+          "variation": "루빈스타인 · Vachier-Lagrave – Shimanov (2025)",
+          "name": "Vachier-Lagrave, Maxime Shimanov, Aleksandr",
+          "eco": "C10",
+          "record": "bcFR5",
+          "follows": "FR5",
+          "shared": 14,
+          "annotated": 18,
+          "start": 14,
+          "summary": "중앙이 열린 뒤 흑이 교환할 비숍은?",
+          "stops": [
+            14,
+            18,
+            23,
+            105
+          ],
+          "sources": [
+            "bcFR5",
+            "fr"
+          ],
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "credit": "Lichess Broadcast · World Blitz 2025 Open · 2025.12.29 · 5.12라운드. 시계와 원 주석을 제외하고 기보에 한국어 해설을 추가했습니다.",
+          "notes": {
+            "15 Be3": "비숍을 e3로 돌려 d4를 지킵니다.",
+            "16 Ng4": "흑 나이트가 e3 비숍과 f2를 노립니다.",
+            "17 Qd2": "비숍을 받치고 긴 캐슬링을 준비합니다.",
+            "18 Nxe3": "e3 비숍을 없앱니다. 백은 f폰을 그대로 두고 10.Qxe3로 되잡습니다.",
+            "23 Ne5": "e4에서 교환했던 백은 남은 나이트를 e5 거점에 올립니다.",
+            "105 Kd5": "백 왕이 d5를 차지한 룩 엔드게임에서 백이 이겼습니다."
           }
         }
       ]

@@ -150,6 +150,39 @@
             9,
             11
           ]
+        },
+        {
+          "id": "LD5",
+          "label": "요바바 런던",
+          "variation": "요바바 런던",
+          "name": "Rapport-Jobava System",
+          "eco": "D01",
+          "start": 5,
+          "path": "d4 d5 Nc3 Nf6 Bf4 c5 e3 cxd4 exd4 a6 Nf3 Nc6",
+          "summary": "평소의 c3 대신 나이트를 놓으면?",
+          "sources": [
+            "SWj",
+            "FV"
+          ],
+          "notes": {
+            "3 Nc3": "e4를 돕지만 c폰의 길을 막습니다.",
+            "4 Nf6": "흑도 e4 전진을 견제합니다.",
+            "5 Bf4": "비숍이 c7을 겨눠 Nb5의 위력이 생깁니다.",
+            "6 c5": "중앙을 바로 흔듭니다.",
+            "7 e3": "d4를 지키면서 f1 비숍을 엽니다.",
+            "8 cxd4": "백의 d폰을 교환합니다.",
+            "9 exd4": "e파일을 열고 d4를 유지합니다.",
+            "10 a6": "Nb5로 c7을 두 번 노리는 수를 막습니다.",
+            "11 Nf3": "d4를 지키고 e5를 봅니다.",
+            "12 Nc6": "나이트로 d4를 한 번 더 공격합니다."
+          },
+          "aliases": [
+            "조바바",
+            "잡바 런던",
+            "Jobava London"
+          ],
+          "white": "Nb5가 막혀도 Ne5와 Bd3로 킹 쪽 전개를 이어갑니다.",
+          "black": "...a6로 b5를 막은 뒤 ...Bf5와 ...e6를 비교합니다."
         }
       ]
     },
@@ -248,6 +281,40 @@
             "47 Rxe5": "흑의 e5 전진을 백 룩이 잡아냅니다. 11.Re1 때 만든 길을 확인하세요.",
             "87 Qf7": "흑 a폰이 승격까지 한 칸 남았지만 백 퀸과 나이트가 흑 킹을 에워쌌습니다. 흑은 여기서 기권했습니다."
           }
+        },
+        {
+          "id": "GMLD5",
+          "label": "Carlsen – Abdusattorov",
+          "variation": "요바바 런던 · Carlsen – Abdusattorov (2025)",
+          "name": "Carlsen, Magnus Abdusattorov, Nodirbek",
+          "eco": "D01",
+          "record": "bcLD5",
+          "follows": "LD5",
+          "shared": 12,
+          "annotated": 16,
+          "start": 12,
+          "summary": "Nb5가 막힌 뒤 나이트들은 어디로 가나요?",
+          "stops": [
+            12,
+            16,
+            26,
+            62
+          ],
+          "sources": [
+            "bcLD5",
+            "SWj"
+          ],
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "credit": "Lichess Broadcast · World Blitz 2025 Open · 2025.12.18 · 26.37라운드. 시계와 원 주석을 제외하고 기보에 한국어 해설을 추가했습니다.",
+          "notes": {
+            "13 Ne5": "f3 나이트가 e5에서 c6을 공격합니다.",
+            "14 Bd7": "c6의 나이트를 지키면서 비숍을 꺼냅니다.",
+            "15 Ne2": "c3를 비워 c폰이 움직일 길을 만듭니다.",
+            "16 e6": "d5를 보강하면서 f8 비숍을 엽니다.",
+            "26 h4": "흑 h폰이 g3 나이트를 쫓습니다. 백은 14.Ne2로 물러나고 이후 h3로 흑의 전진을 막습니다.",
+            "62 Qc1+": "백이 a8 룩을 잡은 직후 흑 퀸이 c1에서 체크합니다. 중계 기보는 이 국면에서 무승부로 끝납니다."
+          }
         }
       ]
     }
@@ -255,6 +322,8 @@
   "alternateRoots": [
     "d4 Nf6 Nf3 d5 Bf4",
     "d4 Nf6 Bf4",
-    "d4 d5 Nf3 Nf6 Bf4"
+    "d4 d5 Nf3 Nf6 Bf4",
+    "d4 d5 Nc3 Nf6 Bf4",
+    "d4 Nf6 Nc3 d5 Bf4"
   ]
 }

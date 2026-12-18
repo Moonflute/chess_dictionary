@@ -1,0 +1,199 @@
+{
+  "title": "포 나이츠 게임",
+  "shortTitle": "포 나이츠",
+  "name": "Four Knights Game",
+  "eco": "C47",
+  "aliases": [
+    "포나이트",
+    "4나잇",
+    "4나이트",
+    "포 나잇"
+  ],
+  "root": "e4 e5 Nf3 Nc6 Nc3 Nf6",
+  "alternateRoots": [
+    "e4 e5 Nf3 Nf6 Nc3 Nc6"
+  ],
+  "intro": "나이트 네 개가 중앙을 봅니다. 백은 d4로 중앙을 열거나 Bb5로 e5의 수비수를 묶거나 g3로 비숍을 준비할 수 있습니다.",
+  "sections": [
+    {
+      "id": "routes",
+      "name": "대표 변형",
+      "lines": [
+        {
+          "id": "FN1",
+          "label": "스카치형",
+          "variation": "스카치형",
+          "name": "Scotch Variation",
+          "eco": "C47",
+          "start": 7,
+          "path": "e4 e5 Nf3 Nc6 Nc3 Nf6 d4 exd4 Nxd4 Bb4 Nxc6 bxc6 Bd3 d5",
+          "summary": "d4를 한 수 늦추면 무엇이 달라질까요?",
+          "sources": [
+            "four",
+            "ND"
+          ],
+          "notes": {
+            "5 Nc3": "e4를 지킵니다. 흑의 다음 수가 ...Nf6일 때 포 나이츠가 됩니다.",
+            "6 Nf6": "흑도 나이트 둘을 꺼내 e4를 공격합니다.",
+            "7 d4": "전개된 두 나이트를 믿고 중앙을 엽니다.",
+            "8 exd4": "e5 폰으로 d4를 잡습니다.",
+            "9 Nxd4": "f3 나이트가 중앙에 서서 c6을 공격합니다.",
+            "10 Bb4": "c3 나이트를 고정해 e4의 수비를 흔듭니다.",
+            "11 Nxc6": "c6 나이트부터 바꿉니다.",
+            "12 bxc6": "b폰으로 잡아 ...d5의 받침을 만듭니다.",
+            "13 Bd3": "비숍이 e4 방어를 맡습니다.",
+            "14 d5": "새 c6 폰을 이용해 e4에 도전합니다."
+          },
+          "aliases": [
+            "포 나이츠 스카치형",
+            "4나잇 스카치"
+          ],
+          "white": "e4를 지키고 exd5 뒤 흑이 어느 폰으로 되잡을지 봅니다.",
+          "black": "...d5로 핀에 걸린 나이트가 지키던 e4를 압박합니다."
+        },
+        {
+          "id": "FN2",
+          "label": "스페인형",
+          "variation": "스페인형",
+          "name": "Spanish Four Knights",
+          "eco": "C48",
+          "start": 7,
+          "path": "e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 O-O O-O d3 d6 Bg5",
+          "summary": "대칭이 계속될 때 핀은 누가 먼저 걸까요?",
+          "sources": [
+            "four",
+            "ND"
+          ],
+          "notes": {
+            "5 Nc3": "e4를 지킵니다. 흑의 다음 수가 ...Nf6일 때 포 나이츠가 됩니다.",
+            "6 Nf6": "흑도 나이트 둘을 꺼내 e4를 공격합니다.",
+            "7 Bb5": "e5를 지키는 나이트를 공격합니다.",
+            "8 Bb4": "흑도 c3에 압박을 겁니다.",
+            "9 O-O": "킹이 e1을 떠납니다.",
+            "10 O-O": "흑도 b5 비숍의 핀 가능성을 없앱니다.",
+            "11 d3": "e4를 폰으로 받칩니다.",
+            "12 d6": "e5를 폰으로 지킵니다.",
+            "13 Bg5": "f6 나이트를 d8 퀸에 묶습니다."
+          },
+          "white": "Nd5 침투로 f6 쪽 압박을 더합니다.",
+          "black": "...Bxc3로 백의 구조를 바꾼 뒤 ...h6를 검토합니다."
+        },
+        {
+          "id": "FN3",
+          "label": "글렉 시스템",
+          "variation": "글렉 시스템",
+          "name": "Glek System",
+          "eco": "C47",
+          "start": 7,
+          "path": "e4 e5 Nf3 Nc6 Nc3 Nf6 g3 Bc5 Bg2 d6 d3",
+          "summary": "두 중앙 폰을 유지하고 전개하려면?",
+          "sources": [
+            "four",
+            "ND"
+          ],
+          "notes": {
+            "5 Nc3": "e4를 지킵니다. 흑의 다음 수가 ...Nf6일 때 포 나이츠가 됩니다.",
+            "6 Nf6": "흑도 나이트 둘을 꺼내 e4를 공격합니다.",
+            "7 g3": "비숍을 c4 대신 g2에 두려 합니다.",
+            "8 Bc5": "f2를 먼저 겨냥합니다.",
+            "9 Bg2": "e4 뒤쪽에 수비를 준비합니다.",
+            "10 d6": "e5를 받치고 c8 비숍을 엽니다.",
+            "11 d3": "e4를 폰으로 안정시킵니다."
+          },
+          "white": "캐슬링 후 Nh4로 비숍의 길을 열고 f4를 봅니다.",
+          "black": "...O-O 뒤 ...a6로 비숍의 후퇴 공간을 만듭니다."
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "name": "갈림길 비교",
+      "lines": [
+        {
+          "id": "FNX1",
+          "label": "페트로프 순서",
+          "variation": "페트로프 순서",
+          "name": "페트로프 순서",
+          "eco": "C47",
+          "start": 5,
+          "path": "e4 e5 Nf3 Nf6 Nc3 Nc6 d4",
+          "summary": "두 번째 흑 수가 달라도 될까요?",
+          "focus": "스카치형의 출발점에 합류했습니다. 한 수씩 무르면 직접 둔 순서가 남습니다.",
+          "sources": [
+            "four",
+            "ND"
+          ],
+          "notes": {
+            "4 Nf6": "e5를 직접 지키지 않고 e4를 공격합니다.",
+            "5 Nc3": "e5를 잡지 않고 e4를 지킵니다.",
+            "6 Nc6": "이제 e5를 지키고 포 나이츠에 합류합니다.",
+            "7 d4": "두 경로 모두 d4 교환이 가능합니다."
+          }
+        },
+        {
+          "id": "FNX2",
+          "label": "비숍을 먼저 두면",
+          "variation": "비숍을 먼저 두면",
+          "name": "비숍을 먼저 두면",
+          "eco": "C47",
+          "start": 7,
+          "path": "e4 e5 Nf3 Nc6 Nc3 Nf6 Bc4 Nxe4 Nxe4 d5",
+          "summary": "흑은 왜 나이트를 내줄 수 있나요?",
+          "focus": "c4와 e4에 백 기물이 있어 d5가 포크입니다.",
+          "sources": [
+            "four",
+            "ND"
+          ],
+          "notes": {
+            "5 Nc3": "e4를 지킵니다. 흑의 다음 수가 ...Nf6일 때 포 나이츠가 됩니다.",
+            "6 Nf6": "흑도 나이트 둘을 꺼내 e4를 공격합니다.",
+            "7 Bc4": "f7을 겨냥하지만 포크의 표적이 됩니다.",
+            "8 Nxe4": "e4로 백 나이트를 유도합니다.",
+            "9 Nxe4": "잡은 뒤 나이트와 비숍이 같은 줄에 섭니다.",
+            "10 d5": "d폰이 비숍과 나이트를 동시에 공격합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "game",
+      "name": "실전 기보",
+      "lines": [
+        {
+          "id": "GMFN1",
+          "label": "Nakamura – Vachier-Lagrave",
+          "variation": "스카치형 · Nakamura – Vachier-Lagrave (2025)",
+          "name": "Nakamura, Hikaru Vachier-Lagrave, Maxime",
+          "eco": "C47",
+          "record": "bcFN1",
+          "follows": "FN1",
+          "shared": 14,
+          "annotated": 18,
+          "start": 14,
+          "summary": "흑은 사라진 중앙 폰을 바로 되찾을까요?",
+          "stops": [
+            14,
+            18,
+            30,
+            110
+          ],
+          "sources": [
+            "bcFN1",
+            "four"
+          ],
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "credit": "Lichess Broadcast · upGrad - Fyers: Nakamura, Hikaru - Vachier-Lagrave, Maxime · 2025.12.14 · 20.1라운드. 시계와 원 주석을 제외하고 기보에 한국어 해설을 추가했습니다.",
+          "notes": {
+            "15 exd5": "백이 d5를 잡고 e파일을 엽니다.",
+            "16 O-O": "되잡기 전에 킹을 피합니다.",
+            "17 O-O": "백도 핀을 풀고 킹을 보호합니다.",
+            "18 cxd5": "c6 폰이 d5로 가서 c파일의 겹침을 풉니다.",
+            "30 d4": "앞서 9...cxd5로 잡은 폰이 d4까지 전진합니다. 뒤따라온 c5 폰이 d4를 지킵니다.",
+            "110 Kd5": "흑 왕이 d5에 도착한 뒤 기록이 끝납니다. 결과는 백승입니다."
+          }
+        }
+      ]
+    }
+  ]
+}

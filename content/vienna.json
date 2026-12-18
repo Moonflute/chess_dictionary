@@ -1,0 +1,189 @@
+{
+  "title": "비엔나 게임",
+  "shortTitle": "비엔나",
+  "name": "Vienna Game",
+  "eco": "C25",
+  "aliases": [
+    "빈 게임"
+  ],
+  "root": "e4 e5 Nc3",
+  "alternateRoots": [],
+  "intro": "c3 나이트로 e4를 지키면서 f폰의 길을 열어 둡니다. 흑 나이트가 f6과 c6 중 어디에 있는지 먼저 보세요.",
+  "sections": [
+    {
+      "id": "routes",
+      "name": "대표 변형",
+      "lines": [
+        {
+          "id": "VN1",
+          "label": "비엔나 갬빗",
+          "variation": "비엔나 갬빗",
+          "name": "Vienna Gambit",
+          "eco": "C29",
+          "start": 5,
+          "path": "e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Nf3 Bc5 d4 Bb4",
+          "summary": "흑은 f폰을 잡지 않고 왜 d5를 밀까요?",
+          "sources": [
+            "vienna",
+            "LRv"
+          ],
+          "notes": {
+            "3 Nc3": "e4를 지키고 d5를 통제합니다. f4가 아직 가능합니다.",
+            "4 Nf6": "e4를 노리며 ...d5 전진을 돕습니다.",
+            "5 f4": "e5를 열어 f파일을 쓰려 합니다.",
+            "6 d5": "백이 비운 왕 주변보다 중앙을 먼저 엽니다.",
+            "7 fxe5": "f폰이 f6 나이트를 공격합니다.",
+            "8 Nxe4": "흑도 폰을 잡고 c3 나이트에 압박을 겁니다.",
+            "9 Nf3": "e5를 지키고 d4를 준비합니다.",
+            "10 Bc5": "f2를 거쳐 열린 왕 쪽을 노립니다.",
+            "11 d4": "비숍을 쫓으며 e5를 받칩니다.",
+            "12 Bb4": "c3 나이트를 킹에 묶습니다."
+          },
+          "white": "핀을 풀어 c3 나이트를 살리고 e5 전초기지를 지킵니다.",
+          "black": "d5로 e4 나이트를 지키고 ...c5로 백의 d폰을 공격합니다."
+        },
+        {
+          "id": "VN2",
+          "label": "스탠리",
+          "variation": "스탠리",
+          "name": "Stanley Variation",
+          "eco": "C26",
+          "start": 5,
+          "path": "e4 e5 Nc3 Nf6 Bc4 Nc6 d3 Bc5 Nge2",
+          "summary": "f폰의 길을 계속 열어 둘까요?",
+          "sources": [
+            "vienna",
+            "LRv"
+          ],
+          "notes": {
+            "3 Nc3": "e4를 지키고 d5를 통제합니다. f4가 아직 가능합니다.",
+            "4 Nf6": "e4를 노리며 ...d5 전진을 돕습니다.",
+            "5 Bc4": "f7을 겨냥하며 킹 쪽 비숍을 꺼냅니다.",
+            "6 Nc6": "흑도 e5를 받칩니다.",
+            "7 d3": "e4를 지키며 c1 비숍을 엽니다.",
+            "8 Bc5": "f2를 노려 f4 전진에 주의를 요구합니다.",
+            "9 Nge2": "나이트를 e2로 보내 f4를 비워 둡니다."
+          },
+          "white": "캐슬링 후 f4로 e5를 흔들거나 Ng3로 f5를 노립니다.",
+          "black": "...d6로 e5를 받치고 백의 f4에 맞설 준비를 합니다."
+        },
+        {
+          "id": "VN3",
+          "label": "피앙케토",
+          "variation": "피앙케토",
+          "name": "Mieses Variation",
+          "eco": "C26",
+          "start": 5,
+          "path": "e4 e5 Nc3 Nf6 g3 d5 exd5 Nxd5 Bg2",
+          "summary": "g3를 두는 동안 흑이 중앙을 열면?",
+          "sources": [
+            "vienna",
+            "LRv"
+          ],
+          "notes": {
+            "3 Nc3": "e4를 지키고 d5를 통제합니다. f4가 아직 가능합니다.",
+            "4 Nf6": "e4를 노리며 ...d5 전진을 돕습니다.",
+            "5 g3": "g2에서 d5까지 대각선을 준비합니다.",
+            "6 d5": "백의 전개가 끝나기 전에 중앙을 칩니다.",
+            "7 exd5": "e4를 비워 긴 대각선을 엽니다.",
+            "8 Nxd5": "f6 나이트로 중앙을 차지합니다.",
+            "9 Bg2": "새 비숍이 곧바로 나이트를 공격합니다."
+          },
+          "white": "Nge2로 c3를 받치고 캐슬링합니다.",
+          "black": "...Nxc3로 교환하거나 ...Be6로 d5를 보강합니다."
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "name": "갈림길 비교",
+      "lines": [
+        {
+          "id": "VNX1",
+          "label": "갬빗 수락",
+          "variation": "갬빗 수락",
+          "name": "갬빗 수락",
+          "eco": "C28",
+          "start": 5,
+          "path": "e4 e5 Nc3 Nf6 f4 exf4 e5 Ng8",
+          "summary": "폰을 받으면 흑 나이트는?",
+          "focus": "백은 d4로 c1 비숍을 열어 f4 폰을 노립니다.",
+          "sources": [
+            "vienna",
+            "LRv"
+          ],
+          "notes": {
+            "3 Nc3": "e4를 지키고 d5를 통제합니다. f4가 아직 가능합니다.",
+            "4 Nf6": "e4를 노리며 ...d5 전진을 돕습니다.",
+            "5 f4": "e5를 열어 f파일을 쓰려 합니다.",
+            "6 exf4": "e5를 비워 줍니다.",
+            "7 e5": "f6 나이트를 몰아냅니다.",
+            "8 Ng8": "나이트가 원점으로 돌아가 전개 시간이 듭니다."
+          }
+        },
+        {
+          "id": "VNX2",
+          "label": "c6에 있는 나이트",
+          "variation": "c6에 있는 나이트",
+          "name": "c6에 있는 나이트",
+          "eco": "C25",
+          "start": 4,
+          "path": "e4 e5 Nc3 Nc6 f4 exf4 d4",
+          "summary": "나이트가 f6에 없었다면?",
+          "focus": "e5로 쫓을 나이트가 없어 같은 갬빗이라도 전개 속도가 다릅니다.",
+          "sources": [
+            "vienna",
+            "LRv"
+          ],
+          "notes": {
+            "3 Nc3": "e4를 지키고 d5를 통제합니다. f4가 아직 가능합니다.",
+            "4 Nc6": "e5를 지키며 f6를 비워 둡니다.",
+            "5 f4": "f파일을 열려 합니다.",
+            "6 exf4": "흑 나이트가 e5에 쫓기지 않습니다.",
+            "7 d4": "비숍의 길을 열어 f4를 공격합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "game",
+      "name": "실전 기보",
+      "lines": [
+        {
+          "id": "GMVN1",
+          "label": "Christiansen – Urkedal",
+          "variation": "비엔나 갬빗 · Christiansen – Urkedal (2025)",
+          "name": "Christiansen, Johan-Sebastian Urkedal, Frode Olav Olsen",
+          "eco": "C29",
+          "record": "bcVN1",
+          "follows": "VN1",
+          "shared": 12,
+          "annotated": 16,
+          "start": 12,
+          "summary": "백은 나이트를 되잡기 전에 무엇을 하나요?",
+          "stops": [
+            12,
+            16,
+            25,
+            64
+          ],
+          "sources": [
+            "bcVN1",
+            "vienna"
+          ],
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "credit": "Lichess Broadcast · World Blitz 2025 Open · 2025.12.30 · 17.103라운드. 시계와 원 주석을 제외하고 기보에 한국어 해설을 추가했습니다.",
+          "notes": {
+            "13 a3": "b4의 비숍을 공격합니다.",
+            "14 Nxc3": "흑 나이트가 c3 나이트를 잡습니다.",
+            "15 Qd3": "되잡기를 미루고 퀸으로 c3에 힘을 싣습니다.",
+            "16 Ba5": "잡힐 수 있는 비숍을 빼면서 e1 대각선을 유지합니다.",
+            "25 Qxd2": "퀸이 d2에서 비숍을 잡아 체크를 해소하고 캐슬링 길을 마련합니다.",
+            "64 Qg5": "퀸이 g5로 이동한 위치에서 백승으로 기록됐습니다."
+          }
+        }
+      ]
+    }
+  ]
+}

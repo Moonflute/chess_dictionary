@@ -37,12 +37,15 @@ function ScorePicker({ data, load, restore, saved, save, close }) {
     {saved && <button className="wg-row" onClick={() => load(saved)}>최근 PGN · {saved.title}<Icon name="play" /></button>}
     <label>사전 속 실전 대국
       <select value="" onChange={e => {
-        const guide = data.guides.find(g => g.id === e.target.value)
-        const line = guide.lines.find(l => l.section === 'game')
+        const guide = data.guides.find(g => g.lines.some(l => l.id === e.target.value))
+        const line = guide.lines.find(l => l.id === e.target.value)
         load({ moves: line.moves, cursor: 0, title: guide.title + ' · ' + line.label, result: line.match?.result })
       }}>
         <option value="" disabled>대국을 고르세요</option>
-        {data.guides.map(g => <option key={g.id} value={g.id}>{g.title} · {g.lines.find(l => l.section === 'game').label}</option>)}
+        {data.guides.map(g => <optgroup key={g.id} label={g.title}>
+          {g.lines.filter(l => l.section === 'game').map(l =>
+            <option key={l.id} value={l.id}>{l.variation}</option>)}
+        </optgroup>)}
       </select>
     </label>
     <label>PGN 붙여넣기

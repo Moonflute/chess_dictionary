@@ -167,7 +167,7 @@ dialog::backdrop { background: #0007 }
 .section-head.choices { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; padding-bottom: 8px }
 .choices h2 span { font: 400 14px var(--mono); margin-left: 3px }
 .sample-filter { display: contents }
-.sample-filter select {
+.sample-filter select, .variation-picker select {
   font-family: inherit; font-size: 14px; font-weight: 500; letter-spacing: -.025em;
   max-width: 100%; padding: 5px 4px; border: 1px solid var(--rule); border-radius: 3px;
   color: var(--body); background: var(--paper); cursor: pointer;
@@ -185,6 +185,11 @@ summary { cursor: pointer }
 .guide-tabs button { font-size: 15px; padding: 10px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted) }
 .guide-tabs button[aria-pressed=true] { color: var(--ink); font-weight: 700; border-color: var(--heavy) }
 .variations { gap: 5px }
+.variation-picker { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--body) }
+.variation-picker select { flex: 1; min-width: 0; padding: 9px; font-size: 16px; color: var(--ink) }
+.opening-book summary { font-size: 15px; font-weight: 650 }
+.opening-book p { font-size: 14px; margin: 10px 0 }
+.opening-book .variation-picker { margin-bottom: 10px }
 .variations button { font-size: 14px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 2px }
 .variations button[aria-pressed=true] { color: var(--paper); background: var(--ink); border-color: var(--ink) }
 .guide h2 { font-size: 19px; margin-top: 20px }

@@ -1,0 +1,198 @@
+{
+  "title": "부다페스트 갬빗",
+  "shortTitle": "부다페스트",
+  "name": "Budapest Gambit",
+  "eco": "A51",
+  "aliases": [],
+  "root": "d4 Nf6 c4 e5",
+  "alternateRoots": [],
+  "intro": "흑이 d4의 폰을 e5로 유인합니다. 백이 그 폰을 지키는 동안 흑 나이트와 비숍이 전개할 시간을 얻습니다.",
+  "sections": [
+    {
+      "id": "routes",
+      "name": "대표 변형",
+      "lines": [
+        {
+          "id": "BP1",
+          "label": "루빈스타인",
+          "variation": "루빈스타인",
+          "name": "Rubinstein",
+          "eco": "A52",
+          "start": 7,
+          "path": "d4 Nf6 c4 e5 dxe5 Ng4 Bf4 Nc6 Nf3 Bb4+ Nbd2 Qe7",
+          "summary": "폰을 지키면서 체크를 막는 법은?",
+          "sources": [
+            "budapest",
+            "FV"
+          ],
+          "notes": {
+            "3 c4": "d5를 c폰으로 통제합니다.",
+            "4 e5": "d4를 공격하면서 f8 비숍을 엽니다.",
+            "5 dxe5": "중앙 폰이 e5에서 나이트를 쫓습니다.",
+            "6 Ng4": "나이트를 피하면서 e5를 공격합니다.",
+            "7 Bf4": "비숍으로 e5를 지킵니다.",
+            "8 Nc6": "e5에 공격을 보탭니다.",
+            "9 Nf3": "나이트로 두 번째 수비를 더합니다.",
+            "10 Bb4+": "체크로 백 나이트의 위치를 묻습니다.",
+            "11 Nbd2": "c폰이 겹치지 않지만 나이트가 핀에 걸립니다.",
+            "12 Qe7": "퀸까지 e5를 공격합니다."
+          },
+          "white": "a3를 두기 전 d2 나이트가 움직일 수 있는지 확인합니다.",
+          "black": "e5를 세 번 공격하며 ...Ngxe5를 준비합니다."
+        },
+        {
+          "id": "BP2",
+          "label": "아들러",
+          "variation": "아들러",
+          "name": "Adler",
+          "eco": "A52",
+          "start": 7,
+          "path": "d4 Nf6 c4 e5 dxe5 Ng4 Nf3 Bc5 e3 Nc6 Nc3 Ngxe5",
+          "summary": "폰을 돌려주고 얻는 것은?",
+          "sources": [
+            "budapest",
+            "FV"
+          ],
+          "notes": {
+            "3 c4": "d5를 c폰으로 통제합니다.",
+            "4 e5": "d4를 공격하면서 f8 비숍을 엽니다.",
+            "5 dxe5": "중앙 폰이 e5에서 나이트를 쫓습니다.",
+            "6 Ng4": "나이트를 피하면서 e5를 공격합니다.",
+            "7 Nf3": "e5와 d4를 봅니다.",
+            "8 Bc5": "g4 나이트와 f2를 겨눕니다.",
+            "9 e3": "비숍의 선을 막고 f1 비숍을 엽니다.",
+            "10 Nc6": "e5에 두 번째 공격을 더합니다.",
+            "11 Nc3": "폰보다 d5를 통제할 기물을 꺼냅니다.",
+            "12 Ngxe5": "폰을 회수하며 두 나이트를 중앙에 둡니다."
+          },
+          "white": "Be2와 O-O를 마치고 중앙의 d5를 봅니다.",
+          "black": "...Nxf3+로 비숍의 자리를 바꾸거나 ...d6로 전개를 마칩니다."
+        },
+        {
+          "id": "BP3",
+          "label": "파야로비치",
+          "variation": "파야로비치",
+          "name": "Fajarowicz",
+          "eco": "A51",
+          "start": 6,
+          "path": "d4 Nf6 c4 e5 dxe5 Ne4 a3 d6 exd6 Bxd6",
+          "summary": "흑이 e5를 바로 찾지 않으면?",
+          "sources": [
+            "budapest",
+            "FV"
+          ],
+          "notes": {
+            "3 c4": "d5를 c폰으로 통제합니다.",
+            "4 e5": "d4를 공격하면서 f8 비숍을 엽니다.",
+            "5 dxe5": "중앙 폰이 e5에서 나이트를 쫓습니다.",
+            "6 Ne4": "나이트가 f2를 겨눕니다.",
+            "7 a3": "b4 체크를 막습니다.",
+            "8 d6": "e5 폰을 건드리며 대각선을 엽니다.",
+            "9 exd6": "흑의 d폰을 제거합니다.",
+            "10 Bxd6": "비숍으로 되잡고 h2를 봅니다."
+          },
+          "white": "...Bb4+를 막고 Nf3로 킹 쪽 전개를 서두릅니다.",
+          "black": "비숍을 d6에 두어 h2와 f2에 주의를 요구합니다."
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "name": "갈림길 비교",
+      "lines": [
+        {
+          "id": "BPX1",
+          "label": "빠른 반환",
+          "variation": "빠른 반환",
+          "name": "빠른 반환",
+          "eco": "A52",
+          "start": 6,
+          "path": "d4 Nf6 c4 e5 dxe5 Ng4 e3 Nxe5 Nh3",
+          "summary": "e5를 포기하고 h3에 두는 이유는?",
+          "focus": "나이트가 f4로 가면 d5에 힘을 보탤 수 있습니다.",
+          "sources": [
+            "budapest",
+            "FV"
+          ],
+          "notes": {
+            "3 c4": "d5를 c폰으로 통제합니다.",
+            "4 e5": "d4를 공격하면서 f8 비숍을 엽니다.",
+            "5 dxe5": "중앙 폰이 e5에서 나이트를 쫓습니다.",
+            "6 Ng4": "나이트를 피하면서 e5를 공격합니다.",
+            "7 e3": "f1 비숍을 열고 f2를 가립니다.",
+            "8 Nxe5": "흑은 곧장 폰을 찾습니다.",
+            "9 Nh3": "f4로 접근하며 f2를 지킵니다."
+          }
+        },
+        {
+          "id": "BPX2",
+          "label": "체크에 Nc3",
+          "variation": "체크에 Nc3",
+          "name": "체크에 Nc3",
+          "eco": "A52",
+          "start": 9,
+          "path": "d4 Nf6 c4 e5 dxe5 Ng4 Bf4 Nc6 Nf3 Bb4+ Nc3 Bxc3+ bxc3",
+          "summary": "체크를 다른 나이트로 막으면?",
+          "focus": "비숍 둘을 남기는 대신 c3와 c4에 폰이 겹칩니다.",
+          "sources": [
+            "budapest",
+            "FV"
+          ],
+          "notes": {
+            "3 c4": "d5를 c폰으로 통제합니다.",
+            "4 e5": "d4를 공격하면서 f8 비숍을 엽니다.",
+            "5 dxe5": "중앙 폰이 e5에서 나이트를 쫓습니다.",
+            "6 Ng4": "나이트를 피하면서 e5를 공격합니다.",
+            "7 Bf4": "비숍으로 e5를 지킵니다.",
+            "8 Nc6": "e5에 공격을 보탭니다.",
+            "9 Nf3": "나이트로 두 번째 수비를 더합니다.",
+            "10 Bb4+": "체크로 백 나이트의 위치를 묻습니다.",
+            "11 Nc3": "c3에서 체크를 막습니다.",
+            "12 Bxc3+": "비숍을 주고 백 폰 구조를 바꿉니다.",
+            "13 bxc3": "b파일이 열리고 c폰 두 개가 남습니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "game",
+      "name": "실전 기보",
+      "lines": [
+        {
+          "id": "GMBP1",
+          "label": "Shagbazyan – Zwardon",
+          "variation": "4.e3로 폰 반환 · Shagbazyan – Zwardon (2025)",
+          "name": "Shagbazyan, Taron Zwardon, Vojtech",
+          "eco": "A52",
+          "record": "bcBP1",
+          "follows": "BP1",
+          "shared": 6,
+          "annotated": 10,
+          "start": 6,
+          "summary": "백은 왜 갬빗 폰을 지키지 않았을까요?",
+          "stops": [
+            6,
+            10,
+            25,
+            88
+          ],
+          "sources": [
+            "bcBP1",
+            "budapest"
+          ],
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "credit": "Lichess Broadcast · Round 6: Shagbazyan, Taron - Zwardon, Vojtech · 2025.12.20 · 6.2라운드. 시계와 원 주석을 제외하고 기보에 한국어 해설을 추가했습니다.",
+          "notes": {
+            "7 e3": "비숍을 열며 f2 공격에 대비합니다.",
+            "8 Nxe5": "나이트로 폰을 회수합니다.",
+            "9 Nh3": "나이트가 f4로 우회할 준비입니다.",
+            "10 d6": "흑은 e5 나이트를 폰으로 지킵니다.",
+            "25 e4": "백은 e4를 전진시켜 f5 비숍을 공격합니다. 초반에 한 칸만 내민 폰이 다시 움직입니다.",
+            "88 Rf1+": "마지막 착수는 흑의 룩 체크입니다. 중계에 기록된 결과는 백승입니다."
+          }
+        }
+      ]
+    }
+  ]
+}

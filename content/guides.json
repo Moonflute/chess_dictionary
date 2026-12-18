@@ -11,5 +11,19 @@
   "kings-indian",
   "nimzo-indian",
   "grunfeld",
-  "queens-indian"
+  "queens-indian",
+  "kings-indian-attack",
+  "pirc",
+  "modern",
+  "english",
+  "reti",
+  "catalan",
+  "four-knights",
+  "petrov",
+  "vienna",
+  "danish",
+  "dutch",
+  "benoni",
+  "benko",
+  "budapest"
 ]

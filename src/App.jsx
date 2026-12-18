@@ -189,15 +189,16 @@ function Catalog({ data, query, onQuery, open, progress, retry }) {
       <div className="section-head"><h2>오프닝 해설</h2></div>
       {guides.map(({ guide, item }) => {
         const routes = guide.lines.filter(l => l.section === 'routes')
-        const match = guide.lines.find(l => l.section === 'game')
+        const games = guide.lines.filter(l => l.section === 'game')
         const showingGame = item.section === 'game'
         return <button key={guide.id} className="list-row guide-entry" onClick={() => open(item, item.start)}>
           <span className="eco">{query ? item.eco : guide.eco}</span>
           <span className="choice-body"><strong>{guide.title}</strong>
-            <small>{query ? item.variation : routes.map(l => l.label).join(' · ')}</small>
+            <small>{query ? item.variation : routes.slice(0, 4).map(l => l.label).join(' · ')}
+              {!query && routes.length > 4 && ' 외 ' + (routes.length - 4) + '개'}</small>
             <small>{showingGame
               ? (item.match ? '전체 ' + Math.ceil(item.moves.length / 2) + '수 · PGN 저장' : item.credit)
-              : guide.sections[1].name + ' · ' + match.label + ' 실전'}</small></span>
+              : '대표 변형 ' + routes.length + '개 · ' + guide.sections[1].name + ' · 실전 ' + games.length + '국'}</small></span>
           <Icon name="arrow" />
         </button>
       })}
@@ -228,7 +229,8 @@ function Study({ data, study, game, history, jump, branch, back }) {
   const { note } = lookup(data, history)
   const next = moves[cursor]
   return <div className="pane study">
-    <button className="link" onClick={back}><Icon name="left" size={15} />사전 목록</button>
+    <button className="link" onClick={back}><Icon name="left" size={15} />
+      {study.origin ? study.origin.item.label + ' 해설로 돌아가기' : '사전 목록'}</button>
     <div className="heading"><h1>{item.title || displayName(item)}</h1><span className="eco">{item.eco}</span></div>
     {item.variation && <h2>{item.variation}</h2>}
     {displayName(item) !== item.name && <div className="subtitle">{item.name}</div>}
@@ -336,8 +338,8 @@ function Workspace({ data, pwa }) {
     setter(current => seek(current, cursor))
   }
 
-  function open(item, cursor = 0) {
-    setStudy({ item, moves: item.moves, cursor: Math.min(cursor, item.moves.length) })
+  function open(item, cursor = 0, origin) {
+    setStudy({ item, moves: item.moves, cursor: Math.min(cursor, item.moves.length), origin })
     navigate('study')
   }
 
@@ -445,7 +447,10 @@ function Workspace({ data, pwa }) {
           record={progress[study.item.id]} save={save} practice={() => navigate('practice')}
           jump={jump} branch={() => branch()} back={() => navigate('catalog')} open={open} />}
         {reading && !study.item.section && <Study study={study} data={data} game={game} history={history}
-          jump={jump} branch={() => branch()} back={() => navigate('catalog')} />}
+          jump={jump} branch={() => branch()} back={() => {
+            if (study.origin) { clear(); setStudy(study.origin) }
+            else navigate('catalog')
+          }} />}
       </aside>
       </>}
     </main>

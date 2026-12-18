@@ -95,19 +95,36 @@ function buildGuide(family, lessons, references, records) {
           assert.ok(byStep[ply], item.id + ' missing game note ' + ply)
         }
         const { white, black, result, year, site, round, event } = record
-        item.match = { white, black, result, year, site, round, event }
+        item.match = { white, black, result, year, site, round, event, date: record.date }
         if (item.licenseUrl) item.match.source = references[item.sources[0]].url
       }
       lines.push(item)
     }
     return { id, name }
   })
+  const endings = new Map()
+  for (const line of lines.filter(l => l.section === 'routes')) {
+    const key = positionKey(replay(line.moves).fen())
+    if (!endings.has(key)) endings.set(key, [])
+    endings.get(key).push(line)
+  }
+  for (const group of endings.values()) {
+    if (group.length < 2) continue
+    for (const line of group) line.samePosition = group.filter(l => l !== line).map(l => l.id)
+  }
   return { ...raw, id: family, root, sections, lines }
 }
 
 export function buildStudy(lessons, positions, rapid) {
   const references = json('content/references')
   const records = json('data/sources/championships')
+  for (const [id, record] of Object.entries(json('data/sources/broadcasts'))) {
+    assert.ok(!records[id] && /^\d{4}\.\d\d\.\d\d$/.test(record.date) && record.date.startsWith(record.year))
+    assert.match(record.archive, /^\d{4}-\d{2}$/)
+    assert.ok(references[id].url.startsWith('https://lichess.org/broadcast/'))
+    assert.equal(references[id].terms, 'https://creativecommons.org/licenses/by-sa/4.0/')
+    records[id] = record
+  }
   const guides = json('content/guides').map(id => buildGuide(id, lessons, references, records))
   assert.equal(new Set(guides.map(g => g.id)).size, guides.length)
   const lines = guides.flatMap(guide => guide.lines)

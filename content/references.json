@@ -424,5 +424,416 @@
     "scope": "1.e4부터 12...d5까지 확인, 원 주석 미사용",
     "checked": "2026-12-16",
     "usage": "이론 및 기보 대조와 링크만 사용. 원문·도표·해설 미전재."
+  },
+  "kia": {
+    "title": "Chess.com · King's Indian Attack",
+    "url": "https://www.chess.com/openings/Kings-Indian-Attack",
+    "scope": "King's Indian Attack 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "pirc": {
+    "title": "Chess.com · Pirc Defense",
+    "url": "https://www.chess.com/openings/Pirc-Defense",
+    "scope": "Pirc Defense 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "english": {
+    "title": "Chess.com · English Opening",
+    "url": "https://www.chess.com/openings/English-Opening",
+    "scope": "English Opening 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "four": {
+    "title": "Chess.com · Four Knights Game",
+    "url": "https://www.chess.com/openings/Four-Knights-Game",
+    "scope": "Four Knights Game 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "vienna": {
+    "title": "Chess.com · Vienna Game",
+    "url": "https://www.chess.com/openings/Vienna-Game",
+    "scope": "Vienna Game 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "catalan": {
+    "title": "Chess.com · Catalan Opening",
+    "url": "https://www.chess.com/openings/Catalan-Opening",
+    "scope": "Catalan Opening 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "reti": {
+    "title": "Chess.com · Reti Opening",
+    "url": "https://www.chess.com/openings/Reti-Opening",
+    "scope": "Reti Opening 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "petrov": {
+    "title": "Chess.com · Petrov's Defense",
+    "url": "https://www.chess.com/openings/Petrovs-Defense",
+    "scope": "Petrov's Defense 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "dutch": {
+    "title": "Chess.com · Dutch Defense",
+    "url": "https://www.chess.com/openings/Dutch-Defense",
+    "scope": "Dutch Defense 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "modern": {
+    "title": "Chess.com · Modern Defense",
+    "url": "https://www.chess.com/openings/Modern-Defense",
+    "scope": "Modern Defense 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "benoni": {
+    "title": "Chess.com · Benoni Defense: Modern Variation",
+    "url": "https://www.chess.com/openings/Benoni-Defense-Modern-Variation",
+    "scope": "Benoni Defense: Modern Variation 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "benko": {
+    "title": "Chess.com · Benko Gambit",
+    "url": "https://www.chess.com/openings/Benko-Gambit",
+    "scope": "Benko Gambit 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "budapest": {
+    "title": "Chess.com · Budapest Gambit",
+    "url": "https://www.chess.com/openings/Budapest-Gambit",
+    "scope": "Budapest Gambit 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "danish": {
+    "title": "Chess.com · Danish Gambit",
+    "url": "https://www.chess.com/openings/Danish-Gambit",
+    "scope": "Danish Gambit 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "kan": {
+    "title": "Chess.com · Sicilian Defense: Kan Variation",
+    "url": "https://www.chess.com/openings/Sicilian-Defense-Kan-Variation",
+    "scope": "Sicilian Defense: Kan Variation 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "tartakower": {
+    "title": "Chess.com · Caro-Kann Defense: Tartakower Variation",
+    "url": "https://www.chess.com/openings/Caro-Kann-Defense-Tartakower-Variation",
+    "scope": "Caro-Kann Defense: Tartakower Variation 주요 전개와 대표 수순",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "ANw": {
+    "title": "GM Arturs Neikšāns · 백 추천",
+    "url": "https://www.chess.com/article/view/perfect-chess-opening-repertoire-white",
+    "scope": "대회 지향 백 레퍼토리. 1.e4·1.d4 주력 수순과 잉글리시·레티·카탈란의 합류를 다룬다.",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "ANb": {
+    "title": "GM Arturs Neikšāns · 흑 추천",
+    "url": "https://www.chess.com/article/view/perfect-chess-opening-repertoire-black",
+    "scope": "안정적인 선택과 역동적인 선택, 클럽 선수의 백·흑 조합을 제시한다. 마지막 Combinations of the Openings 절을 참고한다.",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "AGa": {
+    "title": "GM Avetik Grigoryan · 흑 교재",
+    "url": "https://chessmood.com/course/sicilian-defence-accelerated-dragon",
+    "scope": "가속 드래곤 전용 과정. 흑의 ...d5와 백의 마로치 바인드 대응을 함께 공부할 수 있다.",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "CSw": {
+    "title": "IM Christof Sielecki · 백 교재 서문",
+    "url": "https://www.newinchess.com/media/wysiwyg/product_pdf/9168.pdf#page=5",
+    "scope": "Keep It Simple 1.e4 2.0의 선택. 루이 로페즈, 안티 시실리안, 프렌치 타라시, 카로칸 교환형, 피르츠·모던 상대 조기 f4.",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "CSb": {
+    "title": "IM Christof Sielecki · 흑 교재 서문",
+    "url": "https://www.newinchess.com/media/wysiwyg/product_pdf/9115.pdf#page=4",
+    "scope": "Keep It Simple for Black은 카로칸과 퀸스 갬빗 거절을 채택하고, 1.c4와 1.Nf3에도 비슷한 구조로 대응한다.",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "DKa": {
+    "title": "GM Daniel King · 흑 교재 서문",
+    "url": "https://www.newinchess.com/media/wysiwyg/product_pdf/9214.pdf#page=3",
+    "scope": "안티 시실리안에 맞서는 흑의 관점. 로솔리모에 ...Nf6를 권하고 그랑프리의 공격이 백에게 위험할 수도 있다고 본다.",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "SWj": {
+    "title": "GM Simon Williams · 백 강의 소개",
+    "url": "https://en.chessbase.com/post/simon-says-a-quick-guide-to-the-jobava-london-system",
+    "scope": "기존 런던과 달리 Nc3를 일찍 전개하는 요바바 런던의 핵심 아이디어를 다룬다.",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "VM": {
+    "title": "Vincent Moret · 입문 교재 목차",
+    "url": "https://www.newinchess.com/media/wysiwyg/product_pdf/9050.pdf#page=1",
+    "scope": "My First Chess Opening Repertoire for Black에서 스칸디나비안의 아이슬란딕·포르투기즈, 알빈 카운터갬빗, 스톤월을 다룬다.",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "ND": {
+    "title": "GM Nigel Davies · 백 교재 리뷰",
+    "url": "https://en.chessbase.com/post/enter-the-scotch-game-with-four-knights",
+    "scope": "스카치 입문자를 위한 포 나이츠 경로를 소개한 ChessBase 리뷰. 4.d4 이후 흑의 폰 구조와 백의 압박을 설명한다.",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "FV": {
+    "title": "IM Fabián Vivas · 직접 추천",
+    "url": "https://www.chess.com/blog/fabianvivasz/how-to-choose-your-openings",
+    "scope": "글 하단에서 백과 흑의 오프닝을 나눠 추천한다. 오프닝마다 기본기, 공격 연습, 실전성 등 추천 이유가 다르다.",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "LRv": {
+    "title": "IM Levy Rozman · 입문 추천",
+    "url": "https://old.chessly.com/lectures/1c9f5a30-3493-46d9-9167-856e04e7583b",
+    "scope": "비엔나를 입문자가 두기 좋은 선택으로 소개하고 폰 구조, 양쪽 캐슬링 이후의 공격, 엔드게임까지 다룬다.",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "VN": {
+    "title": "CM Vjekoslav Nemec · 코칭 인터뷰",
+    "url": "https://www.chess.com/blog/Chessable/coachs-corner-vjekoslav-nemec",
+    "scope": "카로칸과 슬라브처럼 비슷한 폰 구조, 수의 이유, 모델 기보를 함께 공부하라고 설명한다. 본인 강좌로 모던과 마로치도 소개된다.",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "lichessBook": {
+    "title": "Lichess · 오프닝 원본",
+    "url": "https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074",
+    "scope": "CC0 1.0 · 영문 이름, ECO 코드와 수순 대조",
+    "checked": "2026-12-19",
+    "usage": "수순과 계획 대조. 원문과 도표를 싣지 않고 출처로 연결합니다."
+  },
+  "bcKA1": {
+    "title": "Lichess · Carlsen – Esipenko 원 기보",
+    "url": "https://lichess.org/broadcast/2026-asean-e-sports-chess-cup-championship-stage/finals-armageddon/i3OUSeHS/XJgEGijx",
+    "scope": "2026.06.13 · 2026 Asean E Sports Chess Cup Championship Stage · 3.3 · 99반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcPI1": {
+    "title": "Lichess · Krallis – Tabatabaei 원 기보",
+    "url": "https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--blitz-open-31/round-7/cjeMyPYO/bOzmnqqn",
+    "scope": "2025.12.29 · World Blitz 2025 Open · 7.62 · 64반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcEN1": {
+    "title": "Lichess · Maghsoodloo – Uskov 원 기보",
+    "url": "https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--blitz-open-1-30/round-11/KYw1CJaK/uW3cWdA7",
+    "scope": "2025.12.29 · World Blitz 2025 Open · 11.27 · 70반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcFN1": {
+    "title": "Lichess · Nakamura – Vachier-Lagrave 원 기보",
+    "url": "https://lichess.org/broadcast/global-chess-league-2025--round-robin/upgrad-fyers/tYXx8QEz/QBEVlkvO",
+    "scope": "2025.12.14 · upGrad - Fyers: Nakamura, Hikaru - Vachier-Lagrave, Maxime · 20.1 · 110반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcVN1": {
+    "title": "Lichess · Christiansen – Urkedal 원 기보",
+    "url": "https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--blitz-open-31/round-17/SzISiIL0/br89QmEZ",
+    "scope": "2025.12.30 · World Blitz 2025 Open · 17.103 · 64반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcLD5": {
+    "title": "Lichess · Carlsen – Abdusattorov 원 기보",
+    "url": "https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--blitz-open-knockout/final--game-3/0rbD1o08/Va8q2E6E",
+    "scope": "2025.12.18 · World Blitz 2025 Open · 26.37 · 62반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcCA1": {
+    "title": "Lichess · Giri – Wei 원 기보",
+    "url": "https://lichess.org/broadcast/global-chess-league-2025--final/final--game-2/3dm00Vm3/fFf158Ij",
+    "scope": "2025.12.23 · Final | Game 2: Giri, Anish - Wei, Yi · 36.2 · 107반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcRE1": {
+    "title": "Lichess · Erigaisi Arjun – Artemiev 원 기보",
+    "url": "https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--rapid-open-1-30/round-6/5GMBukzM/T9VKlzbu",
+    "scope": "2025.12.27 · WRBC 2025 Rapid Open · 6.2 · 96반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcPT1": {
+    "title": "Lichess · Nepomniachtchi – Fedoseev 원 기보",
+    "url": "https://lichess.org/broadcast/vugar-gashimov-memorial-2025--rapid/round-8/yvbeHOOv/VCyuDTbI",
+    "scope": "2025.12.10 · Round 8: Nepomniachtchi, Ian - Fedoseev, Vladimir · 8.3 · 81반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcDU1": {
+    "title": "Lichess · Itgelt – Xu 원 기보",
+    "url": "https://lichess.org/broadcast/kasparov-chess-foundation-friendship-festival-2026/round-2/99QeMbrO/wzlGtE1H",
+    "scope": "2026.06.26 · Round 2: Itgelt, Khuyagtsogt - Xu, Xiangyu · 2.2 · 39반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcMD1": {
+    "title": "Lichess · Bjerre – Nihal Sarin 원 기보",
+    "url": "https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--rapid-open-1-30/round-13/05WiuPW4/mTreRkMU",
+    "scope": "2025.12.28 · WRBC 2025 Rapid Open · 13.13 · 93반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcQG5": {
+    "title": "Lichess · Fedoseev – Mamedov 원 기보",
+    "url": "https://lichess.org/broadcast/vugar-gashimov-memorial-2025--blitz/round-6/4385YQq5/NRufBRhj",
+    "scope": "2025.12.11 · Round 6: Fedoseev, Vladimir - Mamedov, Rauf · 6.3 · 35반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcBN1": {
+    "title": "Lichess · Ipatov – Liu 원 기보",
+    "url": "https://lichess.org/broadcast/fide-world-team-rapid-blitz-chess-championships-2026-rapid-matches-11/round-6/SS4fknq6/v2YWItIQ",
+    "scope": "2026.06.18 · Round 6: Ipatov, Alexander - Liu, Zhaoqi · 6.13 · 93반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcBK1": {
+    "title": "Lichess · Matlakov – Sindarov 원 기보",
+    "url": "https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--rapid-open-1-30/round-6/5GMBukzM/M3OY0S4x",
+    "scope": "2025.12.27 · WRBC 2025 Rapid Open · 6.4 · 85반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcBP1": {
+    "title": "Lichess · Shagbazyan – Zwardon 원 기보",
+    "url": "https://lichess.org/broadcast/czech-blitz-championship-2025/round-6/1oqRDgVd/2MElGdFe",
+    "scope": "2025.12.20 · Round 6: Shagbazyan, Taron - Zwardon, Vojtech · 6.2 · 88반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcSI10": {
+    "title": "Lichess · Lu – Zhalmakhanov 원 기보",
+    "url": "https://lichess.org/broadcast/fide-world-team-rapid-blitz-chess-championships-2026-blitz-knockout/round-of-16-game-1/4p7zkOhZ/jinZfCeF",
+    "scope": "2026.06.20 · Round of 16 | Game 1: Lu, Shanglei - Zhalmakhanov, Ramazan · 1.4 · 94반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcQG6": {
+    "title": "Lichess · Le – Carlsen 원 기보",
+    "url": "https://lichess.org/broadcast/2026-asean-e-sports-chess-cup-championship-stage/semifinals-game-2/HP8ZBOFX/a3DPf0HX",
+    "scope": "2026.06.13 · 2026 Asean E Sports Chess Cup Championship Stage · 2.2 · 100반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcQG7": {
+    "title": "Lichess · Erigaisi Arjun – Abdusattorov 원 기보",
+    "url": "https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--blitz-open-knockout/semi-finals--game-3/JMORLxb5/h8vKkVlO",
+    "scope": "2025.12.30 · World Blitz 2025 Open · 22.38 · 66반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcFR5": {
+    "title": "Lichess · Vachier-Lagrave – Shimanov 원 기보",
+    "url": "https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--blitz-open-1-30/round-5/JZUVCPCH/wP1icbxJ",
+    "scope": "2025.12.29 · World Blitz 2025 Open · 5.12 · 105반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcCK5": {
+    "title": "Lichess · Dubov – Ponomariov 원 기보",
+    "url": "https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--blitz-open-1-30/round-5/JZUVCPCH/EgXj2S4b",
+    "scope": "2025.12.29 · World Blitz 2025 Open · 5.10 · 39반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcCK6": {
+    "title": "Lichess · Perez Candelario – Sierra Vallina 원 기보",
+    "url": "https://lichess.org/broadcast/campeonato-de-espana-individual-absoluto-y-femenino-2025-spanish-championships/round-3/k7P8FJEj/OA4xX3ix",
+    "scope": "2025.12.13 · ABSOLUTO_2025 · 3.2 · 81반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcCK7": {
+    "title": "Lichess · Anand – Gukesh D 원 기보",
+    "url": "https://lichess.org/broadcast/global-chess-league-2025--final/3rd-place-match--game-1/RUXCBesN/AURvMlRO",
+    "scope": "2025.12.23 · 3rd Place Match | Game 1: Anand, Viswanathan - Gukesh D · 31.1 · 97반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcKI4": {
+    "title": "Lichess · Erigaisi Arjun – Salem 원 기보",
+    "url": "https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--blitz-open-1-30/round-5/JZUVCPCH/2BehOQ8z",
+    "scope": "2025.12.29 · World Blitz 2025 Open · 5.3 · 103반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcSD4": {
+    "title": "Lichess · Garcia-Ballesteros Banos – Petriashvili 원 기보",
+    "url": "https://lichess.org/broadcast/ii-lince-andujar-chess-festival-2026/round-1/ECyUBfw2/3vxPqK2w",
+    "scope": "2026.06.27 · Round 1: Garcia-Ballesteros Banos, Juan Antonio - Petriashvili, Nikoloz · 1.4 · 70반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcDA1": {
+    "title": "Lichess · Papp – Mahitosh Dey 원 기보",
+    "url": "https://lichess.org/broadcast/forintos-gyozo-memorial-tournament-2025--im/round-8/AYnsj4Rr/n2AagtTx",
+    "scope": "2025.12.21 · Forintos Memorial IM · 8.5 · 64반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "bcQG8": {
+    "title": "Lichess · Erigaisi Arjun – Cuartas 원 기보",
+    "url": "https://lichess.org/broadcast/fide-world-team-rapid-blitz-chess-championships-2026-blitz-pool-c/round-5/qCtIgVhD/1qDbZEiM",
+    "scope": "2026.06.20 · Round 5: Erigaisi Arjun - Cuartas, Jaime Alexander · 5.13 · 41반수",
+    "checked": "2026-12-19",
+    "usage": "Lichess Broadcast · CC BY-SA 4.0 · 주석과 시계를 제외하고 착수를 UCI로 변환",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
   }
 }

@@ -1,0 +1,198 @@
+{
+  "title": "페트로프 디펜스",
+  "shortTitle": "페트로프",
+  "name": "Petrov's Defense",
+  "eco": "C42",
+  "aliases": [
+    "페트로프",
+    "페트로브",
+    "러시안 게임",
+    "Petroff",
+    "Russian Game"
+  ],
+  "root": "e4 e5 Nf3 Nf6",
+  "alternateRoots": [],
+  "intro": "흑은 e5를 바로 지키는 대신 백의 e4 폰을 공격합니다. 서로 잡을 때 나이트가 언제 쫓기는지 살핍니다.",
+  "sections": [
+    {
+      "id": "routes",
+      "name": "대표 변형",
+      "lines": [
+        {
+          "id": "PT1",
+          "label": "퀸 쪽 캐슬링 준비",
+          "variation": "퀸 쪽 캐슬링 준비",
+          "name": "Nimzowitsch Attack",
+          "eco": "C42",
+          "start": 9,
+          "path": "e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 Nc3 Nxc3 dxc3 Nc6 Bf4",
+          "summary": "겹친 c폰을 감수하고 얻는 것은?",
+          "sources": [
+            "petrov",
+            "FV"
+          ],
+          "notes": {
+            "4 Nf6": "e5를 직접 지키지 않고 e4를 공격합니다.",
+            "5 Nxe5": "백은 공격받기 전에 e5부터 잡습니다.",
+            "6 d6": "폰을 되찾기 전에 나이트를 쫓습니다.",
+            "7 Nf3": "나이트가 돌아와 d4를 지원합니다.",
+            "8 Nxe4": "이제 e4에서 폰을 회수합니다.",
+            "9 Nc3": "e4 나이트에 바로 도전합니다.",
+            "10 Nxc3": "백의 폰 구조를 바꾸는 교환입니다.",
+            "11 dxc3": "c폰은 겹치지만 d파일과 비숍 길이 열립니다.",
+            "12 Nc6": "e5와 d4를 통제합니다.",
+            "13 Bf4": "c1을 비우고 d6를 겨눕니다."
+          },
+          "white": "Qd2와 긴 캐슬링으로 열린 d파일을 차지합니다.",
+          "black": "...Be7과 ...O-O로 킹을 먼저 피한 뒤 백의 퀸 쪽을 봅니다."
+        },
+        {
+          "id": "PT2",
+          "label": "클래시컬",
+          "variation": "클래시컬",
+          "name": "Classical Attack",
+          "eco": "C42",
+          "start": 9,
+          "path": "e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5 Bd3 Bd6 O-O O-O",
+          "summary": "흑 나이트가 e4를 고집하면?",
+          "sources": [
+            "petrov",
+            "FV"
+          ],
+          "notes": {
+            "4 Nf6": "e5를 직접 지키지 않고 e4를 공격합니다.",
+            "5 Nxe5": "백은 공격받기 전에 e5부터 잡습니다.",
+            "6 d6": "폰을 되찾기 전에 나이트를 쫓습니다.",
+            "7 Nf3": "나이트가 돌아와 d4를 지원합니다.",
+            "8 Nxe4": "이제 e4에서 폰을 회수합니다.",
+            "9 d4": "e5를 통제하고 c1 비숍의 길을 엽니다.",
+            "10 d5": "e4 나이트를 폰으로 지킵니다.",
+            "11 Bd3": "나이트를 공격하며 h7을 향합니다.",
+            "12 Bd6": "h2에 반대편 위협을 만듭니다.",
+            "13 O-O": "킹을 피하고 Re1을 준비합니다.",
+            "14 O-O": "e파일의 체크 가능성을 없앱니다."
+          },
+          "white": "c4로 나이트를 받치는 d5 폰을 공격합니다.",
+          "black": "...Bf5로 나이트를 더 받치거나 ...c6로 d5를 보강합니다."
+        },
+        {
+          "id": "PT3",
+          "label": "스타이니츠",
+          "variation": "스타이니츠",
+          "name": "Steinitz Attack",
+          "eco": "C43",
+          "start": 5,
+          "path": "e4 e5 Nf3 Nf6 d4 Nxe4 Bd3 d5 Nxe5",
+          "summary": "잡기 전에 d4를 넣는 차이는?",
+          "sources": [
+            "petrov",
+            "FV"
+          ],
+          "notes": {
+            "4 Nf6": "e5를 직접 지키지 않고 e4를 공격합니다.",
+            "5 d4": "두 번째 폰으로 e5를 압박합니다.",
+            "6 Nxe4": "e4를 먼저 차지합니다.",
+            "7 Bd3": "e4 나이트에 바로 도전합니다.",
+            "8 d5": "나이트를 d폰으로 받칩니다.",
+            "9 Nxe5": "백도 d4 폰이 지키는 e5를 차지합니다."
+          },
+          "white": "캐슬링하고 c4로 상대의 d5를 흔듭니다.",
+          "black": "...Bd6와 ...O-O로 e파일을 대비합니다."
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "name": "갈림길 비교",
+      "lines": [
+        {
+          "id": "PTX1",
+          "label": "성급한 대칭",
+          "variation": "성급한 대칭",
+          "name": "성급한 대칭",
+          "eco": "C42",
+          "start": 5,
+          "path": "e4 e5 Nf3 Nf6 Nxe5 Nxe4 Qe2 Nf6 Nc6+",
+          "summary": "흑도 바로 폰을 잡으면?",
+          "focus": "나이트가 움직이며 e파일에서 체크가 나고 동시에 d8 퀸을 공격합니다.",
+          "sources": [
+            "petrov",
+            "FV"
+          ],
+          "notes": {
+            "4 Nf6": "e5를 직접 지키지 않고 e4를 공격합니다.",
+            "5 Nxe5": "백은 공격받기 전에 e5부터 잡습니다.",
+            "6 Nxe4": "백 나이트를 쫓지 않고 폰을 회수합니다.",
+            "7 Qe2": "퀸이 e4를 공격하고 e파일에 숨은 체크를 만듭니다.",
+            "8 Nf6": "흑 나이트가 e파일을 비워 줍니다.",
+            "9 Nc6+": "체크를 숨겨 둔 채 나이트로 퀸을 노립니다."
+          }
+        },
+        {
+          "id": "PTX2",
+          "label": "스태퍼드 갬빗",
+          "variation": "스태퍼드 갬빗",
+          "name": "스태퍼드 갬빗",
+          "eco": "C42",
+          "start": 6,
+          "path": "e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3",
+          "summary": "흑이 폰 대신 전개를 택하면?",
+          "focus": "백은 e4를 안정시키고 ...Bc5 뒤 f2 수비를 챙깁니다.",
+          "sources": [
+            "petrov",
+            "FV"
+          ],
+          "notes": {
+            "4 Nf6": "e5를 직접 지키지 않고 e4를 공격합니다.",
+            "5 Nxe5": "백은 공격받기 전에 e5부터 잡습니다.",
+            "6 Nc6": "나이트 교환으로 선을 열려 합니다.",
+            "7 Nxc6": "백이 여분의 폰을 남기고 교환합니다.",
+            "8 dxc6": "비숍과 퀸의 길이 열립니다.",
+            "9 d3": "e4를 지켜 f1 비숍의 전개를 준비합니다."
+          }
+        }
+      ]
+    },
+    {
+      "id": "game",
+      "name": "실전 기보",
+      "lines": [
+        {
+          "id": "GMPT1",
+          "label": "Nepomniachtchi – Fedoseev",
+          "variation": "퀸 쪽 캐슬링 준비 · Nepomniachtchi – Fedoseev (2025)",
+          "name": "Nepomniachtchi, Ian Fedoseev, Vladimir",
+          "eco": "C42",
+          "record": "bcPT1",
+          "follows": "PT1",
+          "shared": 13,
+          "annotated": 18,
+          "start": 13,
+          "summary": "겹친 c폰을 얻고 열린 d파일은 어떻게 쓰나요?",
+          "stops": [
+            13,
+            18,
+            22,
+            81
+          ],
+          "sources": [
+            "bcPT1",
+            "petrov"
+          ],
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "credit": "Lichess Broadcast · Round 8: Nepomniachtchi, Ian - Fedoseev, Vladimir · 2025.12.10 · 8.3라운드. 시계와 원 주석을 제외하고 기보에 한국어 해설을 추가했습니다.",
+          "notes": {
+            "14 Bg4": "f3 나이트를 퀸에 묶습니다.",
+            "15 Be2": "핀을 끊고 캐슬링의 양쪽 선택지를 살립니다.",
+            "16 Be7": "흑도 킹 쪽 비숍을 꺼냅니다.",
+            "17 Qd2": "퀸을 d파일에 두어 긴 캐슬링을 준비합니다.",
+            "18 Qd7": "흑 역시 퀸을 d파일에 올립니다.",
+            "22 O-O-O": "두 왕 모두 퀸 쪽입니다. 서로 마주 보는 d파일에서 교환이 중요해집니다.",
+            "81 a6": "흑 룩이 e8로 돌아간 사이 백이 a6까지 밀었습니다. b6 룩이 패스폰을 지키는 이 국면에서 백이 이겼습니다."
+          }
+        }
+      ]
+    }
+  ]
+}

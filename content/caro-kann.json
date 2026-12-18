@@ -140,6 +140,96 @@
             7,
             12
           ]
+        },
+        {
+          "id": "CK5",
+          "label": "전진 · 3...c5",
+          "variation": "전진 · 3...c5",
+          "name": "Botvinnik-Carls Defense",
+          "eco": "B12",
+          "start": 6,
+          "path": "e4 c6 d4 d5 e5 c5 dxc5 e6 Be3 Nd7 Nc3 a6 Nf3 Ne7",
+          "summary": "비숍을 먼저 꺼내지 않고 d4를 치면?",
+          "sources": [
+            "ck",
+            "CSb"
+          ],
+          "notes": {
+            "6 c5": "c폰을 다시 움직여 백 폰 사슬의 밑을 칩니다.",
+            "7 dxc5": "백 d폰이 e5 곁을 떠납니다.",
+            "8 e6": "f8 비숍이 c5를 봅니다.",
+            "9 Be3": "c5 폰을 지킵니다.",
+            "10 Nd7": "나이트가 c5와 e5를 동시에 노립니다.",
+            "11 Nc3": "d5를 보며 전개합니다.",
+            "12 a6": "Nb5를 막고 ...b6를 준비합니다.",
+            "13 Nf3": "e5에 수비를 더합니다.",
+            "14 Ne7": "c6로 가서 e5를 압박할 수 있습니다."
+          },
+          "aliases": [
+            "카로칸 전진형 3...c5",
+            "보트비닉 칼스"
+          ],
+          "white": "c5를 지키느라 e5를 잃지 않게 두 폰의 수비를 셉니다.",
+          "black": "...Nc6로 e5를, ...Bxc5로 c5를 노립니다."
+        },
+        {
+          "id": "CK6",
+          "label": "투 나이츠",
+          "variation": "투 나이츠",
+          "name": "Two Knights Attack",
+          "eco": "B10",
+          "start": 5,
+          "path": "e4 c6 Nc3 d5 Nf3 dxe4 Nxe4 Nf6 Qe2 Nxe4 Qxe4 Nd7",
+          "summary": "백 d폰을 남기면 e4는 어떻게 지킬까요?",
+          "sources": [
+            "ck",
+            "CSb"
+          ],
+          "notes": {
+            "3 Nc3": "e4를 지키고 d4를 미룹니다.",
+            "4 d5": "e4에 바로 도전합니다.",
+            "5 Nf3": "나이트 둘을 먼저 꺼냅니다.",
+            "6 dxe4": "e4를 교환합니다.",
+            "7 Nxe4": "c3 나이트가 중앙에 들어옵니다.",
+            "8 Nf6": "e4에서 다시 교환을 제안합니다.",
+            "9 Qe2": "퀸을 e폰이 비운 파일에 둡니다.",
+            "10 Nxe4": "퀸을 중앙으로 유인합니다.",
+            "11 Qxe4": "퀸으로 폰을 잃지 않고 회수합니다.",
+            "12 Nd7": "...Nf6로 퀸을 공격할 준비입니다."
+          },
+          "aliases": [
+            "투나이츠 어택"
+          ],
+          "white": "d4나 Bc4로 전개하고 ...Nf6에 퀸을 피할 칸을 둡니다.",
+          "black": "...Nf6로 퀸을 몰아 전개 시간을 법니다."
+        },
+        {
+          "id": "CK7",
+          "label": "타르타코워",
+          "variation": "타르타코워",
+          "name": "Tartakower Variation",
+          "eco": "B15",
+          "start": 10,
+          "path": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Nxf6+ exf6 c3 Bd6 Bd3 O-O",
+          "summary": "흑이 f폰을 겹치며 e파일을 여는 이유는?",
+          "sources": [
+            "tartakower",
+            "CSb"
+          ],
+          "notes": {
+            "8 Nf6": "비숍을 먼저 빼지 않고 나이트를 교환합니다.",
+            "9 Nxf6+": "흑에게 어느 폰으로 잡을지 묻습니다.",
+            "10 exf6": "f폰은 겹쳐도 e파일이 열리고 g폰은 남습니다.",
+            "11 c3": "d4를 지키며 퀸이 c2로 갈 길을 엽니다.",
+            "12 Bd6": "h2를 겨누고 캐슬링을 준비합니다.",
+            "13 Bd3": "h7을 겨누어 맞섭니다.",
+            "14 O-O": "...Re8+가 가능해집니다."
+          },
+          "aliases": [
+            "타르타코프"
+          ],
+          "white": "Qc2로 h7을 겨누면서 ...Re8+에 대응합니다.",
+          "black": "열린 e파일로 룩을 보내 백의 캐슬링을 늦춥니다."
         }
       ]
     },
@@ -233,6 +323,108 @@
             "20 Nd7": "흑이 d7에서 e5를 압박합니다.",
             "27 O-O-O": "백은 긴 캐슬링으로 킹을 h폰에서 먼 쪽에 둡니다. 흑은 반대편으로 캐슬링합니다.",
             "50 Kg8": "흑 킹이 g8로 돌아오며 무승부로 끝났습니다. 초반의 h폰 전진이 어떤 교환으로 이어졌는지 복기하세요."
+          }
+        },
+        {
+          "id": "GMCK5",
+          "label": "Dubov – Ponomariov",
+          "variation": "전진 · 3...c5 · Dubov – Ponomariov (2025)",
+          "name": "Dubov, Daniil Ponomariov, Ruslan",
+          "eco": "B12",
+          "record": "bcCK5",
+          "follows": "CK5",
+          "shared": 14,
+          "annotated": 18,
+          "start": 14,
+          "summary": "백은 두 전진 폰을 모두 지킬 수 있을까요?",
+          "stops": [
+            14,
+            18,
+            22,
+            39
+          ],
+          "sources": [
+            "bcCK5",
+            "ck"
+          ],
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "credit": "Lichess Broadcast · World Blitz 2025 Open · 2025.12.29 · 5.10라운드. 시계와 원 주석을 제외하고 기보에 한국어 해설을 추가했습니다.",
+          "notes": {
+            "15 b4": "c5 폰을 b폰으로 지킵니다.",
+            "16 Nc6": "흑 나이트가 b4와 e5를 동시에 공격합니다.",
+            "17 Rb1": "룩을 b파일에 두어 b4에 힘을 더합니다.",
+            "18 Be7": "킹 쪽 전개를 마치고 캐슬링을 준비합니다.",
+            "22 Ndxe5": "d7 나이트가 e5 폰을 잡습니다. 백이 12.Nxe5로 잡아도 c6 나이트가 다시 e5에 들어옵니다. b4 폰은 c5를 지키지만 e5에는 닿지 않습니다.",
+            "39 Rb5": "백 룩이 b5에서 c5 비숍을 공격하면서 그 뒤의 흑 퀸까지 겨눕니다. 흑이 여기서 패했습니다."
+          }
+        },
+        {
+          "id": "GMCK6",
+          "label": "Perez Candelario – Sierra Vallina",
+          "variation": "투 나이츠 · Perez Candelario – Sierra Vallina (2025)",
+          "name": "Perez Candelario, Manuel Sierra Vallina, Lionel",
+          "eco": "B10",
+          "record": "bcCK6",
+          "follows": "CK6",
+          "shared": 12,
+          "annotated": 16,
+          "start": 12,
+          "summary": "여러 번 움직인 퀸이 공격받을 때마다 피해야 할까요?",
+          "stops": [
+            12,
+            16,
+            25,
+            81
+          ],
+          "sources": [
+            "bcCK6",
+            "ck"
+          ],
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "credit": "Lichess Broadcast · ABSOLUTO_2025 · 2025.12.13 · 3.2라운드. 시계와 원 주석을 제외하고 기보에 한국어 해설을 추가했습니다.",
+          "notes": {
+            "13 Bc4": "비숍을 전개해 f7을 봅니다.",
+            "14 Nf6": "퀸을 공격하며 전개합니다.",
+            "15 Ne5": "퀸을 공격받았지만 나이트를 e5에 둡니다. 8...Nxe4로 퀸을 잡으면 9.Bxf7#로 끝납니다.",
+            "16 e6": "c4 비숍의 f7 대각선을 끊습니다.",
+            "25 Bh6": "h6로 들어간 비숍이 g7을 노립니다. 퀸도 g3에서 그 폰을 바라봅니다.",
+            "81 Bxe8": "e8의 룩을 비숍으로 되잡아 백승으로 끝났습니다."
+          }
+        },
+        {
+          "id": "GMCK7",
+          "label": "Anand – Gukesh D",
+          "variation": "타르타코워 · Anand – Gukesh D (2025)",
+          "name": "Anand, Viswanathan Gukesh D",
+          "eco": "B15",
+          "record": "bcCK7",
+          "follows": "CK7",
+          "shared": 14,
+          "annotated": 18,
+          "start": 14,
+          "summary": "흑의 열린 e파일은 얼마나 빨리 쓰이나요?",
+          "stops": [
+            14,
+            18,
+            24,
+            97
+          ],
+          "sources": [
+            "bcCK7",
+            "tartakower"
+          ],
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "credit": "Lichess Broadcast · 3rd Place Match | Game 1: Anand, Viswanathan - Gukesh D · 2025.12.23 · 31.1라운드. 시계와 원 주석을 제외하고 기보에 한국어 해설을 추가했습니다.",
+          "notes": {
+            "15 Qc2": "d3 비숍 뒤에서 h7을 겨눕니다.",
+            "16 Re8+": "흑 룩이 한 수 만에 체크합니다.",
+            "17 Ne2": "나이트로 막고 캐슬링을 준비합니다.",
+            "18 h5": "흑은 h폰을 밀어 반격을 시작합니다.",
+            "24 Nf8": "흑은 나이트를 f8로 돌려 h7을 지킵니다. g6에서 비숍을 몰 수도 있습니다.",
+            "97 Rc4": "b5에서 교환을 마친 뒤 백 룩이 c4로 와서 c5의 패스폰을 뒤에서 지킵니다. 백이 이겼습니다."
           }
         }
       ]
