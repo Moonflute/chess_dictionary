@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import { approvedVideos } from '../scripts/build-study.js'
-import { candidates, guideMatch, lookup, matchPgn, rapidStats, searchGuide } from '../src/library.js'
+import { candidates, guideMatch, lookup, matchPgn, rapidStats, searchGuide, videoLine, videosFor } from '../src/library.js'
 import { positionKey, replay } from '../src/position.js'
 
 const read = file => JSON.parse(readFileSync(file, 'utf8'))
@@ -257,4 +257,36 @@ test('draft and unapproved videos never enter the index', () => {
   const row = { channel: 'unapproved', status: 'draft', line: 'I1' }
   assert.deepEqual(approvedVideos({ channels: [], videos: [row] }, lines), [])
   assert.throws(() => approvedVideos({ channels: [], videos: [{ ...row, status: 'reviewed' }] }, lines))
+})
+
+test('each guide has reviewed general lectures and each variation prefers its own chapter', () => {
+  for (const g of db.guides) {
+    const common = videosFor(db.videos, g.id)
+    assert.ok(common.some(v => v.language === 'ko'), g.id)
+    assert.ok(common.some(v => v.language === 'en'), g.id)
+    for (const line of g.lines) {
+      const list = videosFor(db.videos, g.id, line.id)
+      assert.ok(list.every(v => v.line === line.id || v.family === g.id))
+      assert.equal(new Set(list.map(v => v.videoId)).size, list.length, line.id)
+      if (!line.videoPosition) continue
+      assert.equal(list[0].line, line.id)
+      const moves = history(replay(line.moves))
+      const trigger = moves.findIndex(m => positionKey(m.after) === line.videoPosition)
+      assert.ok(trigger >= 0)
+      assert.equal(videoLine(g, moves.slice(0, trigger + 1)).id, line.id)
+    }
+  }
+})
+
+test('lecture follows the played branch, resets on undo and shares transposed positions', () => {
+  const path = 'e4 e5 Nf3 Nc6 Bc4'
+  const links = s => videosFor(db.videos, guide.id, videoLine(guide, history(play(s)))?.id)
+  assert.ok(links(path).every(v => !v.line))
+  assert.equal(links(path + ' Bc5')[0].start, 337)
+  assert.equal(links(path + ' Nf6')[0].start, 412)
+  assert.equal(links(path + ' Nf6 Ng5 d5 exd5 Na5')[0].line, 'I2')
+  const london = db.guides.find(g => g.id === 'london')
+  for (const order of ['d4 d5 Nf3 Nf6 Bf4', 'd4 Nf6 Nf3 d5 Bf4']) {
+    assert.equal(videoLine(london, history(play(order))).id, 'LD2')
+  }
 })

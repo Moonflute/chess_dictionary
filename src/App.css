@@ -215,7 +215,7 @@ summary { cursor: pointer }
 .memory-warning { text-align: center; font-size: 13px }
 .lectures { margin-block: 16px; border-block: 1px solid var(--rule); padding: 14px 0 }
 .lectures summary { cursor: pointer; font-weight: 650; font-size: 15px }
-.lectures a { display: grid; gap: 3px; margin-top: 14px; line-height: 1.5; color: var(--ink); font-size: 15px }
+.lectures a { display: grid; gap: 3px; margin-top: 14px; line-height: 1.5; color: var(--ink); font-size: 15px; overflow-wrap: anywhere }
 .lectures a:hover strong { text-decoration: underline; text-underline-offset: 3px }
 .lectures span, .lectures small { font-size: 13px; color: var(--muted) }
 .practice h1 { margin-bottom: 6px }

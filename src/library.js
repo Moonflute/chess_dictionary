@@ -201,6 +201,25 @@ export function candidates(data, game, sample = null) {
   })
 }
 
+// A chapter for this line takes precedence over the same recording's general link.
+export function videosFor(videos, family, line) {
+  const specific = line ? videos.filter(v => v.line === line) : []
+  const chapters = new Set(specific.map(v => v.videoId))
+  return [
+    ...specific,
+    ...videos.filter(v => v.family === family && !chapters.has(v.videoId)),
+  ]
+}
+
+// Use only positions actually visited, not the first suggested continuation.
+export function videoLine(guide, history) {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const key = positionKey(history[i].after)
+    const line = guide.lines.find(l => l.videoPosition === key)
+    if (line) return line
+  }
+}
+
 export function guideMatch(guides, history) {
   const path = history.map(m => m.san).join(' ')
   const guide = guides.find(g => [g.root.join(' '), ...(g.alternateRoots ?? [])].some(p => (path + ' ').startsWith(p + ' ')))

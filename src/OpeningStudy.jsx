@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import Icon from './Icon'
+import Lectures from './Lectures'
 import { moveLabel } from './position'
 import { lookup, matchPgn } from './library'
 
@@ -13,7 +14,6 @@ export default function OpeningStudy({ data, study, history, jump, branch, back,
   const note = item.byStep[cursor] || (item.match && cursor > item.annotated ? null : lookup(data, history).note)
   const nextNote = item.match && cursor >= item.annotated &&
     Object.keys(item.byStep).map(Number).find(ply => ply > cursor)
-  const videos = data.videos.filter(v => v.line === item.id || v.family === item.family)
   const choose = line => open(line, line.start)
   const score = useRef(null)
 
@@ -89,15 +89,7 @@ export default function OpeningStudy({ data, study, history, jump, branch, back,
       <h3><i className="stone white" />백의 계획</h3><p>{item.white}</p>
       <h3><i className="stone black" />흑의 계획</h3><p>{item.black}</p>
     </section>}
-    {!!videos.length && <details className="lectures">
-      <summary>유튜브 강의 {videos.length}편</summary>
-      {videos.map(video => <a key={video.url} href={video.url} target="_blank" rel="noreferrer">
-        <small>{video.channel} · {video.line ? item.label : guide.shortTitle + ' 개요'}
-          {video.start != null && ' · ' + Math.floor(video.start / 60) + ':' + String(video.start % 60).padStart(2, '0')}</small>
-        <strong>{video.title} <Icon name="external" size={14} /></strong>
-        <span>{video.point}</span>
-      </a>)}
-    </details>}
+    <Lectures videos={data.videos} family={guide.id} title={guide.shortTitle} line={item} />
     <div className="reading">
       {item.sources.map(key => <a key={key} href={data.references[key].url} target="_blank" rel="noreferrer">
         {data.references[key].title} <Icon name="external" size={13} />

@@ -12,14 +12,21 @@ export function validateVideos({ channels, videos }, lines) {
   const allowed = new Map()
   for (const channel of channels) {
     assert.ok(nonempty(channel.name) && /^UC[\w-]{22}$/.test(channel.id), 'Invalid YouTube channel')
+    assert.ok(channel.language == null || ['ko', 'en'].includes(channel.language), 'Unknown lecture language')
     assert.ok(!allowed.has(channel.id), 'Duplicate channel ' + channel.id)
     allowed.set(channel.id, channel)
   }
   const seen = new Set()
+  const originals = new Map()
   for (const v of videos) {
     assert.ok(allowed.has(v.channel), 'Channel must be approved')
     assert.ok(['reviewed', 'draft'].includes(v.status))
     assert.ok(/^[\w-]{11}$/.test(v.videoId) && nonempty(v.title) && nonempty(v.point))
+    assert.ok(v.kind == null || v.kind === 'game', 'Unknown video kind')
+    const original = originals.get(v.videoId)
+    if (original) {
+      assert.ok(original.channel === v.channel && original.title === v.title, 'Conflicting video metadata ' + v.videoId)
+    } else originals.set(v.videoId, v)
     assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(v.checked) &&
       new Date(v.checked).toISOString().slice(0, 10) === v.checked, 'Invalid check date')
     assert.ok(v.start == null || (Number.isSafeInteger(v.start) && v.start >= 0))
@@ -37,7 +44,8 @@ export function approvedVideos({ channels, videos }, lines) {
   const allowed = validateVideos({ channels, videos: reviewed }, lines)
   return reviewed.map(v => ({
     ...(v.line ? { line: v.line } : { family: v.family }),
-    title: v.title, channel: allowed.get(v.channel).name, point: v.point, start: v.start,
+    videoId: v.videoId, title: v.title, channel: allowed.get(v.channel).name,
+    language: allowed.get(v.channel).language, kind: v.kind, point: v.point, start: v.start,
     url: 'https://www.youtube.com/watch?v=' + v.videoId + (v.start ? '&t=' + v.start + 's' : ''),
   }))
 }
@@ -104,7 +112,16 @@ export function buildStudy(lessons, positions, rapid) {
   assert.equal(new Set(guides.map(g => g.id)).size, guides.length)
   const lines = guides.flatMap(guide => guide.lines)
   assert.equal(new Set(lines.map(line => line.id)).size, lines.length, 'Duplicate study ID')
-  const videos = approvedVideos(json('content/videos'), lines)
+  const media = json('content/videos')
+  const videos = approvedVideos(media, lines)
+  // A lesson's first study position often precedes the move that identifies its variation.
+  for (const [id, step] of Object.entries(media.positions ?? {})) {
+    const line = lines.find(l => l.id === id)
+    const ply = Number(step.split(' ')[0])
+    assert.ok(line && Number.isInteger(ply) && ply >= line.rootPly && ply <= line.moves.length
+      && step === ply + ' ' + line.moves[ply - 1], 'Invalid video position: ' + id)
+    if (videos.some(v => v.line === id)) line.videoPosition = positionKey(replay(line.moves, ply).fen())
+  }
   const guidance = {}
   for (const [path, choices] of Object.entries(json('content/candidates'))) {
     const game = replay(path.split(' '))

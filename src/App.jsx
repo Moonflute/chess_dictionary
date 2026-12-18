@@ -2,12 +2,13 @@ import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from 
 import Board from './Board.jsx'
 import Icon from './Icon'
 import OpeningStudy from './OpeningStudy'
+import Lectures from './Lectures'
 import Practice from './Practice.jsx'
 import { progressKey, readProgress } from './practice.js'
 import { usePwa } from './usePwa'
 import { SampleFilter, MoveStats } from './Rapid'
 import { moveLabel, notation, play, positionKey, replay, seek, start } from './position'
-import { candidates, displayName, guideMatch, lookup, rapidStats, search, searchGuide, searchIndex } from './library'
+import { candidates, displayName, guideMatch, lookup, rapidStats, search, searchGuide, searchIndex, videoLine } from './library'
 import './App.css'
 
 const World = lazy(() => import('./world/World.jsx'))
@@ -94,6 +95,7 @@ function Explorer({ data, game, history, onPlay, onPreview, open, browse, band, 
   const sample = band === 'book' ? null : rapidStats(data, game, band)
   const choices = candidates(data, game, sample)
   const guide = guideMatch(data.guides, history)
+  const course = guide && data.guides.find(g => g.id === guide.item.family)
   const played = game.history().join(' ')
   const lesson = history.length >= 5 && data.lessons.find(
     course => (course.moves.join(' ') + ' ').startsWith(played + ' '))
@@ -141,6 +143,8 @@ function Explorer({ data, game, history, onPlay, onPreview, open, browse, band, 
         '이 국면에서 이어지는 사전 수순이 없습니다. 체스판에서 계속 두거나 이전 수로 돌아갈 수 있습니다.'}</p>
       <button className="link" onClick={browse}>오프닝 사전 열기 <Icon name="arrow" /></button>
     </div>}
+    {course && <Lectures key={course.id} videos={data.videos} family={course.id}
+      title={course.shortTitle} line={videoLine(course, history)} />}
   </div>
 }
 

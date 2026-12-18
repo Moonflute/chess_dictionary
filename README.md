@@ -23,7 +23,7 @@ Node.js 24와 npm 환경에서 확인했다. 처음 설치할 때 `npm ci`를 �
 | `npm test` | CSV 보존, 기보·전환·검색·학습 수순, 설치 아이콘과 오프라인 요청 처리 검증 |
 | `npm run icons:build` | `public/favicon.svg`와 매니페스트의 배경색으로 `public/icons/`의 PNG 4개 재생성 |
 | `npm run study:check` | 대표 수순에서 실전 표본이 있는 100개 국면의 주요 후보 378개와 대국 PGN을 검사하고 누락된 해설을 빈도순으로 출력 |
-| `npm run videos:check` | 강의별 채널과 연결 대상, ID, 날짜, 중복을 검사. 인자로 별도 JSON 경로를 주면 게시 목록을 바꾸지 않고 후보만 점검 |
+| `npm run videos:check` | 오프닝별 원본 영상 수와 전용 영상이 없는 변형을 확인하고 채널·ID·날짜·중복을 검사. 별도 JSON 경로를 주면 후보만 점검 |
 | `npm run lint` | 정적 검사 |
 | `npm run build` | 데이터 재생성 후 `dist/` 빌드와 서비스 워커 생성 |
 | `npm run preview` | 빌드 결과를 `/chess_dictionary/` 경로에서 미리보기 |
@@ -78,8 +78,17 @@ v0.6은 퀸스 갬빗 수락·거절·슬라브·세미슬라브, 런던 시스�
 - `content/italian.json`, `content/ruy-lopez.json`, `content/scotch.json`에서 각 계열의 대표 변형 4개, 비교 수순 3개, 실전 대국 1개를 편집한다. 기존 여섯 수순은 ID로 재사용한다. 추가 수순은 공통 시작 뒤에 `tail`을 붙이거나 `record`로 대국 원본을 지정한다. `start`와 `stops`는 반수 단위다. 대표 변형만 사전 후보를 늘리고 실수 예시는 그 수순을 실제로 뒀을 때 해설을 표시한다.
 - `data/sources/championships.json`에는 대회 정보와 좌표 기보(UCI)를 보관한다. 빌드 시 처음부터 재생해 SAN으로 변환한다. 기본적으로 `follows`가 가리키는 대표 수순 전체가 실전 앞부분과 일치해야 한다. 더 일찍 갈라질 때만 마지막 공통 반수 `shared`를 지정한다. `annotated`까지 한 수씩 해설하고 이후에는 주요 장면에 해설을 붙인다. 앱에서 내보낸 PGN은 다시 읽어 전 수순과 결과를 대조한다.
 - `content/references.json`에 참고한 이론 자료와 기보의 URL, 용도, 확인일, 사용 범위를 남긴다. [Wikibooks](https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._Bc4)와 [Chess.com](https://www.chess.com/openings/Giuoco-Piano-Game) 등의 자료를 대조하고 한국어 해설은 새로 작성했다. 전략 해설은 시범 자료로 추가 검토가 필요하다.
-- `content/videos.json`의 `channels`에 사용자가 선정한 채널의 `id`와 `name`을 기록한다. 개관 강의는 `family`에 계열 ID를, 변형 강의는 `line`에 수순 ID를 넣는다. 둘 중 하나만 지정한다. `videos`의 나머지 필드는 `channel`(채널 ID), `videoId`, `title`, `point`(학습 내용), `checked`(확인일), `status`다. 검토 전에는 `draft`로 두고 실제 영상을 대조한 뒤 `reviewed`로 바꾼다. 확인한 구간만 `start`에 초로 기록한다. 허용된 채널의 검토 완료 영상만 노출한다. 미선정 후보는 `work/`에 따로 두고 `npm run videos:check -- work/video-candidates.json`으로 검사할 수 있다. 이 명령은 실제 영상 재생과 내용 검토를 대신하지 않는다.
+
 - `scripts/build-data.js`와 `scripts/build-study.js`가 원본을 검사하고 `public/data/openings.json`을 생성한다. 직접 수정하지 않는다. 조회에는 기물 배치·차례·캐슬링·합법 앙파상 칸을 사용하며 재생과 무르기에는 실제 기보를 사용한다.
+
+### 오프닝별 유튜브 강의
+
+포지션 탐색의 후보 수 아래와 오프닝 해설의 계획 아래에서 **유튜브 강의**를 펼친다. 실전에서 도달한 국면이나 선택한 수순에 맞는 구간을 먼저 표시한다. 같은 영상의 공통 링크와 구간 링크가 겹치면 구간 링크만 표시한다. 영상은 YouTube 원본으로 연결하며 앱에 복제하거나 오프라인으로 저장하지 않는다.
+
+1. `content/guides.json`의 각 계열마다 `content/videos.json`의 선정 채널 전체에서 한국어·영문 이름과 변형명으로 찾는다. 채널의 고유 ID(`id`), 표시명(`name`), 언어(`language`), 홈 주소(`url`)를 관리한다. 채널 추가는 사용자 선정 뒤에만 한다.
+2. 영상의 게시 채널, 원제목, URL, 실제 보드와 강의 구간을 확인한다. `videos`에 `channel`, `videoId`, `title`, `point`(학습 포인트), `checked`(확인일), `status`를 적는다. 오프닝 공통은 `family`, 특정 수순은 `line` 중 하나로 연결한다. 대국 해설은 `kind`를 `game`으로, 확인된 구간은 `start`를 초 단위로 기록한다.
+3. `positions`에는 해당 영상이 포지션 탐색에서 처음 필요한 수를 수순 ID별로 적는다. 예를 들어 `K2`의 `6 Nf6`는 여섯 번째 반수인 `3...Nf6`다. 빌드에서 착수와 표기를 검증한다. 직접 둔 기보에서는 가장 최근에 거친 해당 국면을 찾고 무르면 다시 계산한다.
+4. 검토 전은 `draft`, 관련 장면을 대조한 뒤에는 `reviewed`로 표시한다. 미선정 후보는 `work/`에 따로 두고 `npm run videos:check -- work/video-candidates.json`으로 형식을 확인한다. 최종 목록은 `npm run videos:check`와 `npm run data:build`로 검사한다. 이 명령은 재생 검토를 대신하지 않는다.
 
 ## 실전 통계
 
