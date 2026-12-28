@@ -73,7 +73,7 @@ function PageNumber({ page, count, jump }) {
   </form>
 }
 
-function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, autoDetect, full, fullscreen, preview, setPreview }) {
+function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, autoDetect, boardEnabled, full, fullscreen, preview, setPreview }) {
   const { page, offset } = locationOf(book)
   const area = useRef(null)
   const pinch = useRef(null)
@@ -83,15 +83,14 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
   const [tool, setTool] = useState('')
   const [found, setFound] = useState({})
   const onDetected = useCallback((number,boxes) => setFound(old => ({ ...old, [number]: boxes })), [])
-  const remembered = savedBoards(book,page)
-  const regions = tool ? [] : pageRegions(remembered,autoDetect ? found[page] : [])
+  const regions = tool || !boardEnabled ? [] : pageRegions(savedBoards(book,page),autoDetect ? found[page] : [])
   const count = regions.length
   const saved = count === 1 && regions[0].key
   // Keep a few recent pages in memory so revisiting a scan doesn't require
   // another OCR pass. Neither extracted text nor tap targets enter the book.
   const [notation, setNotation] = useState([])
   const [picker, pick] = useState(null)
-  const text = notation.find(item=>item.page===page)
+  const text = boardEnabled ? notation.find(item=>item.page===page) : null
   const activeToken = preview?.lines[preview.index].tokens[preview.step-1]?.id
   const board = boardAt(book,page)
   const rememberText = useCallback(data=>{
@@ -101,14 +100,14 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
     })
   },[page])
   useEffect(()=>{
-    if (text) return
+    if (!boardEnabled || text) return
     let stopped = false
     const timer = setTimeout(async ()=>{
       const result = await readTextPage(doc,page).catch(()=>({ lines:[],links:[],text:'',origin:'pdf' }))
       if (!stopped) rememberText(result)
     },180)
     return ()=>{ stopped = true; clearTimeout(timer) }
-  },[doc,page,rememberText,text])
+  },[boardEnabled,doc,page,rememberText,text])
   function openMoves(data) {
     setPreview({ ...data,page })
     pick(null)
@@ -227,9 +226,9 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
       undo={history.past.length ? () => step(false) : null} redo={history.future.length ? () => step(true) : null}
       close={() => setTool('')} /> : <div className="page-actions">
       <Tool label="필기" icon={Highlighter} onClick={() => { setTool('highlight'); setColor(colors[0]) }}>필기</Tool>
-      <Tool label="체스판 인식" icon={ScanLine} onClick={() => scan(doc, page)}>판 인식</Tool>
-      <Tool label="본문 기보" icon={ListTree} aria-pressed={!!text?.lines.length}
-        onClick={()=>pick({ page })}>기보</Tool>
+      {boardEnabled && <Tool label="체스판 인식" icon={ScanLine} onClick={() => scan(doc, page)}>판 인식</Tool>}
+      {boardEnabled && <Tool label="본문 기보" icon={ListTree} aria-pressed={!!text?.lines.length}
+        onClick={()=>pick({ page })}>기보</Tool>}
       <div className="scan-alert" aria-live="polite">
         {count > 0 && <button className="found-board" data-short={saved ? '저장됨' : '판 ' + count + '개'}
           onClick={() => scan(doc,page,regions,count === 1 ? 0 : undefined)}
@@ -282,7 +281,7 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
           </div>)}
       </div>}
     </div>
-    {picker?.page===page && <MovePicker doc={doc} page={page} board={board} saved={regions} data={text}
+    {boardEnabled && picker?.page===page && <MovePicker doc={doc} page={page} board={board} saved={regions} data={text}
       replace={rememberText} open={openMoves} target={picker.target} close={()=>pick(null)} />}
   </div>
 }

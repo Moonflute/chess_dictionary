@@ -163,7 +163,7 @@ export class Shelf {
       const latest = this.find(id)
       const current = targetPage && targetPage <= latest.count ? { page: targetPage, offset: 0 } : locationOf(latest)
       const key = 'board:' + current.page
-      this.change(id, { current, ...(!valueOf(latest, key) && { [key]: startingBoard }) })
+      this.change(id, { current, ...(valueOf(latest, 'boardEnabled') !== false && !valueOf(latest, key) && { [key]: startingBoard }) })
       this.set({ reader: { id, file } })
     } catch (error) { this.set({ error: error.message }) }
     finally { this.set({ busy: '' }) }

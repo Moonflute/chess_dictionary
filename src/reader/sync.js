@@ -2,6 +2,7 @@ import { samples } from './samples.js'
 import { mergeFields, replayBoard } from './study.js'
 import { colors, validInk } from '../learning/records.js'
 import { validDiagram } from './diagramMemory.js'
+import { validView } from './layout.js'
 
 const isSample = id => samples.some(s => s.id === id)
 const isId = id => typeof id === 'string' && /^[\w-]+$/.test(id)
@@ -30,10 +31,10 @@ export function readRecord(record, id) {
         !Number.isFinite(value.offset) || value.offset < -1 || value.offset > 1) continue
     } else if (key === 'bookmeta') {
       if (!['planned','reading','done'].includes(value?.status) || typeof value.tags !== 'string') continue
+    } else if (key === 'boardEnabled') {
+      if (typeof value !== 'boolean') continue
     } else if (key === 'view:wide' || key === 'view:vertical') {
-      if (!value || !(value.zoom >= .5 && value.zoom <= 4) || !Number.isFinite(value.zoom) ||
-        !Number.isFinite(value.ratio) || value.ratio < 25 || value.ratio > 75 ||
-        ['trim','folded','fit'].some(k => value[k] !== undefined && typeof value[k] !== 'boolean')) continue
+      if (!validView(value)) continue
     } else if (type === 'activity') {
       if (!/^\d{4}-\d\d-\d\d$/.test(number) || !isId(id) || !Number.isSafeInteger(value?.seconds) ||
         value.seconds < 0 || !Array.isArray(value.pages) || !value.pages.every(p => Number.isInteger(p) && p >= 1 && p <= count)) continue

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Bookmark, ChessKnight, ChevronRight, NotebookPen, NotebookText, PanelRightClose } from 'lucide-react'
+import { ArrowLeft, Bookmark, ChessKnight, ChevronRight, NotebookPen, NotebookText, PanelBottomClose,
+  PanelLeftClose, PanelRightClose, PanelTopClose, PanelsTopLeft, Power } from 'lucide-react'
 import { Modal, Tool } from './controls'
 import { DriveButton } from './DriveSettings'
 import { boardAt, entriesFor, lineOf, locationOf, moveBoard, numberedMove, replayBoard, titleOf, valueOf } from './study'
@@ -10,6 +11,7 @@ import { Playback } from './BookMoves'
 import { keepPreview } from './notation'
 import { trackReading } from '../learning/records'
 import { CreateCard } from '../learning/Review'
+import { boardPositions, readerLayout, resizeBoard, validRatio } from './layout'
 
 function Notes({ book, update, close }) {
   const { page } = locationOf(book)
@@ -56,43 +58,76 @@ function Notebook({ book, go, update, close }) {
 }
 
 const mobileQuery = '(max-width: 760px) and (orientation: portrait), (max-width: 540px)'
-function defaultRatio(vertical) {
-  if (!vertical) return 43
+function defaultRatio(portrait) {
+  if (!portrait) return 43
   return innerHeight < 720 ? 60 : 54
 }
-function readRatio(vertical) {
+function readRatio(portrait) {
   try {
-    const stored = Number(localStorage.getItem('reader-ratio-' + vertical))
-    return stored >= 25 && stored <= 75 ? stored : defaultRatio(vertical)
+    const stored = Number(localStorage.getItem('reader-ratio-' + portrait))
+    return validRatio(stored) ? stored : defaultRatio(portrait)
   }
-  catch { return defaultRatio(vertical) }
+  catch { return defaultRatio(portrait) }
 }
-function Panels({ pdf, board, vertical, view, saveView }) {
+
+const sides = { top:'위', bottom:'아래', left:'왼쪽', right:'오른쪽' }
+const foldIcons = { top:PanelTopClose, bottom:PanelBottomClose, left:PanelLeftClose, right:PanelRightClose }
+
+function LayoutPicker({ position, enabled, choose, toggle, close }) {
+  return <Modal className="layout-picker" title="화면 배치" close={close}>
+    <h3>체스판 위치</h3>
+    <div className="position-options">
+      {boardPositions.map(side => <button key={side} aria-label={'체스판 ' + sides[side]}
+        aria-pressed={enabled && side === position} onClick={() => choose(side)}>
+        <span className={'position-sample ' + side} aria-hidden="true">
+          <i /><b><ChessKnight size={15} /></b>
+        </span>
+        {sides[side]}
+      </button>)}
+    </div>
+    <p>이 책의 배치는 휴대폰 세로 화면과 넓은 화면에서 따로 기억해요.</p>
+    <button className="board-power" onClick={toggle}>
+      <Power size={18} />{enabled ? '체스판 끄기' : '체스판 켜기'}
+    </button>
+    <p>{enabled ? '끄면 책만 보이고 판 인식과 기보 연결도 멈춰요.' : '위치를 선택해도 체스판이 다시 켜져요.'}</p>
+  </Modal>
+}
+
+function Panels({ pdf, board, layout, folded, saveView }) {
   const [draft, resize] = useState(null)
-  const panel = useRef(null)
-  const ratio = draft ?? view.ratio
-  const folded = view.folded
-  function adjust(value, dragging = false) {
-    const next = Math.min(75, Math.max(25, Math.round(value)))
-    if (dragging) return resize(next)
+  const drag = useRef(null)
+  const { vertical, first, ratioKey } = layout
+  const ratio = draft ?? layout.ratio
+  function adjust(value) {
     resize(null)
-    saveView({ ratio: next })
+    saveView({ [ratioKey]: value })
   }
-  return <div ref={panel} className={'reader-panels' + (vertical ? ' vertical' : '') + (folded ? ' folded' : '')}
+  return <div className={'reader-panels' + (vertical ? ' vertical' : '') + (first ? ' board-first' : '') + (folded ? ' folded' : '')}
+    data-position={layout.position}
     style={{ '--ratio': ratio + '%' }}>
     {pdf}
     {!folded && <>
       <div className="reader-divider" role="separator" tabIndex={0} aria-label="체스판 크기" aria-valuenow={ratio}
         aria-valuemin={25} aria-valuemax={75} aria-orientation={vertical ? 'horizontal' : 'vertical'}
-        onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
+        onPointerDown={e => {
+          if (!e.isPrimary || e.button !== 0) return
+          const panel = e.currentTarget.parentElement
+          const length = vertical ? panel.clientHeight : panel.clientWidth
+          const size = vertical ? panel.lastElementChild.offsetHeight : panel.lastElementChild.offsetWidth
+          drag.current = { start:vertical ? e.clientY : e.clientX, length, ratio:100*size/length }
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }}
         onPointerMove={e => {
-          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
-          const r = panel.current.getBoundingClientRect()
-          adjust(100 * (vertical ? (r.bottom - e.clientY) / r.height : (r.right - e.clientX) / r.width), true)
-        }} onLostPointerCapture={() => { if (draft !== null) adjust(draft) }} onDoubleClick={() => adjust(defaultRatio(vertical))}
+          if (!drag.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+          const { start, length, ratio } = drag.current
+          const delta = (vertical ? e.clientY : e.clientX) - start
+          resize(resizeBoard(ratio, 100*delta/length, first))
+        }}
+        onLostPointerCapture={() => { drag.current=null; if (draft !== null) adjust(draft) }}
+        onDoubleClick={() => adjust(ratioKey === 'ratio' ? defaultRatio(vertical) : 50)}
         onKeyDown={e => {
-          const delta = { ArrowLeft: 3, ArrowUp: 3, ArrowRight: -3, ArrowDown: -3 }[e.key]
-          if (delta) { e.preventDefault(); adjust(ratio + delta) }
+          const delta = (vertical ? { ArrowUp:-3, ArrowDown:3 } : { ArrowLeft:-3, ArrowRight:3 })[e.key]
+          if (delta) { e.preventDefault(); adjust(resizeBoard(ratio,delta,first)) }
         }}><i /></div>
       {board}
     </>}
@@ -104,10 +139,11 @@ export default function Reader({ shelf, showDrive, exit }) {
   const { id, file } = reader
   const book = shelf.find(id)
   const { page } = locationOf(book)
-  const [vertical, setVertical] = useState(() => matchMedia(mobileQuery).matches)
+  const [portrait, setPortrait] = useState(() => matchMedia(mobileQuery).matches)
+  const enabled = valueOf(book, 'boardEnabled') !== false
   const [full, setFull] = useState(false)
   const [playback, setPlayback] = useState(null)
-  const preview = playback?.page===page ? playback : null
+  const preview = enabled && playback?.page===page ? playback : null
   const [autoDetect, setAutoDetect] = useState(() => {
     try { return localStorage.getItem('chess-auto-detect') !== 'off' }
     catch { return true }
@@ -123,14 +159,16 @@ export default function Reader({ shelf, showDrive, exit }) {
     const id = setTimeout(() => report(''), 2200)
     return () => clearTimeout(id)
   }, [notice])
-  const viewKey = vertical ? 'view:vertical' : 'view:wide'
-  const view = valueOf(book, viewKey) || { zoom: 1, ratio: readRatio(vertical) }
-  const folded = !preview && view.folded
+  const viewKey = portrait ? 'view:vertical' : 'view:wide'
+  const view = valueOf(book, viewKey) || { zoom: 1, ratio: readRatio(portrait) }
+  const layout = readerLayout(view,portrait)
+  const folded = !enabled || (!preview && view.folded)
+  const boardAction = !enabled ? '체스판 켜기' : folded ? '체스판 펼치기' : '체스판 접기'
   const saveView = patch => update({ [viewKey]: { ...view, ...patch } })
   useEffect(() => trackReading(shelf, id, page), [shelf, id, page])
   useEffect(() => {
     const query = matchMedia(mobileQuery)
-    const change = () => setVertical(query.matches)
+    const change = () => setPortrait(query.matches)
     const sync = () => setFull(!!document.fullscreenElement)
     const escape = e => {
       if (e.key === 'Escape' && !document.fullscreenElement && !document.querySelector('dialog[open]')) setFull(false)
@@ -153,6 +191,16 @@ export default function Reader({ shelf, showDrive, exit }) {
   const [modal, setModal] = useState('')
   const close = () => setModal('')
   const update = changes => shelf.change(id, changes)
+  function showBoard(position = layout.position) {
+    update({ ...(!enabled && { boardEnabled:true }), [viewKey]:{ ...view, position, folded:false } })
+    close()
+  }
+  function toggleBoard() {
+    if (!enabled) return showBoard()
+    setPlayback(null)
+    update({ boardEnabled:false })
+    close()
+  }
   const go = (next, offset) => {
     if (next!==page) setPlayback(null)
     shelf.go(id, next, offset)
@@ -169,24 +217,32 @@ export default function Reader({ shelf, showDrive, exit }) {
   return <div className={'reader' + (full ? ' immersive' : '')}>
     <div className="reader-heading">
       <Tool icon={ArrowLeft} label="서재로 돌아가기" onClick={exit}><span>서재</span></Tool>
-      <h1>{titleOf(book)}</h1>
+      <h1 title={titleOf(book)}>{titleOf(book)}</h1>
       <DriveButton shelf={shelf} onClick={showDrive} compact />
       <Tool icon={Bookmark} label="북마크" aria-pressed={marked} onClick={() => update({ [mark]: !marked })} />
       <Tool icon={NotebookPen} label="메모" aria-pressed={!!valueOf(book, 'memo:' + page)}
         onClick={() => { setPlayback(null); setModal('memo') }}><span>메모</span></Tool>
       <Tool icon={NotebookText} label="학습 기록" onClick={() => { setPlayback(null); setModal('notes') }}><span>학습 기록</span></Tool>
-      <Tool icon={folded ? ChessKnight : PanelRightClose} label={folded ? '체스판 펼치기' : '체스판 접기'}
-        onClick={() => { setPlayback(null); saveView({ folded: !folded }) }}><span>{folded ? '체스판 펼치기' : '체스판 접기'}</span></Tool>
+      <Tool icon={folded ? ChessKnight : foldIcons[layout.position]} label={boardAction}
+        onClick={() => {
+          if (!enabled) return showBoard()
+          setPlayback(null)
+          saveView({ folded: !folded })
+        }}><span>{boardAction}</span></Tool>
+      <Tool icon={PanelsTopLeft} label="화면 배치" aria-haspopup="dialog" data-layout=""
+        onClick={() => setModal('layout')}>배치</Tool>
     </div>
-    <Panels vertical={vertical} view={{ ...view,folded }} saveView={saveView}
+    <Panels layout={layout} folded={folded} saveView={saveView}
       pdf={<PdfPane file={file} book={book} navigate={go} update={update} full={full} fullscreen={fullscreen}
-        view={view} viewKey={viewKey} saveView={saveView} autoDetect={autoDetect}
+        view={view} viewKey={viewKey} saveView={saveView} autoDetect={autoDetect && enabled} boardEnabled={enabled}
         preview={preview} setPreview={setPlayback}
         scan={(doc, page, regions, index) => { setPlayback(null); setModal({ doc, page, regions, index }) }} />}
       board={preview ? <Playback preview={preview} setPreview={setPlayback} close={()=>setPlayback(null)} keep={keep} />
         : <StudyBoard key={page} board={boardAt(book, page)} update={updateBoard}
         onQuiz={line => setModal({ line, page })} />} />
-    {modal.doc && <DiagramScan {...modal} book={book} close={close} autoDetect={autoDetect} changeDetection={changeDetection}
+    {modal === 'layout' && <LayoutPicker position={layout.position} enabled={enabled}
+      choose={showBoard} toggle={toggleBoard} close={close} />}
+    {enabled && modal.doc && <DiagramScan {...modal} book={book} close={close} autoDetect={autoDetect} changeDetection={changeDetection}
       forget={key => {
         if (!window.confirm('이 판의 저장 배치와 보정을 지울까요? 현재 체스판과 기보는 그대로 남아요.')) return
         update({ [key]:null })

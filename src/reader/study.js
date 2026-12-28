@@ -146,7 +146,7 @@ export function pageChange(book, page, offset = 0) {
   const changes = { current: { page, offset } }
   const prev = locationOf(book).page
   // A new page continues the variation. Returning to a studied page restores its own line.
-  if (prev !== page && !valueOf(book, 'board:' + page)) {
+  if (prev !== page && valueOf(book, 'boardEnabled') !== false && !valueOf(book, 'board:' + page)) {
     changes['board:' + page] = boardAt(book, prev)
   }
   return changes

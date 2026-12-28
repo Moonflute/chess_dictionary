@@ -1,5 +1,5 @@
 .reader {
-  height: 100dvh; display: grid; grid-template-rows: auto minmax(0,1fr); color: var(--forest);
+  height: 100dvh; display: grid; grid-template: auto minmax(0,1fr) / minmax(0,1fr); color: var(--forest);
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
 .reader-heading, .board-toolbar, .pdf-tools, .board-actions, .setup-bottom {
@@ -11,16 +11,27 @@
   padding-left: 16px; border-left: 1px solid var(--line); margin-left: 6px;
 }
 .reader-heading [aria-pressed=true] svg { fill: #dca54f; color: #825317 }
-.reader-panels { min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) 18px clamp(300px, var(--ratio), 100% - 331px); grid-template-rows: minmax(0,1fr) }
-.reader-panels.vertical { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) 20px min(max(275px, var(--ratio)), 74%) }
-.reader-panels.folded { grid-template: minmax(0,1fr) / minmax(0,1fr) }
+.reader-heading .study-tool[data-layout] { gap: 4px; padding-inline: 7px; background: #e7efe8; color: var(--forest) }
+.reader-panels { display: flex; min-height: 0; min-width: 0 }
+.reader-panels.board-first { flex-direction: row-reverse }
+.reader-panels.vertical { flex-direction: column }
+.reader-panels.vertical.board-first { flex-direction: column-reverse }
+.reader-panels > :is(.pdf-pane,.pane-status) { flex: 1; min-width: 0; min-height: 0 }
+.reader-panels > .study-board { flex: 0 0 var(--ratio) }
+.reader-panels:not(.vertical) > .study-board {
+  min-width: min(300px,36%); max-width: calc(100% - 18px - min(313px,36%));
+}
+.reader-panels.vertical > .study-board {
+  min-height: min(275px,46%); max-height: calc(100% - 20px - min(175px,29%));
+}
 .reader-divider {
+  flex: 0 0 18px;
   background: #e4e4da; border-inline: 1px solid #d5d7cf; touch-action: none; position: relative;
   cursor: col-resize; display: grid; place-items: center; user-select: none;
 }
 .reader-divider i { background: #929c91; width: 4px; height: 44px; border-radius: 4px }
 .reader-divider:is(:hover,:focus-visible,:active) i { background: var(--forest) }
-.vertical .reader-divider { cursor: row-resize; border-inline: 0; border-block: 1px solid #d5d7cf }
+.vertical .reader-divider { flex-basis: 20px; cursor: row-resize; border-inline: 0; border-block: 1px solid #d5d7cf }
 .vertical .reader-divider i { width: 44px; height: 4px }
 .pdf-pane { display: grid; grid-template-rows: auto minmax(0,1fr); min-height: 0; min-width: 0 }
 .pdf-tools { justify-content: space-between; padding: 4px 12px; border-bottom: 1px solid var(--line); background: var(--sheet) }
@@ -110,9 +121,9 @@
   .pdf-tools input { font-size: 16px; width: 39px }
   .study-board { padding-bottom: 3px }
   .reader-heading .compact { border: none }
+  .reader-heading .study-tool[data-layout] { margin-left: 3px; padding-inline: 6px; font-size: 12px; height: 32px; min-height: 32px }
 }
 @media (max-height: 530px) and (orientation: landscape) {
-  .reader-panels:not(.folded) { grid-template-columns: minmax(0,1fr) 16px clamp(272px, var(--ratio), 100% - 310px) }
   .study-board { grid-template-rows: 35px minmax(0,1fr) 32px 38px }
   .study-board.setup { grid-template-rows: 35px minmax(0,1fr) 64px 35px }
   .board-toolbar, .move-strip, .board-actions, .setup-bottom { align-self: center; height: 32px }
@@ -282,7 +293,10 @@
   .reader-heading h1 { font-size: 13px; padding-left: 4px }
   .reader-heading .compact { min-height: 38px }
   .pdf-pane { position: relative }
-  .pdf-top { display: flex; align-items: center; min-width: 0 }
+  .pdf-top {
+    display: flex; align-items: center; min-width: 0;
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  }
   .pdf-tools { flex: none; padding: 0 2px; border: 0 }
   .pdf-tools::after { content: ''; width: 1px; height: 21px; background: var(--line) }
   .pdf-tools .study-tool { min-width: 32px; padding: 0; min-height: 40px }
@@ -317,6 +331,12 @@
     .pdf-top .page-actions .study-tool { font-size: 0; gap: 0 }
     .pdf-top .page-actions .found-board { font-size: 9px }
   }
+  /* Keep the single toolbar scrollable in a narrow side-by-side split. */
+  @container pdf (max-width: 280px) {
+    .pdf-top .page-actions, .pdf-top .ink-tools { flex: none; flex-wrap: nowrap }
+    .pdf-top .page-actions .study-tool, .pdf-top .scan-alert, .pdf-top .ink-tools .study-tool { min-width: 36px }
+    .pdf-top .ink-picker { flex: none }
+  }
 }
 .move-picker select, .playback select {
   display: block; height: 38px; border-radius: 7px; border: 1px solid #cad7cd; color: var(--forest);
@@ -346,4 +366,95 @@
   .playback .board-toolbar { gap: 4px }
   .playback .board-toolbar .active { padding: 0 5px }
   .playback select { padding-inline: 3px; font-size: 12px }
+}
+
+/* The green half of each miniature is the board. */
+.layout-picker h3 { font-size: 14px; margin: 14px 0 10px }
+.layout-picker .modal-body > p { font-size: 13px; color: var(--sub); margin-top: 10px }
+.position-options { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px }
+.position-options button {
+  flex-direction: column; gap: 9px; min-height: 94px; border: 1px solid var(--line); border-radius: 11px;
+  background: white; font-size: 13px; font-weight: 600; color: var(--forest);
+}
+.position-options button[aria-pressed=true] {
+  background: #ebf3eb; border-color: var(--forest); box-shadow: inset 0 0 0 1px var(--forest);
+}
+.position-options button:hover, .board-power:hover { border-color: var(--forest) }
+.position-sample { width: min(52px,85%); height: 48px; display: flex; overflow: hidden; border-radius: 4px; gap: 2px }
+.position-sample.top { flex-direction: column-reverse }
+.position-sample.bottom { flex-direction: column }
+.position-sample.left { flex-direction: row-reverse }
+.position-sample i, .position-sample b { flex: 1; display: grid; place-items: center }
+.position-sample i { background: #eeeae0 }
+.position-sample i::after {
+  content: ''; width: 62%; height: 52%;
+  background: repeating-linear-gradient(#b7b4a8 0 1px,transparent 1px 4px);
+}
+.position-sample b {
+  color: white; background: conic-gradient(#416f61 25%,var(--forest) 0 50%,#416f61 0 75%,var(--forest) 0) 0 0 / 12px 12px;
+}
+.position-sample svg { fill: white; filter: drop-shadow(0 1px 1px #14342c) }
+.board-power {
+  display: flex; min-height: 44px; width: 100%; margin-top: 20px; border-radius: 9px;
+  color: var(--forest); border: 1px solid #c7d2c8; font-size: 14px; font-weight: 600;
+}
+
+/* Stack the controls on either side of the board in narrow panes. */
+@media (max-width: 760px) {
+  .reader-panels:not(.vertical) > .study-board {
+    display: flex; flex-direction: column; justify-content: safe center; padding: 4px 6px; gap: 6px; overflow-y: auto;
+  }
+  .reader-panels:not(.vertical) > .study-board > .board-size { width: 100%; aspect-ratio: 1; min-height: min(120px,50%) }
+  .reader-panels:not(.vertical) .board-toolbar { align-self: stretch }
+  .reader-panels:not(.vertical) .board-actions { align-self: stretch }
+}
+@container (max-width: 255px) {
+  .reader-panels .board-toolbar, .reader-panels .board-actions, .reader-panels .setup-bottom {
+    height: auto; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1px;
+  }
+  .reader-panels .board-toolbar :is(strong,select,.ink-colors) {
+    grid-column: 1 / -1; margin: 0; min-height: 29px; justify-content: center;
+  }
+  .reader-panels .board-toolbar .ink-colors { gap: 4px }
+  .reader-panels .board-toolbar .ink-colors button { width: 16px; height: 16px; flex: none }
+  .reader-panels .board-toolbar .study-tool, .reader-panels .board-actions .study-tool {
+    min-width: 0; min-height: 32px; padding: 0; font-size: 11px;
+  }
+  .reader-panels .board-toolbar > .active { grid-column: span 2; padding-inline: 1px }
+  .reader-panels .board-actions { grid-template-columns: repeat(4,minmax(0,1fr)) }
+  .reader-panels .board-actions i { display: none }
+  .reader-panels .board-actions button:nth-last-child(-n+2) { grid-column: span 2 }
+  .reader-panels .move-row { flex-wrap: wrap; gap: 0; justify-content: center; padding-bottom: 5px }
+  .reader-panels .move-strip { flex-basis: 100%; height: 32px }
+  .reader-panels .move-strip > span { font-size: 10px; text-align: center }
+  .reader-panels .palette { grid-template-columns: repeat(4,minmax(0,1fr)) }
+  .reader-panels .palette .study-tool { grid-area: 1/4/5/5; min-width: 0; padding: 0 }
+  .reader-panels .palette button:not(.study-tool) { height: min(28px,22cqw) }
+  .reader-panels .setup-bottom { grid-template-columns: 1fr }
+  .reader-panels .turn-options button { flex: 1; padding: 0 }
+  .reader-panels .playback .board-actions { display: flex }
+  .reader-panels .playback .board-toolbar .study-tool { font-size: 0; gap: 0; margin: 0 }
+}
+/* In a wide and shallow panel the controls fit next to the board, leaving
+   its full height available for the squares. */
+@media (min-width: 541px) and (orientation: landscape) {
+  .reader-panels.vertical > .study-board {
+    grid-template-columns: min(46%,60dvh) min(50%,520px);
+    grid-template-rows: minmax(0,1fr) auto minmax(0,1fr);
+    column-gap: min(2vw,28px); justify-content: center; padding-block: 12px;
+  }
+  .reader-panels.vertical .board-size { grid-area: 1/1/-1/2 }
+  .reader-panels.vertical .board-toolbar { align-self: end }
+  .reader-panels.vertical :is(.board-actions,.setup-bottom) { align-self: start }
+}
+@media (min-width: 541px) and (orientation: landscape) and (max-width: 1050px) {
+  .reader-panels.vertical .board-toolbar .study-tool span { display: none }
+  .reader-panels.vertical .board-toolbar .study-tool, .reader-panels.vertical .board-actions .study-tool { min-width: 30px; padding-inline: 3px }
+}
+@media (min-width: 541px) and (max-height: 535px) {
+  .reader-panels.vertical > .study-board {
+    grid-template-columns: min(35%,50dvh) minmax(0,1fr); padding-block: 4px;
+  }
+  .reader-panels.vertical .move-strip { height: 30px; margin-block: 0 }
+  .reader-panels.vertical .palette { margin-block: 1px }
 }
