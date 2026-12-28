@@ -216,12 +216,14 @@ export class Shelf {
 
   // Save a verified original without changing the reading position. The
   // same ownership, directory and content checks protect single and batch opens.
-  async fetchBook({ fileId, name, hash, parent }, { signal, direct = false } = {}) {
+  async fetchBook({ fileId, name, hash, parent, bytes }, { signal, direct = false, report } = {}) {
     const drive = parent ? this.drive?.folderReader : this.drive
     if (!drive?.token) throw Object.assign(Error('Drive 읽기 권한을 다시 연결하세요.'), { stopBatch: true })
     const { inspectPdf } = await import('./pdf.js')
-    const file = await drive.downloadPdf(fileId, parent, signal)
+    const file = await drive.downloadPdf(fileId, parent, signal, report && ((received, total) =>
+      report({ phase: '다운로드 중', received, bytes: total || bytes })))
     signal?.throwIfAborted()
+    report?.({ phase: 'PDF 확인 중', received: file.size, bytes: file.size })
     const info = await inspectPdf(file)
     signal?.throwIfAborted()
     if (!drive.token) throw Object.assign(Error('Drive 연결이 만료됐어요.'), { stopBatch: true })
@@ -229,6 +231,7 @@ export class Shelf {
     const known = this.find(info.id)
     const book = withLabels(known ? { ...includeSource(known, fileId), cover: info.cover }
       : { ...info, name, fileId, parent, fields: {}, dirty: direct }, this.state.labels)
+    report?.({ phase: '기기에 저장 중', received: file.size, bytes: file.size })
     try { await this.storage.saveBook(book, file) }
     catch { throw Object.assign(Error('PDF를 저장하지 못했어요. 기기 저장 공간을 확인하세요.'), { stopBatch: true }) }
     this.cached.add(book.id)
@@ -243,8 +246,8 @@ export class Shelf {
     const drive = this.drive
     if (rows.some(row => row.parent)) await drive.connectFolder()
     signal.throwIfAborted()
-    return downloadBatch(rows, row => this.cached.has(row.hash) ? null :
-      this.fetchBook(row, { signal, direct }), signal, progress)
+    return downloadBatch(rows, (row, report) => this.cached.has(row.hash) ? null :
+      this.fetchBook(row, { signal, direct, report }), signal, progress)
   }
 
   async open(id, allowFolder = false, targetPage) {

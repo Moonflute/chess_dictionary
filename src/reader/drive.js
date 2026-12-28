@@ -248,13 +248,30 @@ export class Drive {
     return this.request(api + 'files/' + encodeURIComponent(id) + '?alt=media', { signal })
   }
 
-  async downloadPdf(id, parent, signal) {
+  async downloadPdf(id, parent, signal, onProgress) {
     const file = await this.info(id, parent ? 'shared,ownedByMe,parents,mimeType,trashed' : 'shared,ownedByMe', signal)
     requirePrivate(file)
     if (parent && (file.trashed || file.mimeType !== 'application/pdf' || !file.parents?.includes(parent))) {
       throw Error('원래 폴더에 PDF가 없습니다. 폴더를 다시 불러오세요.')
     }
-    return (await this.download(id, signal)).blob()
+    const response = await this.download(id, signal)
+    if (!onProgress || !response.body?.pipeThrough || typeof TransformStream === 'undefined') return response.blob()
+    // Forward chunks to the browser's Blob implementation without holding a
+    // second copy of a scanned book in JS memory.
+    const total = Number(response.headers.get('Content-Length')) || 0
+    let received = 0, nextUpdate = 0
+    const stream = response.body.pipeThrough(new TransformStream({
+      transform(chunk, controller) {
+        signal?.throwIfAborted()
+        received += chunk.byteLength
+        if (Date.now() >= nextUpdate || received === total) {
+          onProgress(received, total)
+          nextUpdate = Date.now() + 200
+        }
+        controller.enqueue(chunk)
+      },
+    }))
+    return new Response(stream, { headers: { 'Content-Type': 'application/pdf' } }).blob()
   }
 
   async create(metadata, file) {

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { downloadBatch, downloadRows } from '../src/reader/bulk.js'
+import { downloadBatch, downloadRows, downloadSize, pendingDownloads } from '../src/reader/bulk.js'
+import { Drive } from '../src/reader/drive.js'
 import { groupBooks, mergeLabels, seriesOf, seriesTitle, suggestedSeries, withLabels } from '../src/reader/organization.js'
 import { newLinks } from '../src/reader/folders.js'
 import { Shelf } from '../src/reader/shelf.js'
@@ -48,6 +49,40 @@ test('batch listing joins folder sources, device cache and remote records by ID 
   assert.deepEqual(downloadRows(state, cached, folder), rows)
   assert.equal(newLinks([local, { ...book, id: second, fileId: 'other' }], [folder]).length, 0)
   assert.equal(downloadRows({ ...state, books: [patchFields(local, { hidden: true })] }, cached).length, 1)
+})
+
+test('the shelf shortcut selects only visible, uncached Drive originals, including books with synced notes', () => {
+  const synced = patchFields(book, { title: '바꾼 제목', 'memo:3': '기록' })
+  const third = { ...book, fileId: 'third', id: 'c'.repeat(64) }
+  const state = { books: [synced, third], folders: [folder] }
+  const rows = downloadRows(state, new Set([third.id]))
+  const links = newLinks(state.books, state.folders)
+  assert.deepEqual(pendingDownloads(rows, [...state.books, ...links]).map(row => row.fileId), ['first', 'other'])
+  assert.deepEqual(pendingDownloads(rows, links).map(row => row.fileId), ['other'])
+  assert.deepEqual(pendingDownloads(rows, [third]), [])
+  assert.equal(pendingDownloads(rows, [synced])[0].title, '바꾼 제목')
+  assert.equal(downloadSize([{ bytes: 52428800 }, { bytes: 0 }]), '50.0 MB 이상')
+  assert.equal(downloadSize([{ bytes: 1073741824 }]), '1.00 GB')
+  assert.equal(downloadSize([{ bytes: 0 }]), '')
+})
+
+test('per-book progress reports the received bytes without changing the downloaded PDF', async () => {
+  const drive = new Drive('test', 60)
+  const data = new Uint8Array([37, 80, 68, 70, 10, 21, 22, 23])
+  drive.info = async () => ({ ownedByMe: true, shared: false, parents: ['folder'], mimeType: 'application/pdf' })
+  drive.download = async () => new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(data.slice(0, 4))
+      controller.enqueue(data.slice(4))
+      controller.close()
+    },
+  }), { headers: { 'Content-Length': String(data.length) } })
+  const reports = []
+  const file = await drive.downloadPdf('first', 'folder', undefined, (done, size) => reports.push([done, size]))
+  assert.deepEqual(reports, [[4, 8], [8, 8]])
+  assert.deepEqual(new Uint8Array(await file.arrayBuffer()), data)
+  const aborted = AbortSignal.abort()
+  await assert.rejects(drive.downloadPdf('first', 'folder', aborted, () => {}), { name: 'AbortError' })
 })
 
 test('batch processing is serial, continues past a bad PDF and stops on cancellation without reverting earlier files', async () => {

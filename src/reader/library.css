@@ -86,6 +86,18 @@
 .layout-buttons { gap: 1px; padding-left: 15px; border-left: 1px solid var(--line); height: 23px }
 .layout-buttons .study-tool { color: #737e75 }
 .layout-buttons [aria-pressed=true] { background: #e1eae3; color: var(--forest) }
+.shelf-downloads {
+  position: sticky; top: 0; z-index: 3; background: var(--linen);
+  margin: -7px 0 10px; padding: 5px 0;
+}
+.shelf-downloads button {
+  display: flex; justify-content: space-between; width: 100%; min-height: 44px;
+  padding: 6px 14px; gap: 8px; background: #e4eee7; color: var(--forest);
+  border-radius: 10px; font-size: 14px; text-align: left;
+}
+.shelf-downloads button:hover { background: #d8e8dd }
+.shelf-downloads small { color: #496758; font-size: 13px; white-space: nowrap }
+.shelf-downloads strong { display: flex; align-items: center; gap: 6px; white-space: nowrap }
 .book-list { display: grid; gap: 32px clamp(20px, 2.25vw, 34px) }
 .book-list.grid { grid-template-columns: repeat(4,minmax(0,1fr)) }
 .book-list article { position: relative; min-width: 0 }
@@ -241,6 +253,7 @@ body:has(.study-modal[open]) { overflow: hidden }
   .study-bar nav { gap: 0 }
   .study-bar nav button { flex: auto; height: 46px }
   .study-header { position: sticky; background: var(--sheet); top: 0; z-index: 5 }
+  .shelf-downloads { top: 96px }
   .dictionary-header { position: static }
   .library-view { padding-top: 24px; min-height: calc(100dvh - 96px) }
   .shelf-heading { margin-bottom: 18px }
@@ -268,6 +281,8 @@ body:has(.study-modal[open]) { overflow: hidden }
   .feature-text button { margin-top: 20px; font-size: 12px; padding-inline: 10px; gap: 6px; min-height: 36px }
   .reading-progress { width: 49%; font-size: 12px; gap: 7px }
   .shelf-controls { gap: 8px }
+  .shelf-downloads button { font-size: 13px; padding-inline: 10px }
+  .shelf-downloads small { font-size: 12px }
   .shelf-search { width: min(35vw, 163px); padding-inline: 9px; gap: 5px; height: 36px }
   .shelf-search input { font-size: 13px }
   .layout-buttons { padding-left: 5px }
@@ -313,6 +328,7 @@ body:has(.study-modal[open]) { overflow: hidden }
 }
 .bulk-entry b { font-size: 12px; white-space: nowrap }
 dialog.selection-dialog { width: min(530px, 94vw) }
+.selection-dialog .modal-actions button:only-child { width: 100% }
 .book-selection { margin-top: 14px }
 .book-selection .shelf-search { width: 100%; padding-inline: 12px; border-radius: 8px }
 .book-selection .shelf-search input[type=search] { margin: 0; padding: 0; border: 0; background: transparent }

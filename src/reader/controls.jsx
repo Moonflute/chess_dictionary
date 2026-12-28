@@ -16,7 +16,7 @@ export function Modal({ title, close, children, className = '' }) {
     return () => dialog.close()
   }, [])
   return <dialog ref={ref} className={'study-modal ' + className} aria-label={title}
-    onCancel={e => { e.stopPropagation(); close() }} onClick={e => { if (e.target === ref.current) close() }}>
+    onCancel={e => { e.preventDefault(); e.stopPropagation(); close() }} onClick={e => { if (e.target === ref.current) close() }}>
     <div className="modal-body">
       <div className="modal-heading"><h2>{title}</h2><Tool label="닫기" icon={X} onClick={close} /></div>
       {children}

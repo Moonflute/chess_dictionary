@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowRight, BookMarked, BookOpen, Bookmark, ChevronDown, Cloud, Ellipsis, FilePlus2,
+  ArrowRight, BookMarked, BookOpen, Bookmark, ChevronDown, Cloud, Download, Ellipsis, FilePlus2,
   LayoutGrid, LibraryBig, List, Plus, Search, X, ChessBishop, ChessKnight, ChessRook, ChessKing,
 } from 'lucide-react'
 import { Modal, Tool } from './controls'
 import { DriveImport, OpenLinkedPdf } from './DriveImport'
+import BulkImport from './BulkImport'
+import { downloadSize, pendingDownloads } from './bulk'
 import { entriesFor, lastRead, locationOf, titleOf, valueOf } from './study'
 import { groupBooks, seriesOf, seriesTitle, validSeries } from './organization'
 import Series, { SeriesName } from './Series'
@@ -115,6 +117,7 @@ export default function Library({ shelf, showDrive }) {
     try { localStorage.setItem('chess-shelf-layout', next) } catch { /* Session only. */ }
   }
   const [importing, showImport] = useState(false)
+  const [downloadIds, showDownloads] = useState(null)
   const [menu, showMenu] = useState(null)
   const [query, search] = useState('')
   const [filter, setFilter] = useState('all')
@@ -138,6 +141,8 @@ export default function Library({ shelf, showDrive }) {
   }
   const pick = () => input.current.click()
   const handling = busy || loading
+  const pending = pendingDownloads(shelf.downloadRows(), filtered)
+  const size = downloadSize(pending)
   const needAccess = folders.length > 0 && !shelf.drive?.folderReader
   const featured = recent || books.find(book => !book.sample && !valueOf(book, 'hidden')) ||
     books.find(book => !valueOf(book, 'hidden'))
@@ -220,6 +225,13 @@ export default function Library({ shelf, showDrive }) {
           <Tool label="시리즈 보기" icon={LibraryBig} aria-pressed={layout === 'series'} onClick={() => layoutTo('series')} />
         </div>
       </div>
+      {pending.length > 0 && <div className="shelf-downloads">
+        <button disabled={!!handling || connecting} aria-haspopup="dialog"
+          onClick={() => showDownloads(new Set(pending.map(row => row.fileId)))}>
+          <span>미다운로드 <b>{pending.length}권</b>{size && <small> · {size}</small>}</span>
+          <strong><Download size={16} />일괄 다운로드</strong>
+        </button>
+      </div>}
       {layout === 'series'
         ? <Series shelf={shelf} books={books} filtered={filtered} renderBook={renderBook} searching={!!query.trim()} />
         : <div className={'book-list ' + layout}>{filtered.map(renderBook)}</div>}
@@ -233,6 +245,7 @@ export default function Library({ shelf, showDrive }) {
     {(busy || message) && <div className="study-notice" role="status">{busy || message}
       {!busy && <Tool label="알림 닫기" icon={X} onClick={() => shelf.set({ message: '' })} />}</div>}
     {menu && <BookOptions shelf={shelf} book={menu} close={() => showMenu(null)} />}
+    {downloadIds && <BulkImport shelf={shelf} downloadIds={downloadIds} close={() => showDownloads(null)} />}
     {importing && <DriveImport shelf={shelf} close={() => showImport(false)} settings={showDrive}
       added={() => { setFilter('all'); search(''); showImport(false) }} />}
     {needPdf && <OpenLinkedPdf shelf={shelf} book={needPdf} />}
