@@ -48,10 +48,10 @@ test('the opaque launcher icons have the advertised sizes and a mask-safe knight
   checkIcon('icons/apple-touch-icon.png', 180, false)
 })
 
-function worker(caches, urls = ['./', 'data/openings.json', 'assets/code.js']) {
+function worker(caches, urls = ['./', 'assets/code.js'], clients = {}) {
   const handlers = {}
   const self = {
-    registration: { scope }, clients: { claim: async () => {} },
+    registration: { scope }, clients: { claim: async () => {}, ...clients },
     precache: { revision: 'current', urls },
     addEventListener(name, fn) { handlers[name] = fn },
   }
@@ -66,7 +66,7 @@ function worker(caches, urls = ['./', 'data/openings.json', 'assets/code.js']) {
   }
 }
 
-test('offline launch and opening data use one cache without capturing other Pages projects', async () => {
+test('offline shell cache excludes learning data, Drive and other Pages projects', async () => {
   const entries = new Set()
   const deleted = []
   const prefix = 'chess-dictionary:' + scope + ':'
@@ -85,14 +85,32 @@ test('offline launch and opening data use one cache without capturing other Page
   await dispatch('install')
   await dispatch('activate')
   assert.deepEqual(deleted, [prefix + 'old'])
-  for (const path of ['', '?launch=home', 'index.html', 'assets/code.js', 'data/openings.json']) {
+  for (const path of ['', '?launch=home', 'index.html', 'assets/code.js']) {
     const request = { method: 'GET', mode: 'navigate', url: scope + path }
     assert.equal(await dispatch('fetch', request), scope + (path.includes('/') ? path : ''))
   }
-  for (const url of ['https://moonflute.github.io/', 'https://lichess.org/', scope + 'extra.json']) {
+  for (const url of ['https://moonflute.github.io/', 'https://www.googleapis.com/drive/v3/files',
+    scope + 'data/openings.json', scope + 'Chess-Study.chess', scope + 'examples/italian.pdf']) {
     assert.equal(dispatch('fetch', new Request(url)), undefined)
   }
   assert.equal(dispatch('fetch', new Request(scope, { method: 'POST' })), undefined)
+})
+
+test('installing the lock over the old public cache sends legacy windows back to login', async () => {
+  const legacy = 'chess-dictionary:' + scope + ':legacy'
+  const navigated = []
+  const dispatch = worker({
+    keys: async () => [legacy, 'other-project'],
+    match: async (url, options) => url === scope + 'data/openings.json' && options.cacheName === legacy,
+    delete: async key => assert.equal(key, legacy),
+  }, undefined, {
+    matchAll: async () => [
+      { url: scope + '3d.html', navigate: url => navigated.push(url) },
+      { url: 'https://moonflute.github.io/', navigate: () => assert.fail('wrong project') },
+    ],
+  })
+  await dispatch('activate')
+  assert.deepEqual(navigated, [scope])
 })
 
 test('the 3D link bypasses older home caches and opens offline after updating', async () => {

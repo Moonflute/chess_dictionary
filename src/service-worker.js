@@ -6,16 +6,24 @@ const cacheName = prefix + revision
 const assets = new Set(urls.map(path => new URL(path, root).href))
 
 self.addEventListener('install', event => {
-  // Populate a separate complete release. Leave current games alone until their tabs close.
+  // Immediately retire older releases that exposed the opening index.
   const requests = [...assets].map(url => new Request(url, { cache: 'reload' }))
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(requests)))
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(requests)).then(() => self.skipWaiting?.()))
 })
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const old = (await caches.keys()).filter(key => key.startsWith(prefix) && key !== cacheName)
+    const legacy = self.clients.matchAll && (await Promise.all(old.map(key =>
+      caches.match(root + 'data/openings.json', { cacheName: key })))).some(Boolean)
     await Promise.all(old.map(key => caches.delete(key)))
     await self.clients.claim()
+    if (legacy) {
+      // Replace any open pre-login version, including standalone PWA windows.
+      const windows = await self.clients.matchAll({ type: 'window' })
+      await Promise.allSettled(windows.filter(client => client.url.startsWith(root))
+        .map(client => client.navigate(root)))
+    }
   })())
 })
 

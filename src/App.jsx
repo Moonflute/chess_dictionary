@@ -1,15 +1,23 @@
-import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { createElement, Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import Board from './Board.jsx'
 import Icon from './Icon'
 import OpeningStudy from './OpeningStudy'
 import Lectures from './Lectures'
 import Practice from './Practice.jsx'
-import { progressKey, readProgress } from './practice.js'
-import { usePwa } from './usePwa'
+import { readProgress } from './practice.js'
 import { SampleFilter, MoveStats } from './Rapid'
 import { moveLabel, notation, play, positionKey, replay, seek, start } from './position'
 import { candidates, displayName, guideMatch, lookup, rapidStats, search, searchGuide, searchIndex, videoLine } from './library'
+import { BookOpen, LibraryBig, Presentation, Target, CircleHelp, LogOut, X } from 'lucide-react'
+import { Shelf } from './reader/shelf'
+import Library from './reader/Library'
+import { DriveButton, DriveSettings } from './reader/DriveSettings'
+import { Modal, Tool as StudyTool } from './reader/controls'
+import StudyHub from './StudyHub'
 import './App.css'
+import './reader/library.css'
+
+const Reader = lazy(() => import('./reader/Reader'))
 
 const World = lazy(() => import('./world/World.jsx'))
 
@@ -259,9 +267,9 @@ function Study({ data, study, game, history, jump, branch, back }) {
 
 function InstallHelp({ installed, install, status }) {
   const info = {
-    saving: '기보와 해설을 이 기기에 저장하고 있습니다.',
-    ready: '오프라인 준비 완료 · 인터넷 없이도 탐색과 연습을 할 수 있습니다.',
-    update: '새 버전이 준비됐습니다. 사전 창과 탭을 모두 닫았다가 다시 열면 적용됩니다.',
+    saving: '앱을 이 기기에 설치할 준비를 하고 있습니다.',
+    ready: '앱 설치 준비 완료 · 로그인에는 인터넷이 필요합니다.',
+    update: '새 버전이 준비됐습니다. 창을 닫았다가 다시 열어 로그인하세요.',
     failed: '오프라인 저장을 마치지 못했습니다. 인터넷 연결과 저장 공간을 확인한 후 다시 열어 주세요.',
     unavailable: '현재 환경에서는 오프라인 저장을 사용할 수 없습니다.',
   }
@@ -277,13 +285,13 @@ function InstallHelp({ installed, install, status }) {
   </section>
 }
 
-function Workspace({ data, pwa }) {
+function Workspace({ data, pwa, tab, selectTab, storage }) {
   const [line, setLine] = useState(start)
   const [original, saveOriginal] = useState(null)
   const [study, setStudy] = useState(null)
   const [mode, setMode] = useState('explore')
   const [progress, setProgress] = useState(() => {
-    try { return readProgress(localStorage.getItem(progressKey), data.guides) }
+    try { return readProgress(storage.practice, data.guides) }
     catch { return {} }
   })
   const [memoryOnly, setMemoryOnly] = useState(false)
@@ -297,9 +305,10 @@ function Workspace({ data, pwa }) {
   const practice = useRef(null)
   const [visit, setVisit] = useState(() => location.pathname === import.meta.env.BASE_URL + '3d.html'
     ? { line: start, orientation: 'white' } : null)
-  const exploring = mode === 'explore'
+  const exploring = mode === 'explore' || (tab === 'dictionary' && (mode === 'practice' || mode === 'retry'))
   const reading = mode === 'study'
-  const practicing = mode === 'practice' || mode === 'retry'
+  const practicing = tab === 'exercise'
+  const visible = tab === 'dictionary' || practicing
   const active = reading ? study : line
   const game = useMemo(() => replay(active.moves, active.cursor), [active])
   const history = useMemo(() => game.history({ verbose: true }), [game])
@@ -329,6 +338,7 @@ function Workspace({ data, pwa }) {
   function navigate(next) {
     clear()
     if (next !== mode && (next === 'practice' || next === 'retry' || practicing)) window.scrollTo(0, 0)
+    selectTab(next === 'practice' || next === 'retry' ? 'exercise' : 'dictionary')
     setMode(next)
   }
 
@@ -346,8 +356,7 @@ function Workspace({ data, pwa }) {
   function save(record) {
     const next = { ...progress, [study.item.id]: record }
     setProgress(next)
-    try { localStorage.setItem(progressKey, JSON.stringify(next)) }
-    catch { setMemoryOnly(true) }
+    storage.savePractice(JSON.stringify(next)).catch(() => setMemoryOnly(true))
   }
 
   function retry(item) {
@@ -379,7 +388,7 @@ function Workspace({ data, pwa }) {
 
   useEffect(() => {
     function keyboard(e) {
-      if (practicing || mode === 'catalog' || document.querySelector('dialog[open]') || e.target.closest('input, textarea, select, [contenteditable]') ||
+      if (!visible || practicing || mode === 'catalog' || document.querySelector('dialog[open]') || e.target.closest('input, textarea, select, [contenteditable]') ||
         e.altKey || e.ctrlKey || e.metaKey) return
       const delta = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
       if (!delta) return
@@ -391,14 +400,21 @@ function Workspace({ data, pwa }) {
     }
     window.addEventListener('keydown', keyboard)
     return () => window.removeEventListener('keydown', keyboard)
-  }, [reading, mode, practicing])
+  }, [reading, mode, practicing, visible])
+
+  if (tab === 'lectures' || tab === 'practice') return <StudyHub data={data} key={tab}
+    practice={tab === 'practice'} progress={progress} retry={retry} startPractice={item => {
+      setStudy({ item, moves: item.moves, cursor: 0 })
+      navigate('practice')
+    }} />
+  if (!visible) return null
 
   return <>
-    <header><div className="header-inner">
-      <div className="brand"><img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" />체스 오프닝 사전</div>
+    <header className="dictionary-header"><div className="header-inner">
+      <div className="brand">체스 오프닝 사전</div>
       <nav aria-label="학습 방식">
         <button aria-pressed={exploring} onClick={() => navigate('explore')}>포지션 탐색</button>
-        <button aria-pressed={!exploring} onClick={() => navigate('catalog')}>오프닝 사전</button>
+        <button aria-pressed={!exploring} onClick={() => navigate('catalog')}>사전 목록</button>
         <button className="world-nav" aria-haspopup="dialog" onClick={enterWorld}>
           <Icon name="cube" size={17} />체스판 속으로
         </button>
@@ -489,23 +505,68 @@ function Workspace({ data, pwa }) {
   </>
 }
 
-export default function App() {
-  const pwa = usePwa()
-  const [data, setData] = useState(null)
-  const [failed, setFailed] = useState(false)
+const tabs = [
+  ['library', '서재', LibraryBig], ['dictionary', '오프닝 사전', BookOpen],
+  ['lectures', '강의', Presentation], ['practice', '연습', Target],
+]
+
+export default function App({ session, logout, pwa }) {
+  const [shelf] = useState(() => new Shelf(session))
+  const data = session.catalog.data
+  const { reader, storageError, error, syncError } = useSyncExternalStore(shelf.subscribe, shelf.snapshot)
+  const [tab, selectTab] = useState(() => location.pathname.endsWith('/3d.html') ? 'dictionary' : 'library')
+  const [modal, show] = useState('')
+  const showDrive = () => { shelf.set({ error: '' }); show('drive') }
+  const close = () => show('')
+  function switchTab(next) {
+    window.scrollTo(0, 0)
+    selectTab(next)
+  }
+  useEffect(() => shelf.monitor(), [shelf])
+
   useEffect(() => {
-    const controller = new AbortController()
-    fetch(import.meta.env.BASE_URL + 'data/openings.json', { signal: controller.signal })
-      .then(response => {
-        if (!response.ok) throw Error(response.status)
-        return response.json()
-      })
-      .then(setData)
-      .catch(() => { if (!controller.signal.aborted) setFailed(true) })
-    return () => controller.abort()
-  }, [])
-  if (failed) return <div className="loading" role="alert">오프닝 자료를 불러오지 못했습니다.
-    <button className="secondary" onClick={() => window.location.reload()}>다시 시도</button></div>
-  if (!data) return <div className="loading" role="status">오프닝 사전을 여는 중…</div>
-  return <Workspace data={data} pwa={pwa} />
+    if (!reader) return
+    window.history.pushState(null, '', '#reader')
+    const exit = () => { shelf.set({ reader: null }); shelf.sync() }
+    window.addEventListener('popstate', exit)
+    return () => window.removeEventListener('popstate', exit)
+  }, [reader, shelf])
+
+  return <>
+    {!reader && <header className="study-header">
+      <div className="study-bar">
+        <button className="study-brand" onClick={() => switchTab('library')}>
+          <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" />Chess Study
+        </button>
+        <nav aria-label="주 메뉴">{tabs.map(([key, label, glyph]) =>
+          <button key={key} aria-pressed={(tab === 'exercise' ? 'practice' : tab) === key}
+            onClick={() => switchTab(key)}>{createElement(glyph, { size: 18 })}{label}</button>)}
+        </nav>
+        <div className="study-settings">
+          <DriveButton shelf={shelf} onClick={showDrive} />
+          <StudyTool icon={LogOut} size={19} onClick={logout} label="로그아웃" />
+          <StudyTool icon={CircleHelp} size={21} onClick={() => show('help')} label="도움말" />
+        </div>
+      </div>
+    </header>}
+    {tab === 'library' && (reader ? <Suspense fallback={<div className="loading">책을 여는 중…</div>}>
+      <Reader shelf={shelf} showDrive={showDrive} exit={() => window.history.back()} />
+    </Suspense> : <Library shelf={shelf} showDrive={showDrive} />)}
+    <Workspace data={data} storage={session.storage} pwa={pwa} tab={tab} selectTab={selectTab} />
+    {modal === 'help' && <Modal title="체스 서재 사용법" close={close}>
+      <p>‘PDF 추가’로 내 책을 불러오거나 예제 도서를 열어 보세요. 책과 기록이 이 브라우저에 저장됩니다. 사이트 데이터를 지우기 전 Drive에 동기화하세요.</p>
+      <h3>책을 보면서 두기</h3>
+      <p>분할선을 끌어 화면 크기를 조절하세요. PDF를 스크롤하거나 페이지 번호를 입력하세요. 휴대폰에서는 두 손가락으로 확대할 수 있습니다.</p>
+      <p>기물을 탭한 뒤 도착 칸을 탭하거나 끌어 두세요. ‘배치 편집’에서 기물과 칸을 선택하고 둘 차례를 정합니다. 같은 기물을 다시 놓으면 지워집니다.</p>
+      <p>‘기준 저장’ 후 다른 수를 시험하고 ‘복귀’로 돌아오세요. 페이지를 넘기면 수순이 이어지고 다시 방문하면 해당 쪽의 기록이 열립니다.</p>
+      <p>‘메모’에서 페이지와 현재 위치에 각각 기록하세요. ‘학습 기록’에서 북마크와 기보, 메모를 다시 열 수 있습니다.</p>
+      <h3>체스판 테마</h3><ThemeSwitch />
+      <InstallHelp {...pwa} />
+    </Modal>}
+    {modal === 'drive' && <DriveSettings shelf={shelf} close={close} logout={logout} />}
+    {(storageError || error || syncError) && !modal && <div className="study-notice warning" role="alert">
+      {storageError || error || syncError}
+      {!storageError && <StudyTool icon={X} label="알림 닫기" onClick={() => shelf.set({ error: '', syncError: '' })} />}
+    </div>}
+  </>
 }

@@ -1,9 +1,9 @@
 {
   "id": "/chess_dictionary/",
-  "name": "체스 오프닝 사전",
-  "short_name": "체스 사전",
+  "name": "체스 서재 · Chess Study",
+  "short_name": "체스 서재",
   "lang": "ko",
-  "description": "체스판에서 다음 수를 비교하고 오프닝 수순과 실전 대국을 한국어로 공부하세요.",
+  "description": "PDF 체스책을 읽으며 직접 두고 오프닝과 실전 수순을 공부하세요.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

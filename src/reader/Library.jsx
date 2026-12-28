@@ -1,0 +1,156 @@
+import { useRef, useState } from 'react'
+import {
+  ArrowRight, BookMarked, BookOpen, Bookmark, ChevronDown, Cloud, Ellipsis, FilePlus2,
+  LayoutGrid, List, Plus, Search, X, ChessBishop, ChessKnight, ChessRook, ChessKing,
+} from 'lucide-react'
+import { Modal, Tool } from './controls'
+import { entriesFor, lastRead, locationOf, titleOf, valueOf } from './study'
+
+const icons = { B: ChessBishop, N: ChessKnight, R: ChessRook, K: ChessKing }
+function Cover({ book }) {
+  if (!book.sample) return <div className="book-cover personal">
+    {book.cover ? <img src={book.cover} alt="" /> : <BookMarked size={52} />}
+  </div>
+  const Piece = icons[book.piece]
+  return <div className={'book-cover volume ' + book.id} aria-hidden="true">
+    <small>CHESS STUDY <i /> {book.subject}</small>
+    <strong>{book.name}</strong>
+    <em>{book.english}</em>
+    <div className="book-art">
+      <div className="arch" />
+      <div className="checks" />
+      <Piece strokeWidth={1.15} />
+    </div>
+  </div>
+}
+
+function BookOptions({ book, shelf, close }) {
+  const [title, rename] = useState(titleOf(book))
+  const hidden = valueOf(book, 'hidden')
+  const modify = changes => { shelf.change(book.id, changes); close() }
+  function download() {
+    const { name, fields, count } = book
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ name, count, fields }, null, 2)], { type: 'application/json' }))
+    const link = document.createElement('a')
+    link.download = titleOf(book) + ' 학습 기록.json'
+    link.href = url
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  return <Modal title="도서 관리" close={close}>
+    <label>책 제목<input value={title} onChange={e => rename(e.target.value)} /></label>
+    <p>{book.sample ? '예제 도서' : book.fileId ? 'Google Drive' : '이 기기'} · {book.count}쪽 · 학습 기록 {entriesFor(book).length}쪽</p>
+    <button className="forest-btn wide" disabled={!title.trim()} onClick={() => modify({ title: title.trim() })}>제목 저장</button>
+    <div className="modal-actions">
+      <button className="quiet-btn" onClick={download}>학습 기록 내보내기</button>
+      <button className="quiet-btn" onClick={() => modify({ hidden: !hidden })}>{hidden ? '서재로 복원' : '도서 숨기기'}</button>
+    </div>
+    <p>숨긴 책은 ‘숨긴 도서’에서 복원할 수 있습니다. PDF와 학습 기록은 유지됩니다.</p>
+  </Modal>
+}
+
+function progress(book) {
+  const page = locationOf(book).page
+  return lastRead(book) ? Math.round(page / book.count * 100) : 0
+}
+
+export default function Library({ shelf, showDrive }) {
+  const { books, busy, message, loading, account, config } = shelf.state
+  const [layout, setLayout] = useState('grid')
+  const [menu, showMenu] = useState(null)
+  const [query, search] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [drag, setDrag] = useState(false)
+  const input = useRef(null)
+  const visible = books.filter(book => !!valueOf(book, 'hidden') === (filter === 'hidden'))
+    .sort((a, b) => Number(a.sample || 0) - Number(b.sample || 0) || lastRead(b) - lastRead(a))
+  const recent = books.filter(book => !valueOf(book, 'hidden') && lastRead(book)).sort((a, b) => lastRead(b) - lastRead(a))[0]
+  const filtered = visible.filter(book => {
+    if (filter === 'personal' && book.sample) return false
+    if (filter === 'sample' && !book.sample) return false
+    if (filter === 'reading' && !lastRead(book)) return false
+    if (filter === 'marks' && !entriesFor(book).some(row => row.mark)) return false
+    return (titleOf(book) + ' ' + (book.subject || '')).toLowerCase().includes(query.trim().toLowerCase())
+  })
+  function add(files) {
+    if (!files.length || busy) return
+    setFilter('all')
+    search('')
+    shelf.add([...files])
+  }
+  const pick = () => input.current.click()
+  const handling = busy || loading
+  const featured = recent || books.find(book => !valueOf(book, 'hidden'))
+  return <div className="library-view" onDragOver={e => { e.preventDefault(); setDrag(true) }}
+    onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setDrag(false) }}
+    onDrop={e => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files) }}>
+    <div className="shelf-content">
+      <div className="shelf-heading">
+        <h1>내 서재</h1>
+        <input ref={input} type="file" accept=".pdf,application/pdf" multiple hidden onChange={e => {
+          add(e.target.files); e.target.value = ''
+        }} />
+        {account && <button className="quiet-btn" disabled={!!handling} onClick={() => {
+          if (!config.apiKey) return showDrive()
+          setFilter('all'); search(''); shelf.pick()
+        }}><Cloud size={18} />Drive에서 추가</button>}
+        <button className="forest-btn" disabled={!!handling} onClick={pick}><Plus size={20} />PDF 추가</button>
+      </div>
+      <section className="reading-feature">
+        <div className="feature-text">
+          <div className="feature-kicker"><BookOpen size={17} />{recent ? '이어서 읽기' : '체스 전자책 뷰어'}</div>
+          <h2>{recent ? titleOf(recent) : '책을 읽으며 직접 두어 보세요'}</h2>
+          {recent ? <div className="reading-progress">
+            <span>{locationOf(recent).page} / {recent.count}쪽</span><progress value={progress(recent)} max="100" />{progress(recent)}%
+          </div> : <p>책마다 읽던 위치와 기보, 메모를 저장할 수 있어요.</p>}
+          <button disabled={!!handling} onClick={() => featured ? shelf.open(featured.id) : pick()}>
+            {recent ? '계속 읽기' : featured?.sample ? '예제 책 열기' : featured ? '책 열기' : 'PDF 추가'} <ArrowRight size={17} />
+          </button>
+        </div>
+      </section>
+      <div className="shelf-controls">
+        <div className="dropdown">
+          <select aria-label="도서 필터" value={filter} onChange={e => setFilter(e.target.value)}>
+            <option value="all">전체 도서</option><option value="personal">내 PDF</option>
+            <option value="reading">읽는 중</option><option value="marks">북마크</option>
+            <option value="sample">예제 도서</option><option value="hidden">숨긴 도서</option>
+          </select>
+          <ChevronDown size={16} /><span>{filtered.length}</span>
+        </div>
+        <div className="shelf-search">
+          <Search size={17} /><input placeholder="책 제목 검색" aria-label="책 제목 검색" type="search"
+            value={query} onChange={e => search(e.target.value)} />
+        </div>
+        <div className="layout-buttons">
+          <Tool label="표지 보기" icon={LayoutGrid} aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')} />
+          <Tool label="목록 보기" icon={List} aria-pressed={layout === 'list'} onClick={() => setLayout('list')} />
+        </div>
+      </div>
+      <div className={'book-list ' + layout}>
+        {filtered.map(book => <article key={book.id}>
+          <button className="open-book" disabled={!!handling} onClick={() => shelf.open(book.id)} aria-label={titleOf(book) + ' 열기'}>
+            <Cover book={book} />
+            <div className="book-detail">
+              <strong>{titleOf(book)}</strong>
+              <div>
+                {entriesFor(book).some(row => row.mark) && <Bookmark size={14} fill="currentColor" />}
+                {book.sample ? '예제' : book.fileId ? 'Drive' : '이 기기'} · {!!lastRead(book) && locationOf(book).page + ' / '}{book.count}쪽
+                {lastRead(book) > 0 && <b>{progress(book)}%</b>}
+              </div>
+              {!!lastRead(book) && <progress aria-label="독서 진도" value={progress(book)} max="100" />}
+            </div>
+          </button>
+          <Tool icon={Ellipsis} label={titleOf(book) + ' 관리'} onClick={() => showMenu(book.id)} />
+        </article>)}
+      </div>
+      {!filtered.length && !loading && <p className="shelf-empty">{query ? '검색 결과가 없습니다.' : '해당하는 도서가 없습니다.'}</p>}
+      {filter === 'all' && !query && <button className="drop-file" onClick={pick} disabled={!!handling}>
+        <FilePlus2 size={18} />PDF 추가<span>또는 이곳에 파일을 끌어 놓으세요.</span>
+      </button>}
+    </div>
+    {drag && <div className="shelf-drop">여기에 PDF를 놓으세요.</div>}
+    {(busy || message) && <div className="study-notice" role="status">{busy || message}
+      {!busy && <Tool label="알림 닫기" icon={X} onClick={() => shelf.set({ message: '' })} />}</div>}
+    {menu && <BookOptions shelf={shelf} book={shelf.find(menu)} close={() => showMenu(null)} />}
+  </div>
+}

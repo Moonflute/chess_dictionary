@@ -1,0 +1,99 @@
+import { localKey, openFile, openRecord, sealFile, sealRecord } from '../access/sealed.js'
+import { progressKey } from '../practice.js'
+
+// Keep large PDF blobs out of the frequent progress transactions.
+let db
+function database() {
+  if (!db) db = new Promise((resolve, reject) => {
+    const request = indexedDB.open('chess-study-library', 1)
+    request.onupgradeneeded = () => {
+      for (const name of ['books', 'files', 'settings']) request.result.createObjectStore(name)
+    }
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+  return db
+}
+
+async function run(stores, mode, operation) {
+  const connection = await database()
+  return new Promise((resolve, reject) => {
+    const tx = connection.transaction(stores, mode)
+    const request = operation(name => tx.objectStore(name))
+    tx.oncomplete = () => resolve(request?.result)
+    tx.onabort = () => reject(tx.error)
+  })
+}
+
+const read = (store, id) => run(store, 'readonly', get => get(store).get(id))
+const getSetting = key => read('settings', key)
+export const putSetting = (key, value) => run('settings', 'readwrite', get => get('settings').put(value, key))
+
+async function writeBook(key, book, file) {
+  const record = await sealRecord(key, 'book:' + book.id, book)
+  const encrypted = file && await sealFile(key, book.id, file)
+  return run(file ? ['books', 'files'] : 'books', 'readwrite', get => {
+    if (file) get('files').put(encrypted, book.id)
+    get('books').put(record, book.id)
+  })
+}
+
+// Called only after online Google owner validation. Previous versions stored
+// unencrypted data. Migrate one book at a time in atomic transactions.
+export function unlockStorage(drive, user) {
+  // Two tabs opening the same empty library must agree on one key and device.
+  const initialize = () => initializeStorage(drive, user)
+  return navigator.locks ? navigator.locks.request('chess-study-library:unlock', initialize) : initialize()
+}
+
+async function initializeStorage(drive, user) {
+  const owner = await getSetting('owner')
+  if (owner && owner !== user.permissionId) throw Error('이 브라우저의 이전 기록은 다른 Google 계정에 연결되어 있습니다.')
+  const storedId = await getSetting('vaultKeyId')
+  const { key, keyId } = await localKey(drive, storedId)
+  if (!storedId) await putSetting('vaultKeyId', keyId)
+  await putSetting('owner', user.permissionId)
+  const device = await getSetting('device') || crypto.randomUUID()
+  await putSetting('device', device)
+  const config = await getSetting('config')
+  const ids = await run('books', 'readonly', get => get('books').getAllKeys())
+  const books = []
+  for (const id of ids) {
+    const record = await read('books', id)
+    if (record.iv) {
+      books.push(await openRecord(key, 'book:' + id, record))
+    } else {
+      const file = await read('files', id)
+      await writeBook(key, record, file)
+      books.push(record)
+    }
+  }
+
+  const stored = await getSetting('practice')
+  let practice = stored && await openRecord(key, 'practice', stored)
+  if (!stored) {
+    try { practice = localStorage.getItem(progressKey) } catch { /* No previous data. */ }
+    if (practice) {
+      await putSetting('practice', await sealRecord(key, 'practice', practice))
+      localStorage.removeItem(progressKey)
+    }
+  }
+  // Do not reorder async encryption of rapid keystrokes and page changes.
+  let pending = Promise.resolve()
+  function enqueue(task) {
+    const result = pending.then(task)
+    pending = result.catch(() => {})
+    return result
+  }
+  return {
+    books, device, apiKey: config?.apiKey, practice,
+    flush: () => pending,
+    savePractice: raw => enqueue(async () => putSetting('practice', await sealRecord(key, 'practice', raw))),
+    saveBook: (book, file) => enqueue(() => writeBook(key, book, file)),
+    async getFile(id) {
+      await pending
+      const file = await read('files', id)
+      return file ? openFile(key, id, file) : null
+    },
+  }
+}

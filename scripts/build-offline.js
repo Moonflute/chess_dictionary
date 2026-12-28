@@ -1,3 +1,4 @@
+import { relative, join, sep } from 'node:path'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -13,9 +14,20 @@ for (const path of ['manifest.webmanifest', 'icons/apple-touch-icon.png']) {
 // A separate Pages path can open the current 3D view on the first visit.
 writeFileSync('dist/3d.html', index)
 const files = [
-  'index.html', '3d.html', 'manifest.webmanifest', 'favicon.svg', 'data/openings.json',
-  ...['assets', 'icons'].flatMap(dir => readdirSync('dist/' + dir).sort().map(name => dir + '/' + name)),
+  'index.html', '3d.html', 'manifest.webmanifest', 'favicon.svg',
+  ...['assets', 'icons', 'pdfjs'].flatMap(dir =>
+    readdirSync(join('dist', dir), { recursive: true, withFileTypes: true })
+      .filter(file => file.isFile())
+      .map(file => relative('dist', join(file.parentPath, file.name)).split(sep).join('/'))
+      .sort()),
 ]
+// Fail closed if a future change reintroduces public study data.
+for (const name of readdirSync('dist', { recursive: true, withFileTypes: true })) {
+  if (!name.isFile()) continue
+  const path = relative('dist', join(name.parentPath, name.name)).split(sep).join('/')
+  assert.ok((files.includes(path) || path === 'licenses.txt' || path === 'sw.js') && !/\.(pdf|chess|csv|tsv|json|map|pgn)$/i.test(path),
+    'Unexpected public asset: ' + path)
+}
 const hash = createHash('sha256').update(worker)
 for (const file of files) hash.update(file).update(readFileSync('dist/' + file))
 const revision = hash.digest('hex').slice(0, 20)

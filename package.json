@@ -7,9 +7,9 @@
     "data:build": "node scripts/build-data.js",
     "data:check": "node scripts/build-data.js --check",
     "icons:build": "node scripts/build-icons.js",
-    "predev": "npm run data:build",
+    "predev": "npm run data:build && node scripts/pdf-assets.js",
     "dev": "vite",
-    "prebuild": "npm run data:build",
+    "prebuild": "npm run data:build && node scripts/pdf-assets.js",
     "build": "vite build",
     "postbuild": "node scripts/build-offline.js",
     "pretest": "npm run data:build",
@@ -17,11 +17,15 @@
     "videos:check": "node scripts/check-videos.js",
     "test": "node --test && npm run study:check",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "study:pack": "npm run data:build && node scripts/pack-study.js"
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.1",
     "chess.js": "^1.4.0",
+    "lucide-react": "^1.96.0",
     "papaparse": "^5.5.3",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.4",
     "react-chessboard": "^5.10.0",
     "react-dom": "^19.2.4",
