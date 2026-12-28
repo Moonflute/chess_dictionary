@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight, BookMarked, BookOpen, Bookmark, ChevronDown, Cloud, Ellipsis, FilePlus2,
   LayoutGrid, List, Plus, Search, X, ChessBishop, ChessKnight, ChessRook, ChessKing,
@@ -67,7 +67,8 @@ function progress(book) {
 }
 
 export default function Library({ shelf, showDrive }) {
-  const { busy, message, loading, needPdf } = shelf.state
+  const { busy, message, loading, needPdf, folderError, checkingFolders, folders, catalog } = shelf.state
+  useEffect(() => shelf.visitLibrary(), [shelf])
   const books = shelf.library()
   const [layout, setLayout] = useState('grid')
   const [importing, showImport] = useState(false)
@@ -94,6 +95,7 @@ export default function Library({ shelf, showDrive }) {
   }
   const pick = () => input.current.click()
   const handling = busy || loading
+  const needAccess = folders.length > 0 && !shelf.drive.folderReader
   const featured = recent || books.find(book => !book.sample && !valueOf(book, 'hidden')) ||
     books.find(book => !valueOf(book, 'hidden'))
   return <div className="library-view" onDragOver={e => { e.preventDefault(); setDrag(true) }}
@@ -109,15 +111,22 @@ export default function Library({ shelf, showDrive }) {
           <Cloud size={18} />Drive에서 추가</button>
         <button className="forest-btn" disabled={!!handling} onClick={pick}><Plus size={20} />PDF 추가</button>
       </div>
+      {(needAccess || folderError) && <aside className="folder-access" aria-live="polite">
+        <p>{folderError || '등록한 폴더에서 새 책을 찾으려면 Google Drive 전체 파일 읽기를 허용하세요.'}</p>
+        <button className="quiet-btn" disabled={checkingFolders || !!handling} onClick={() => shelf.checkFolders(needAccess)}>
+          {checkingFolders ? '확인 중…' : needAccess ? '읽기 허용' : '다시 확인'}
+        </button>
+      </aside>}
       <section className="reading-feature">
         <div className="feature-text">
           <div className="feature-kicker"><BookOpen size={17} />{recent ? '이어서 읽기' : '체스 전자책 뷰어'}</div>
-          <h2>{recent ? titleOf(recent) : '책을 읽으며 직접 두어 보세요'}</h2>
+          <h2>{recent ? titleOf(recent) : featured ? '책을 읽으며 직접 두어 보세요' : '내 체스책으로 시작하세요'}</h2>
           {recent ? <div className="reading-progress">
             <span>{locationOf(recent).page} / {recent.count}쪽</span><progress value={progress(recent)} max="100" />{progress(recent)}%
-          </div> : <p>책마다 읽던 위치와 기보, 메모를 저장할 수 있어요.</p>}
-          <button disabled={!!handling} onClick={() => featured ? shelf.open(featured.id) : pick()}>
-            {recent ? '계속 읽기' : featured?.sample ? '예제 책 열기' : featured ? '책 열기' : 'PDF 추가'} <ArrowRight size={17} />
+          </div> : <p>{featured ? '책마다 읽던 위치와 기보, 메모를 저장할 수 있어요.'
+            : 'Drive 폴더를 연결하면 서재를 열 때 새 PDF를 자동으로 찾아요.'}</p>}
+          <button disabled={!!handling} onClick={() => featured ? shelf.open(featured.id) : showImport(true)}>
+            {recent ? '계속 읽기' : featured?.sample ? '예제 책 열기' : featured ? '책 열기' : 'Drive 폴더 연결'} <ArrowRight size={17} />
           </button>
         </div>
       </section>
@@ -126,7 +135,7 @@ export default function Library({ shelf, showDrive }) {
           <select aria-label="도서 필터" value={filter} onChange={e => setFilter(e.target.value)}>
             <option value="all">전체 도서</option><option value="personal">내 PDF</option>
             <option value="reading">읽는 중</option><option value="marks">북마크</option>
-            <option value="sample">예제 도서</option><option value="hidden">숨긴 도서</option>
+            {catalog && <option value="sample">예제 도서</option>}<option value="hidden">숨긴 도서</option>
           </select>
           <ChevronDown size={16} /><span>{filtered.length}</span>
         </div>
@@ -158,7 +167,8 @@ export default function Library({ shelf, showDrive }) {
           {!book.linked && <Tool icon={Ellipsis} label={titleOf(book) + ' 관리'} onClick={() => showMenu(book.id)} />}
         </article>)}
       </div>
-      {!filtered.length && !loading && <p className="shelf-empty">{query ? '검색 결과가 없습니다.' : '해당하는 도서가 없습니다.'}</p>}
+      {!filtered.length && !loading && (filter !== 'all' || query) &&
+        <p className="shelf-empty">{query ? '검색 결과가 없습니다.' : '해당하는 도서가 없습니다.'}</p>}
       {filter === 'all' && !query && <button className="drop-file" onClick={pick} disabled={!!handling}>
         <FilePlus2 size={18} />PDF 추가<span>또는 이곳에 파일을 끌어 놓으세요.</span>
       </button>}

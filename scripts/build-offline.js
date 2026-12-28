@@ -11,10 +11,11 @@ for (const path of ['manifest.webmanifest', 'icons/apple-touch-icon.png']) {
   assert.ok(index.includes('href="' + manifest.id + path + '"'), 'Check the Pages base for ' + path)
 }
 // Older offline releases serve their cached home page even for query parameters.
-// A separate Pages path can open the current 3D view on the first visit.
+// Separate entry points bypass a stale first-run or 3D screen on first visit.
 writeFileSync('dist/3d.html', index)
+writeFileSync('dist/library.html', index)
 const files = [
-  'index.html', '3d.html', 'manifest.webmanifest', 'favicon.svg',
+  'index.html', '3d.html', 'library.html', 'manifest.webmanifest', 'favicon.svg',
   ...['assets', 'icons', 'pdfjs'].flatMap(dir =>
     readdirSync(join('dist', dir), { recursive: true, withFileTypes: true })
       .filter(file => file.isFile())

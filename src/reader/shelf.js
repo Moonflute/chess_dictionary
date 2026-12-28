@@ -1,19 +1,20 @@
 import { clientId } from '../access/owner.js'
+import { installCatalog, loadCatalog } from '../access/catalogAccess.js'
 import { pickPdf } from './drive.js'
-import { newLinks, readFolders, saveFolder } from './folders.js'
+import { discoverBooks, newLinks, readFolders, saveFolder } from './folders.js'
 import { synchronize } from './sync.js'
 import { samples } from './samples.js'
 import { locationOf, pageChange, patchFields, startingBoard, valueOf } from './study.js'
 
 export class Shelf {
-  constructor({ drive, user, storage, catalog }) {
+  constructor({ drive, user, storage }) {
     this.drive = drive
     this.storage = storage
     this.device = storage.device
-    this.catalog = catalog
     this.state = {
+      catalog: null, catalogBusy: '', catalogError: '',
       books: [...storage.books, ...samples.filter(s => !storage.books.some(b => b.id === s.id))],
-      folders: [],
+      folders: [], checkingFolders: false, folderError: '',
       config: { clientId, apiKey: storage.apiKey || '' },
       account: user.displayName || 'Google Drive', message: '', error: '', busy: '', syncing: false,
     }
@@ -31,8 +32,21 @@ export class Shelf {
   }
   find = id => this.state.books.find(book => book.id === id)
   library() {
-    const { books, folders } = this.state
-    return [...books, ...newLinks(books, folders)]
+    const { books, folders, catalog } = this.state
+    const available = catalog ? books : books.filter(book => !book.sample)
+    return [...available, ...newLinks(available, folders)]
+  }
+
+  // A missing or damaged optional opening pack must never block personal PDFs.
+  async studyPack(file) {
+    if (this.state.catalogBusy || this.state.catalog) return
+    this.set({ catalogBusy: file ? '학습 자료를 등록하고 있어요…' : '저장한 학습 자료를 확인하고 있어요…', catalogError: '' })
+    try {
+      const catalog = file ? await installCatalog(this.drive, file) : await loadCatalog(this.drive)
+      if (this.drive.token) this.set({ catalog })
+    } catch (error) {
+      this.set({ catalogError: error.message })
+    } finally { this.set({ catalogBusy: '' }) }
   }
   dirty = () => this.state.books.filter(b => b.dirty).map(b => b.id)
   file = id => this.storage.getFile(id)
@@ -115,7 +129,7 @@ export class Shelf {
     const saved = await saveFolder(this.drive, folder)
     const folders = [saved, ...this.state.folders.filter(f => f.root !== saved.root)]
     const added = newLinks(this.library(), [folder]).length
-    this.set({ folders, error: '', message: folder.name + ' · ' +
+    this.set({ folders, error: '', folderError: '', message: folder.name + ' · ' +
       (added ? added + '권을 새로 추가했습니다.' : '도서 목록을 새로고침했습니다.') })
   }
 
@@ -128,7 +142,7 @@ export class Shelf {
       if (!book) throw Error('도서 목록이 바뀌었습니다. 다시 선택하세요.')
       let file
       if (book.sample) {
-        file = this.catalog.sampleFile(id)
+        file = this.state.catalog.sampleFile(id)
       } else {
         file = book.linked ? null : await this.file(id)
         if (!file) {
@@ -161,6 +175,44 @@ export class Shelf {
     this.timer = setTimeout(this.sync, 1400)
   }
 
+  visitLibrary() {
+    this.inLibrary = true
+    this.refreshLibrary()
+    return () => { this.inLibrary = false }
+  }
+
+  refreshLibrary = () => {
+    this.checkOnSync = true
+    return this.sync()
+  }
+
+  // Only a direct click may start an OAuth popup. Silent visits can use
+  // existing grants, and keep the previous shelf if any scan fails.
+  async checkFolders(connect = false) {
+    const { drive } = this
+    if (this.state.checkingFolders || !this.state.folders.length) return
+    if (!drive.folderReader && !connect) return
+    this.set({ checkingFolders: true, folderError: '' })
+    try {
+      const reader = connect ? await drive.connectFolder() : drive.folderReader
+      let added = 0
+      const failed = []
+      for (const saved of this.state.folders) {
+        if (!drive.token || !reader.token) break
+        try {
+          const updated = await discoverBooks(drive, reader, saved)
+          if (updated === saved || !drive.token || !this.state.folders.includes(saved)) continue
+          added += newLinks(this.library(), [updated]).length
+          this.set({ folders: this.state.folders.map(f => f === saved ? updated : f) })
+        } catch { failed.push(saved.name) }
+      }
+      if (added) this.set({ message: 'Drive에서 새 책 ' + added + '권을 서재에 추가했습니다.' })
+      if (failed.length) this.set({ folderError: failed.join(', ') + ' 폴더를 확인하지 못했어요. 기존 목록은 유지됩니다.' })
+    } catch (error) {
+      this.set({ folderError: error.message })
+    } finally { this.set({ checkingFolders: false }) }
+  }
+
   sync = async () => {
     const drive = this.drive
     if (!drive || this.state.syncing || !navigator.onLine) return
@@ -172,6 +224,10 @@ export class Shelf {
       const folders = await readFolders(drive, current)
       if (current === this.state.folders) this.set({ folders })
       this.set({ folder, synced: Date.now() })
+      if (this.checkOnSync) {
+        this.checkOnSync = false
+        void this.checkFolders()
+      }
       if (this.dirty().length) this.schedule()
     } catch (error) {
       if (this.drive !== drive) return
@@ -183,9 +239,16 @@ export class Shelf {
 
   monitor() {
     const events = new AbortController()
-    for (const name of ['online', 'focus', 'visibilitychange']) {
-      window.addEventListener(name, this.sync, { signal: events.signal })
+    this.studyPack()
+    const resume = () => {
+      if (document.hidden) return
+      if (this.inLibrary && !this.state.busy && !document.querySelector('dialog[open]')) this.refreshLibrary()
+      else this.sync()
     }
+    const options = { signal: events.signal }
+    window.addEventListener('online', resume, options)
+    window.addEventListener('focus', resume, options)
+    document.addEventListener('visibilitychange', resume, options)
     this.sync()
     const interval = setInterval(() => { if (!document.hidden) this.sync() }, 60000)
     return () => { clearTimeout(this.timer); clearInterval(interval); events.abort() }

@@ -8,7 +8,7 @@ import { readProgress } from './practice.js'
 import { SampleFilter, MoveStats } from './Rapid'
 import { moveLabel, notation, play, positionKey, replay, seek, start } from './position'
 import { candidates, displayName, guideMatch, lookup, rapidStats, search, searchGuide, searchIndex, videoLine } from './library'
-import { BookOpen, LibraryBig, Presentation, Target, CircleHelp, LogOut, X } from 'lucide-react'
+import { BookOpen, LibraryBig, Presentation, Target, CircleHelp, LogOut, Upload, X } from 'lucide-react'
 import { Shelf } from './reader/shelf'
 import Library from './reader/Library'
 import { DriveButton, DriveSettings } from './reader/DriveSettings'
@@ -303,7 +303,7 @@ function Workspace({ data, pwa, tab, selectTab, storage }) {
   const help = useRef(null)
   const world = useRef(null)
   const practice = useRef(null)
-  const [visit, setVisit] = useState(() => location.pathname === import.meta.env.BASE_URL + '3d.html'
+  const [visit, setVisit] = useState(() => tab === 'dictionary' && location.pathname === import.meta.env.BASE_URL + '3d.html'
     ? { line: start, orientation: 'white' } : null)
   const exploring = mode === 'explore' || (tab === 'dictionary' && (mode === 'practice' || mode === 'retry'))
   const reading = mode === 'study'
@@ -510,16 +510,43 @@ const tabs = [
   ['lectures', '강의', Presentation], ['practice', '연습', Target],
 ]
 
+function StudyPack({ shelf, back }) {
+  const input = useRef(null)
+  const { catalogBusy, catalogError } = shelf.state
+  return <main className="library-view">
+    <section className="study-pack">
+      <BookOpen size={32} />
+      <h1>오프닝 학습 자료</h1>
+      <p>오프닝 사전, 강의, 연습과 예제 4권을 쓰려면 <b>Chess-Study.chess</b> 파일을 한 번만 등록하세요.
+        내 Drive에 저장돼 다른 기기에서도 열립니다.</p>
+      <p>내 PDF를 읽거나 Drive 폴더를 연결할 때는 이 파일이 필요 없어요.</p>
+      <input type="file" hidden ref={input} onChange={e => {
+        const file = e.target.files[0]
+        e.target.value = ''
+        if (file) shelf.studyPack(file)
+      }} />
+      <div className="modal-actions">
+        <button className="quiet-btn" onClick={back}>서재로 돌아가기</button>
+        <button className="forest-btn" disabled={!!catalogBusy} onClick={() => input.current.click()}>
+          <Upload size={17} />학습 자료 선택
+        </button>
+      </div>
+      {catalogBusy && <p role="status">{catalogBusy}</p>}
+      {catalogError && <p role="alert">{catalogError}</p>}
+    </section>
+  </main>
+}
+
 export default function App({ session, logout, pwa }) {
   const [shelf] = useState(() => new Shelf(session))
-  const data = session.catalog.data
-  const { reader, storageError, error, syncError } = useSyncExternalStore(shelf.subscribe, shelf.snapshot)
+  const { reader, storageError, error, syncError, catalog } = useSyncExternalStore(shelf.subscribe, shelf.snapshot)
   const [tab, selectTab] = useState(() => location.pathname.endsWith('/3d.html') ? 'dictionary' : 'library')
   const [modal, show] = useState('')
   const showDrive = () => { shelf.set({ error: '' }); show('drive') }
   const close = () => show('')
   function switchTab(next) {
     window.scrollTo(0, 0)
+    if (tab === 'library' && next === 'library') shelf.refreshLibrary()
     selectTab(next)
   }
   useEffect(() => shelf.monitor(), [shelf])
@@ -527,7 +554,7 @@ export default function App({ session, logout, pwa }) {
   useEffect(() => {
     if (!reader) return
     window.history.pushState(null, '', '#reader')
-    const exit = () => { shelf.set({ reader: null }); shelf.sync() }
+    const exit = () => shelf.set({ reader: null })
     window.addEventListener('popstate', exit)
     return () => window.removeEventListener('popstate', exit)
   }, [reader, shelf])
@@ -552,9 +579,11 @@ export default function App({ session, logout, pwa }) {
     {tab === 'library' && (reader ? <Suspense fallback={<div className="loading">책을 여는 중…</div>}>
       <Reader shelf={shelf} showDrive={showDrive} exit={() => window.history.back()} />
     </Suspense> : <Library shelf={shelf} showDrive={showDrive} />)}
-    <Workspace data={data} storage={session.storage} pwa={pwa} tab={tab} selectTab={selectTab} />
+    {catalog ? <Workspace data={catalog.data} storage={session.storage} pwa={pwa} tab={tab} selectTab={selectTab} />
+      : tab !== 'library' && <StudyPack shelf={shelf} back={() => switchTab('library')} />}
     {modal === 'help' && <Modal title="체스 서재 사용법" close={close}>
-      <p>‘PDF 추가’로 내 책을 불러오거나 예제 도서를 열어 보세요. 책과 기록이 이 브라우저에 저장됩니다. 사이트 데이터를 지우기 전 Drive에 동기화하세요.</p>
+      <p>‘Drive에서 추가’로 책이 든 폴더를 연결하면 서재를 열 때 새 PDF를 찾습니다. 기기에 있는 책은 ‘PDF 추가’로 선택하세요.</p>
+      <p>오프닝 사전 탭에서 학습 자료를 등록하면 예제 4권도 볼 수 있습니다. 사이트 데이터를 지우기 전 Drive 동기화를 확인하세요.</p>
       <h3>책을 보면서 두기</h3>
       <p>분할선을 끌어 화면 크기를 조절하세요. PDF를 스크롤하거나 페이지 번호를 입력하세요. 휴대폰에서는 두 손가락으로 확대할 수 있습니다.</p>
       <p>기물을 탭한 뒤 도착 칸을 탭하거나 끌어 두세요. ‘배치 편집’에서 기물과 칸을 선택하고 둘 차례를 정합니다. 같은 기물을 다시 놓으면 지워집니다.</p>

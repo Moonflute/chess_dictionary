@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Drive, scope, appScope, authorize } from '../src/reader/drive.js'
+import { Drive, scope, appScope, readScope, authorize } from '../src/reader/drive.js'
 import { localKey, openFile, openRecord, sealFile, sealRecord } from '../src/access/sealed.js'
 import { installCatalog, loadCatalog } from '../src/access/catalogAccess.js'
 import { verifyOwner } from '../src/access/owner.js'
@@ -26,7 +26,7 @@ test('Google consent requests only identity, app files and app data and rejects 
   let grant
   globalThis.window = { google: { accounts: { oauth2: {
     initTokenClient(options) {
-      assert.equal(options.include_granted_scopes, false)
+      assert.equal(options.include_granted_scopes, true)
       assert.deepEqual(options.scope.split(' '), ['openid', 'email', scope, appScope])
       return { requestAccessToken: () => options.callback({ access_token: 'test', expires_in: 60, scope: grant }) }
     },
@@ -37,10 +37,19 @@ test('Google consent requests only identity, app files and app data and rejects 
   await assert.rejects(authorize(), /권한/)
   grant = scope + ' ' + appScope
   const drive = await authorize()
+  drive.permissionId = 'verified'
+  assert.equal(drive.folderReader, null)
   drive.close()
   assert.equal(drive.token, null)
   assert.ok(drive.controller.signal.aborted)
   await assert.rejects(drive.list(), /만료/)
+  grant += ' ' + readScope
+  const returning = await authorize()
+  assert.equal(returning.folderReader, null)
+  returning.permissionId = 'verified'
+  assert.equal(returning.folderReader, returning)
+  returning.close()
+  assert.equal(returning.folderReader, null)
 })
 
 test('Drive blocks shared snapshots, folders and third-party PDFs before content access', async () => {

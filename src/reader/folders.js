@@ -88,10 +88,23 @@ export async function readFolders(drive, current) {
   return folders
 }
 
-export async function saveFolder(drive, folder) {
+export async function saveFolder(drive, folder, previous) {
   const data = new Blob([JSON.stringify(folder)], { type: 'application/octet-stream' })
   const index = (await drive.privateFiles(tag)).find(f => f.appProperties.root === folder.root)
+  // Another device or an explicit refresh may have changed the folder while
+  // we were scanning. Do not replace its newer list with a stale snapshot.
+  if (previous && (previous.indexId !== index?.id || previous.version !== index?.version)) return previous
   const result = index ? await drive.replace(index.id, data)
     : await drive.savePrivate(tag, data, { root: folder.root })
   return { ...folder, indexId: result.id, version: result.version }
+}
+
+// Automatic discovery is additive. Moving a file or losing permission must
+// never erase a saved reference, PDF, progress, or the owner's annotations.
+export async function discoverBooks(drive, reader, saved) {
+  const { folder } = await scanFolder(reader, saved.root, saved.nested, reader.controller.signal)
+  const known = new Set(saved.files.map(file => file.fileId))
+  const additions = folder.files.filter(file => !known.has(file.fileId))
+  if (!additions.length) return saved
+  return saveFolder(drive, { ...folder, files: [...additions, ...saved.files] }, saved)
 }

@@ -4,7 +4,8 @@ import { Modal } from './controls'
 import { putSetting } from './storage'
 
 export function DriveButton({ shelf, onClick, compact }) {
-  const { syncError, syncing } = shelf.state
+  const { syncError } = shelf.state
+  const syncing = shelf.state.syncing || shelf.state.checkingFolders
   const dirty = shelf.dirty().length
   const Icon = syncError ? CloudAlert : syncing ? RefreshCw : dirty ? CloudUpload : CloudCheck
   const text = syncError ? '연결 확인' : syncing ? '동기화 중' : dirty ? '동기화 대기' : '동기화 완료'
@@ -35,7 +36,7 @@ export function DriveSettings({ shelf, close, logout }) {
     <p>로그아웃하면 모든 탭이 잠깁니다. 동기화 대기 중인 기록은 다음 로그인 시 다시 전송됩니다.</p>
     <div className="modal-actions">
       <button className="quiet-btn" onClick={logout}><LogOut size={16} />로그아웃</button>
-      <button className="forest-btn" disabled={syncing} onClick={shelf.sync}>지금 동기화</button>
+      <button className="forest-btn" disabled={syncing || shelf.state.checkingFolders} onClick={shelf.refreshLibrary}>지금 동기화</button>
     </div>
     {(error || syncError) && <p role="alert">{error || syncError}</p>}
   </Modal>

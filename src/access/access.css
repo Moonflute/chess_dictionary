@@ -30,8 +30,6 @@
   gap: 12px; margin-top: 28px; box-shadow: 0 2px 3px #1e3a2807; font-size: 15px;
 }
 .access-entry:enabled:hover { background: #f4f7ef; border-color: #6c8373 }
-.access-entry.install { background: #1b483b; color: white; border-color: transparent }
-.access-entry.install:enabled:hover { background: #245f4c }
 .access-exit { margin-top: 16px; font-size: 14px }
 .access-form .access-hint, .access-form .access-error {
   display: flex; align-items: center; gap: 6px; margin-top: 18px; color: #657569; font-size: 13px; line-height: 1.55;

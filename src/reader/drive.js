@@ -1,7 +1,7 @@
 import { clientId, verifyOwner } from '../access/owner.js'
 
-// Normal sign-in keeps per-file and hidden app data access. Folder browsing
-// uses a separate, optional token requested only from a user's button click.
+// A normal login requests only the two required Drive scopes. Google can
+// include read access the owner already granted via the folder dialog.
 export const scope = 'https://www.googleapis.com/auth/drive.file'
 export const appScope = 'https://www.googleapis.com/auth/drive.appdata'
 export const readScope = 'https://www.googleapis.com/auth/drive.readonly'
@@ -32,17 +32,18 @@ function loadScript(url) {
 
 export const prepareLogin = () => loadScript('https://accounts.google.com/gsi/client')
 
-function requestAccess(scopes, denied) {
+function requestAccess(scopes, denied, reuseGrants = false) {
   return new Promise((resolve, reject) => {
     const client = window.google.accounts.oauth2.initTokenClient({
-      client_id: clientId, scope: ['openid', 'email', ...scopes].join(' '), include_granted_scopes: false,
+      client_id: clientId, scope: ['openid', 'email', ...scopes].join(' '), include_granted_scopes: reuseGrants,
       callback: result => {
+        const granted = new Set(result.scope?.split(' '))
         if (result.error === 'access_denied') reject(Error(denied))
         else if (result.error || !result.access_token || !(Number(result.expires_in) > 0)) {
           reject(Error('인증을 완료하지 못했습니다. Google 로그인과 Drive 권한을 확인하세요.'))
-        } else if (!scopes.every(item => result.scope?.split(' ').includes(item))) {
+        } else if (!scopes.every(item => granted.has(item))) {
           reject(Error(denied))
-        } else resolve(new Drive(result.access_token, Number(result.expires_in)))
+        } else resolve(new Drive(result.access_token, Number(result.expires_in), granted.has(readScope)))
       },
       error_callback: () => reject(Error('로그인 창을 열지 못했거나 닫았습니다. 팝업 허용 후 다시 시도하세요.')),
     })
@@ -51,7 +52,7 @@ function requestAccess(scopes, denied) {
 }
 
 export function authorize() {
-  return requestAccess([scope, appScope], '서재를 사용하려면 Google Drive 파일과 앱 데이터 권한을 모두 허용하세요.')
+  return requestAccess([scope, appScope], '서재를 사용하려면 Google Drive 파일과 앱 데이터 권한을 모두 허용하세요.', true)
 }
 
 export async function pickPdf(drive, config) {
@@ -80,9 +81,10 @@ export async function pickPdf(drive, config) {
 }
 
 export class Drive {
-  constructor(token, seconds) {
+  constructor(token, seconds, canReadFolders = false) {
     this.expiresAt = Date.now() + seconds * 1000
     this.token = token
+    this.canReadFolders = canReadFolders
     this.versions = new Map()
     this.controller = new AbortController()
   }
@@ -128,6 +130,8 @@ export class Drive {
   }
 
   get folderReader() {
+    if (!this.token || !this.permissionId || Date.now() >= this.expiresAt) return null
+    if (this.canReadFolders) return this
     if (this.reader?.token && Date.now() < this.reader.expiresAt) return this.reader
     return null
   }

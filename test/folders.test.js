@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Drive, readScope } from '../src/reader/drive.js'
-import { folderId, newLinks, readFolders, saveFolder, scanFolder } from '../src/reader/folders.js'
+import { discoverBooks, folderId, newLinks, readFolders, saveFolder, scanFolder } from '../src/reader/folders.js'
+import { Shelf } from '../src/reader/shelf.js'
 
 const root = '1MyBookFolder_ij-20'
 const folder = { id: root, name: 'Books', mimeType: 'application/vnd.google-apps.folder', ownedByMe: true, shared: false }
@@ -150,4 +151,59 @@ test('check ownership, file type and folder membership again at download time', 
     reader.info = async () => file
     await assert.rejects(reader.downloadPdf('first', root))
   }
+})
+
+function discoveryFixtures() {
+  const saved = { indexId: 'file', version: '1', name: 'Books', root, nested: false,
+    files: [{ fileId: 'previous', name: 'Original', parent: root, bytes: 100 }] }
+  const reader = { token: 'read', controller: new AbortController(), info: async () => folder, files: async () => [pdf] }
+  const writes = []
+  const drive = {
+    token: 'regular', folderReader: reader,
+    privateFiles: async () => [{ id: 'file', version: '1', appProperties: { root } }],
+    replace: async (id, data) => { writes.push(JSON.parse(await data.text())); return { id, version: '2' } },
+    downloadPdf: () => assert.fail('do not download originals when listing'),
+    connectFolder: () => assert.fail('automatic checks must not launch consent'),
+  }
+  const storage = { books: [{ id: 'saved', fileId: 'previous', fields: { 'memo:1': { value: 'note', at: 1 } } }] }
+  const shelf = new Shelf({ drive, storage, user: {} })
+  shelf.set({ folders: [saved] })
+  return { saved, reader, drive, writes, shelf }
+}
+
+test('entering the library adds only new private references, retaining missing items and existing notes', async () => {
+  const { shelf, saved, writes } = discoveryFixtures()
+  await Promise.all([shelf.checkFolders(), shelf.checkFolders()])
+  assert.equal(writes.length, 1)
+  assert.deepEqual(writes[0].files.map(f => f.fileId), ['first', 'previous'])
+  assert.deepEqual(writes[0].files[1], saved.files[0])
+  assert.equal(shelf.find('saved').fields['memo:1'].value, 'note')
+  assert.equal(shelf.library().length, 2)
+  await shelf.checkFolders()
+  assert.equal(writes.length, 1)
+  assert.equal(shelf.state.checkingFolders, false)
+})
+
+test('failed or ungranted folder access keeps the last shelf, independently of catalog setup', async () => {
+  const { drive, shelf, reader, writes } = discoveryFixtures()
+  drive.folderReader = null
+  drive.privateFiles = async () => []
+  await shelf.studyPack()
+  assert.equal(shelf.state.catalog, null)
+  assert.deepEqual(shelf.library().map(b => b.id), ['saved'])
+  await shelf.checkFolders()
+  assert.equal(shelf.state.folderError, '')
+  drive.folderReader = reader
+  reader.files = async () => { throw Error('unavailable') }
+  await shelf.checkFolders()
+  assert.match(shelf.state.folderError, /기존 목록/)
+  assert.equal(writes.length, 0)
+  assert.deepEqual(shelf.library().map(b => b.id), ['saved'])
+})
+
+test('a delayed scan cannot overwrite a newer folder setting on another device', async () => {
+  const { drive, saved, reader, writes } = discoveryFixtures()
+  drive.privateFiles = async () => [{ id: 'file', version: '2', appProperties: { root } }]
+  assert.equal(await discoverBooks(drive, reader, saved), saved)
+  assert.equal(writes.length, 0)
 })

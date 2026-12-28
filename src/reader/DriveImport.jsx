@@ -90,18 +90,18 @@ export function DriveImport({ shelf, close, added, settings }) {
     </> : <>
       <div className="folder-title"><FolderOpen size={21} /><b>{folder.name}</b></div>
       <p>{total ? <>PDF {total}개 중 <b>새 책 {fresh.size}권</b> · 중복 {total - fresh.size}개</>
-        : '가져올 수 있는 PDF가 없어요. 폴더 위치와 공유 설정을 확인하세요.'}</p>
+        : '현재 가져올 수 있는 PDF가 없어요. 빈 폴더도 미리 연결할 수 있어요.'}</p>
       {result.excluded > 0 && <p>공유 중이거나 읽을 수 없는 항목 {result.excluded}개를 제외했어요.</p>}
       {total > 0 && <>
         <ul className="folder-preview">{folder.files.map(file => <li key={file.fileId}>
           <FileText size={15} />{file.name}{!fresh.has(file.fileId) && <small>중복</small>}
         </li>)}</ul>
-        <p>목록은 다른 기기에서도 볼 수 있어요. PDF는 각 기기에서 책을 처음 열 때 내려받습니다.</p>
       </>}
+      <p>서재를 열 때 이 폴더의 새 PDF를 자동으로 추가해요. 원본은 책을 처음 열 때 내려받습니다.</p>
       <div className="modal-actions">
         <button className="quiet-btn" disabled={!!busy} onClick={() => { setResult(null); report('') }}>
           <ArrowLeft size={17} />이전</button>
-        <button className="forest-btn" disabled={!!busy || (!total && !known)} onClick={save}>
+        <button className="forest-btn" disabled={!!busy} onClick={save}>
           {known ? <Check size={18} /> : <BookPlus size={18} />}{known ? '목록 갱신' : '서재에 추가'}
         </button>
       </div>
