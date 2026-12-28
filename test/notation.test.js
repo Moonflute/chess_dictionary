@@ -1,11 +1,76 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DEFAULT_POSITION } from 'chess.js'
-import { keepPreview, moveText, parseNotation, playable, previewAt, startingPoints } from '../src/reader/notation.js'
+import { followPage, keepPreview, moveChoices, moveText, pageContext, parseNotation, playable,
+  previewAt, startingPoints, turnPreview } from '../src/reader/notation.js'
 import { moveBoard, replayBoard, startingBoard } from '../src/reader/study.js'
 import { pageNotation, ocrNotation } from '../src/reader/pageText.js'
 
 const endgame = '5B2/8/8/6K1/8/8/p1k5/8 b - - 0 1'
+const opening = parseNotation('1.d4 d5 2.h3')
+const comments = parseNotation('2...e5!? 해설 3.e4? 다음 3...Bg4? 4.dxe5? 다른 수는 4.Bg5 또는 4.Qxg4')
+const check = parseNotation('4...Bb4+? 체크를 막는 수는 5.c3, 5.Nc3, 5.Nd2, 5.Bd2, 5.Qd2')
+const start = { ...previewAt(startingPoints(startingBoard,[])[0],opening,0), page:1 }
+
+test('page turns keep the printed main line and offer each reply from the same check',()=>{
+  const second = followPage(turnPreview({ ...start,running:true },2),comments)
+  assert.deepEqual(keepPreview(second).moves,['d4','d5','h3','e5','e4','Bg4','dxe5'])
+  const alt = { ...second,index:2,step:4 }
+  assert.equal(replayBoard(keepPreview(alt)).get('g4').type,'q')
+  const third = followPage(turnPreview(alt,3),check)
+  const before = replayBoard(keepPreview(third))
+  assert.ok(before.inCheck())
+  assert.equal(before.get('g4').type,'b')
+  assert.equal(before.get('e5').color,'w')
+  const choices = moveChoices(third.lines,third.index,third.step)
+  assert.deepEqual(choices.map(c=>c.san),['c3','Nc3','Nd2','Bd2','Qd2'])
+  for (const choice of choices) {
+    const kept = keepPreview({ ...third,...choice })
+    assert.deepEqual(kept.moves,['d4','d5','h3','e5','e4','Bg4','dxe5','Bb4+',choice.san])
+    assert.equal(replayBoard(kept).inCheck(),false)
+    assert.deepEqual(moveChoices(third.lines,choice.index,choice.step),choices)
+  }
+  const back=turnPreview(third,2)
+  assert.deepEqual(keepPreview(back),keepPreview(alt))
+  assert.equal(back.running,false)
+  assert.equal(startingBoard.moves.length,0)
+})
+
+test('direct access rebuilds the printed moves from consecutive pages, never arbitrary legal jumps',()=>{
+  const book={ fields:{} }
+  const cache=[{ page:2,lines:comments }]
+  assert.deepEqual(pageContext(null,cache,3,check),{ missing:1 })
+  assert.deepEqual(pageContext(book,cache,3,check),{ missing:1 })
+  cache.push({ page:1,lines:opening })
+  assert.deepEqual(pageContext(null,cache,3,check),{})
+  const { point }=pageContext(book,cache,3,check)
+  const preview=previewAt(point,check,check.at(-1).tokens[1].id)
+  assert.equal(replayBoard(keepPreview(preview)).get('d2').type,'q')
+  assert.equal(point.line.moves.at(-1),'dxe5')
+  assert.deepEqual(pageContext(book,cache,3,parseNotation('5...Bb4+')), {})
+  assert.deepEqual(pageContext(book,cache,2,parseNotation('1.e4')), {})
+})
+
+test('nonconsecutive or illegal moves stop the preview, prose-only pages pause and preserve it',()=>{
+  const next=turnPreview(start,2)
+  assert.equal(turnPreview(start,3),null)
+  for (const invalid of ['1.e4','2...Qh4','3...e5','2...e5+','2.Nc3']) {
+    assert.equal(followPage(next,parseNotation(invalid)),null,invalid)
+  }
+  for (const result of ['1-0','0–1','½-½','1/2 - 1/2']) {
+    const ended=parseNotation('1.d4 d5 2.h3 '+result)
+    const preview=previewAt(start.point,ended,0)
+    assert.equal(followPage(turnPreview({ ...preview,page:1 },2),comments),null)
+  }
+  const paused=followPage(next,[])
+  assert.equal(paused.carried,true)
+  const resumed=followPage(turnPreview(paused,3),comments)
+  assert.equal(replayBoard(keepPreview(resumed)).get('e5').color,'b')
+  const alternatives=followPage(turnPreview(resumed,4),parseNotation('4...Bb4+ 또는 4...Nc6'))
+  assert.equal(alternatives.step,0)
+  assert.deepEqual(moveChoices(alternatives.lines,0,0).map(c=>c.san),['Bb4+','Nc6'])
+})
+
 test('black starts, promotion and Korean prose between moves retain the printed move numbers',()=>{
   const lines = parseNotation('흑 차례\n1…a1=Q! 여기서 백은 g5 킹과 f8 비숍의 다음 수를 찾는다.\n2.Bd6 Kd3')
   const [line] = playable(lines,endgame)

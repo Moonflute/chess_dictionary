@@ -86,7 +86,7 @@ test('candidate boards are unique, capped at three and mark conflicting cells fo
 
 // A synthetic scan with a page rule, uneven margins, a compressed vertical
 // axis, and a stippled background. No PDF or book images are needed.
-function scannedPage(pieces, skew, tilt) {
+function scannedPage(pieces, skew, tilt, unshaded=false) {
   const glyphs = printed(pieces)
   const w = 500, h = 540
   const page = new Uint8Array(w*h).fill(254)
@@ -95,16 +95,71 @@ function scannedPage(pieces, skew, tilt) {
     if (y===29) page[y*w+x]=10
     const u = (x-32-skew*(y-78))/(1-skew*tilt)/400
     const v = (y-78-tilt*(x-32))/(1-skew*tilt)/378
-    if (Math.min(u,v)<0 || Math.max(u,v)>=1) continue
+    const d = Math.min(u,v,1-u,1-v)
+    if (unshaded && d<0 && d>=-.021 && (d>=-.011 || d<-.016)) page[y*w+x]=10
+    if (d<0 || Math.max(u,v)>=1) continue
     seed=(Math.imul(seed,1664525)+1013904223)>>>0
     const i = Math.floor(320*u), j = Math.floor(320*v)
     const dark = (Math.floor(i/40)+Math.floor(j/40))%2
     const ink = glyphs[j*320+i]
-    const frame = Math.min(u,v,1-u,1-v)<.0075
-    page[y*w+x] = frame ? 14 : dark && ink===250 && seed/2**32<.18 ? 38 : ink
+    if (unshaded) page[y*w+x]=dark && j%40===0 ? 195 : ink
+    else page[y*w+x] = d<.0075 ? 14 : dark && ink===250 && seed/2**32<.18 ? 38 : ink
   }
   return { page,w,h }
 }
+
+test('washed-out squares inside double rules support automatic detection and loose manual cropping',()=>{
+  const initial=setupPieces(startingBoard.fen)
+  const advanced=placePiece(initial,'e4','P','e2')
+  const middle=setupPieces('rn2k2r/pppbqpb1/4p1pp/4P3/8/2NB1N2/PPP2PPP/R2Q1RK1 w - - 0 1')
+  for (const pieces of [initial,advanced,middle]) {
+    const { page,w,h }=scannedPage(pieces,.022,-.016,true)
+    const mini=new Float32Array(w*h/16)
+    for (let y=0;y<h;y++) for (let x=0;x<w;x++) mini[(y>>2)*w/4+(x>>2)]+=page[y*w+x]/16
+    const boxes=locateBoards(Uint8Array.from(mini),w/4,h/4)
+    assert.equal(boxes.length,1)
+    const [{ x,y,size,height }]=boxes
+    for (const region of [{ x:x*4,y:y*4,size:size*4,height:height*4 },{ x:5,y:37,size:468 }]) {
+      const { box,tiles }=readDiagram(page,w,h,region)
+      assert.ok(box.unshaded)
+      const [first]=scanCandidates(tiles,model)
+      assert.deepEqual(piecesFrom(first.cells,false).pieces,pieces)
+    }
+  }
+})
+
+test('a starting-position suggestion needs the matching glyphs, color and occupancy, in either orientation',()=>{
+  const pieces=setupPieces(startingBoard.fen)
+  for (const reverse of [false,true]) {
+    const source=[...SQUARES]
+    if (reverse) source.reverse()
+    const visible=Object.fromEntries(SQUARES.map((s,i)=>[s,pieces[source[i]]]))
+    const gray=printed(visible)
+    let n=0
+    const classify=()=>{
+      const symbol=pieces[source[n++%64]] || '.'
+      return { symbol:({ k:'q',N:'B',Q:'q' })[symbol] || symbol,score:.99 }
+    }
+    const [opening]=scanCandidates(gray,classify)
+    assert.ok(opening.opening)
+    assert.deepEqual(piecesFrom(opening.cells,reverse).pieces,pieces)
+    assert.ok(piecesFrom(opening.cells,reverse).unsure.includes('e8'))
+    const moved=placePiece(visible,'e4',visible.e2,'e2')
+    assert.ok(!scanCandidates(printed(moved),classify)[0]?.opening)
+    assert.ok(!scanCandidates(new Uint8Array(320*320).fill(254),classify)[0]?.opening)
+  }
+})
+
+test('a ruled table or text block inside a dark frame does not pass the glyph spacing check',()=>{
+  for (const table of [true,false]) {
+    const page=new Uint8Array(160*160).fill(255)
+    for (let y=0;y<=128;y++) for (let x=0;x<=128;x++) {
+      const ink=table ? y%16===0 || x%16===0 : y%11<7 && x%7<4 && x*y%5<4
+      if (ink || Math.min(x,y,128-x,128-y)<2) page[(y+12)*160+x+9]=20
+    }
+    assert.deepEqual(locateBoards(page,160,160),[])
+  }
+})
 
 test('find and rectify a tilted halftone board, including an oversized manual selection', () => {
   const pieces=setupPieces('r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4')

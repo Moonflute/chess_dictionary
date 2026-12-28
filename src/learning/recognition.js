@@ -1,5 +1,5 @@
-import { correctedCells } from './printStyle.js'
-import { fitFrame, framedBoards, rectify, suppressDots } from './scanFrame.js'
+import { correctedCells, startingArray } from './printStyle.js'
+import { centerGlyphs, fitFrame, framedBoards, rectify, suppressDots } from './scanFrame.js'
 
 // A light 3x3 blur suppresses the diagonal strokes of printed squares. Only
 // filter the thumbnail, never the full resolution crop used to read pieces.
@@ -200,6 +200,7 @@ export function readDiagram(gray, width, height, region) {
   const frame = fitFrame(gray,width,height,region)
   const box = frame || refine(gray,width,height,region)
   const tiles = rectify(gray,width,height,box)
+  if (frame?.unshaded) return { box, tiles:centerGlyphs(tiles) }
   if (frame) suppressDots(tiles)
   return { box, tiles }
 }
@@ -325,8 +326,14 @@ export function scanCandidates(gray, classify, samples = []) {
     if (learned && Number.isFinite(penalty) && penalty<=plausibility(initial)) {
       // Keep the original candidate available even when all votes favored it.
       const key = cells.map(c=>c.symbol).join('')
-      return [{ cells, learned, invalid:penalty>0 }, ...ranked.filter(r=>r!==unique.get(key))].slice(0,3)
+      const old=ranked.indexOf(unique.get(key))
+      if (old>=0) ranked.splice(old,1)
+      ranked.unshift({ cells, learned, invalid:penalty>0 })
     }
+  }
+  if (!ranked.length || ranked[0].invalid) {
+    const cells=startingArray(gray,ranked[0]?.cells || best)
+    if (cells) ranked.unshift({ cells, opening:true })
   }
   return ranked.slice(0,3)
 }

@@ -34,6 +34,35 @@ function distance(a,b) {
   return (a2+b2-2*dot)/(a2+b2)
 }
 
+// Only propose the initial array when the ink supports it. An opening with
+// even one pawn moved, or a different back rank, must not be filled in.
+export function startingArray(gray,cells) {
+  const normal='rnbqkbnrpppppppp'+'.'.repeat(32)+'PPPPPPPPRNBQKBNR'
+  if (cells.some((c,i)=>(c.symbol==='.')!==(normal[i]==='.'))) return null
+  const expected=[normal,[...normal].reverse().join('')].find(target=>{
+    let back=0, pawns=0
+    cells.forEach(({symbol},i)=>{
+      if (symbol==='.' || symbol!==target[i]) return
+      if (symbol.toLowerCase()==='p') pawns++
+      else back++
+    })
+    return back>=9 && pawns>=10 && back+pawns>=22
+  })
+  if (!expected) return null
+  const shapes=cells.map((_,i)=>descriptor(gray,i))
+  for (const row of [0,56]) {
+    // The three matching pairs, the queen/king order and the two pawn rows
+    // provide independent evidence even for an unfamiliar typeface.
+    const sameKind=i=>cells[i].symbol.toLowerCase()===expected[i].toLowerCase()
+    if (!sameKind(row+3) && !sameKind(row+4)) return null
+    for (let k=0;k<3;k++) if (distance(shapes[row+k],shapes[row+7-k])>.15) return null
+    const start=row===0 ? 8 : 48
+    const pawns=shapes.slice(start,start+8)
+    if (!pawns.some(p=>pawns.every(q=>distance(p,q)<.16))) return null
+  }
+  return cells.map((cell,i)=>cell.symbol===expected[i] ? cell : { symbol:expected[i],score:.65,inferred:true })
+}
+
 export function correctedCells(gray, cells, samples) {
   const patterns = samples.map(({ symbol, shape }) =>
     ({ symbol, values:Int8Array.from(atob(shape),c=>c.charCodeAt(0)) }))

@@ -56,7 +56,7 @@ export function rememberDiagram(book,page,box,fen,orientation,gray,initial) {
   const samples = new Map((prior?.samples || []).map(s=>[s.tile,s]))
   for (let tile=0; tile<64; tile++) {
     const symbol = final[SQUARES[orientation==='black' ? 63-tile : tile]] || '.'
-    if (initial[tile]?.symbol === symbol || (!initial.length && symbol === '.')) continue
+    if ((initial[tile]?.symbol === symbol && !initial[tile].inferred) || (!initial.length && symbol === '.')) continue
     samples.set(tile,{ tile,symbol,shape:encodeShape(gray,tile) })
   }
   return { [key]:{ ...box, fen, orientation, samples:[...samples.values()] } }

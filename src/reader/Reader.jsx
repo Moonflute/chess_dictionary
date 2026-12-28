@@ -8,7 +8,7 @@ import PdfPane from './PdfPane'
 import StudyBoard from './StudyBoard'
 import DiagramScan from './DiagramScan'
 import { Playback } from './BookMoves'
-import { keepPreview } from './notation'
+import { keepPreview, turnPreview } from './notation'
 import { trackReading } from '../learning/records'
 import { CreateCard } from '../learning/Review'
 import { boardPositions, readerLayout, resizeBoard, validRatio } from './layout'
@@ -202,7 +202,7 @@ export default function Reader({ shelf, showDrive, exit }) {
     close()
   }
   const go = (next, offset) => {
-    if (next!==page) setPlayback(null)
+    if (next!==page) setPlayback(turnPreview(preview,next))
     shelf.go(id, next, offset)
   }
   function keep() {

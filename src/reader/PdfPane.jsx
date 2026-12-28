@@ -9,7 +9,7 @@ import { loadPdf, paint } from './pdf'
 import { Tool } from './controls'
 import { boardAt, locationOf } from './study'
 import { readTextPage } from './pageText'
-import { previewAt, startingPoints } from './notation'
+import { continuationPoint, followPage, pageContext, previewAt, startingPoints } from './notation'
 import { MovePicker } from './BookMoves'
 
 const clamp = (x, low, high) => Math.min(high, Math.max(low, x))
@@ -91,8 +91,14 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
   const [notation, setNotation] = useState([])
   const [picker, pick] = useState(null)
   const text = boardEnabled ? notation.find(item=>item.page===page) : null
-  const activeToken = preview?.lines[preview.index].tokens[preview.step-1]?.id
+  const activeToken = !preview?.pending && !preview?.carried ? preview?.lines[preview.index].tokens[preview.step-1]?.id : null
   const board = boardAt(book,page)
+  const { point:continuation, missing } = useMemo(()=>{
+    if (!text || preview?.pending) return {}
+    if (preview?.carried) return { point:continuationPoint(preview,text.lines) }
+    if (preview) return preview.point.continued ? { point:preview.point } : {}
+    return pageContext(picker?.page===page ? book : null,notation,page,text.lines)
+  },[text,preview,book,notation,page,picker])
   const rememberText = useCallback(data=>{
     setNotation(old=>{
       const rest = old.filter(item=>item.page!==page)
@@ -108,12 +114,28 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
     },180)
     return ()=>{ stopped = true; clearTimeout(timer) }
   },[boardEnabled,doc,page,rememberText,text])
+  useEffect(()=>{
+    if (!missing) return
+    let stopped=false
+    const timer=setTimeout(async()=>{
+      const prior=await readTextPage(doc,missing).catch(()=>({ lines:[],links:[],text:'',origin:'pdf' }))
+      if (!stopped) setNotation(old=>[text,{ ...prior,page:missing },
+        ...old.filter(item=>item.page!==page && item.page!==missing).slice(0,6)])
+    },80)
+    return ()=>{ stopped=true; clearTimeout(timer) }
+  },[doc,missing,page,text])
+  useEffect(()=>{
+    if (!text || !preview?.pending) return
+    const next=followPage(preview,text.lines)
+    setPreview(current=>current===preview ? next : current)
+  },[text,preview,setPreview])
   function openMoves(data) {
-    setPreview({ ...data,page })
+    setPreview({ ...data,page,trail:preview?.trail })
     pick(null)
   }
   function tapMove(target) {
-    const point = preview?.point || startingPoints(board,[])[0]
+    const point = (!preview?.carried && preview?.point) || continuation ||
+      pageContext(book,notation,page,text.lines).point || startingPoints(board,[])[0]
     const trial = previewAt(point,text.lines,target)
     if (trial) openMoves(trial)
     else pick({ page,target })
@@ -282,7 +304,7 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
       </div>}
     </div>
     {boardEnabled && picker?.page===page && <MovePicker doc={doc} page={page} board={board} saved={regions} data={text}
-      replace={rememberText} open={openMoves} target={picker.target} close={()=>pick(null)} />}
+      continuation={continuation} replace={rememberText} open={openMoves} target={picker.target} close={()=>pick(null)} />}
   </div>
 }
 

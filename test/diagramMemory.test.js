@@ -64,6 +64,13 @@ test('matching by page region survives different render sizes and a second board
   assert.equal(savedBoards(readRecord({ ...removed,schema:1 },book.id),1).length,1)
 })
 
+test('confirming a suggested starting array teaches only the inferred shapes in that book',()=>{
+  const confirmed=cells.map((cell,i)=>i===tile ? { symbol:'N',score:.65,inferred:true } : cell)
+  const book=patchFields(fresh,rememberDiagram(fresh,1,box,fen,'white',page(tile),confirmed))
+  assert.deepEqual(bookSamples(book).map(s=>[s.tile,s.symbol]),[[tile,'N']])
+  assert.deepEqual(bookSamples(fresh),[])
+})
+
 test('bad Drive records cannot supply out-of-page crops, invalid samples or impossible positions',()=>{
   const [value] = Object.values(rememberDiagram(fresh,1,box,fen,'white',page(tile),cells))
   for (const patch of [{ x:1 },{ height:-1 },{ orientation:'any' },{ fen:'8/8/8/8/8/8/8/8 w - - 0 1' },

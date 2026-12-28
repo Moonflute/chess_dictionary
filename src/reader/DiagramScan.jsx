@@ -51,6 +51,7 @@ function Results({ options, source, box, reverse, close, apply, retry, chooseBoa
       </button>
     </div>
     <p role="status">{saved ? '이 판에 저장한 배치와 차례를 불러왔어요. 수정한 뒤 다시 적용할 수 있어요.'
+      : result.opening ? '시작 배치로 보여요. 주황색 칸은 모양과 위치를 보고 추정했으니 원본과 비교하세요.'
       : result.learned ? '이 책에서 기억한 기물 모양으로 ' + result.learned + '칸을 보정했어요. 주황색 칸을 확인하세요.'
       : !options.length ? '기물 수를 올바르게 읽지 못했어요. 원본을 보고 직접 배치하거나 영역을 다시 선택하세요.'
       : result.invalid ? '기물 수나 폰 위치가 맞지 않아요. 다른 후보를 고르거나 원본과 비교해 수정하세요.'

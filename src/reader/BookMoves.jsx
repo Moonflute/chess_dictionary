@@ -3,18 +3,18 @@ import { ArrowRight, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Pause
 import Board from '../Board'
 import { Modal, Tool } from './controls'
 import { replayBoard } from './study'
-import { moveText, parseNotation, playable, previewAt, startingPoints } from './notation'
+import { moveChoices, moveText, parseNotation, playable, previewAt, startingPoints } from './notation'
 import { scanText } from './scanText'
 
 function lineName(line, i) {
   return (line.fork ? '변화 ' : '수순 ') + (i+1)
 }
 
-export function MovePicker({ doc, page, data, replace, board, saved, target, close, open }) {
-  const [points] = useState(()=>startingPoints(board,saved))
+export function MovePicker({ doc, page, data, replace, board, saved, continuation, target, close, open }) {
+  const points = useMemo(()=>startingPoints(board,saved,continuation),[board,saved,continuation])
   const [pointIndex, setPoint] = useState(()=>target==null ? 0 :
     Math.max(0,points.findIndex(p=>previewAt(p,data.lines,target))))
-  const point = points[pointIndex]
+  const point = points[pointIndex] || points[0]
   const [progress, setProgress] = useState(null)
   const [error, report] = useState('')
   const [draft, edit] = useState(null)
@@ -100,6 +100,9 @@ export function Playback({ preview, setPreview, close, keep }) {
   const { point,lines,index,step,running } = preview
   const line = lines[index]
   const total = line.moves.length
+  const choices = moveChoices(lines,index,step)
+  const fork = choices.length ? choices[0].step-1 : 0
+  const context = preview.carried ? '앞쪽 기보' : point.continued ? '이전 쪽에서 계속' : '본문 기보'
   const game = useMemo(()=>replayBoard({ fen:point.fen,moves:line.moves,cursor:step }),[point,line,step])
   const strip = useRef(null)
   const jump = n=>setPreview({ ...preview,step:n,running:false })
@@ -122,8 +125,8 @@ export function Playback({ preview, setPreview, close, keep }) {
         const next = Number(e.target.value)
         setPreview({ ...preview,index:next,step:lines[next].fork+1,running:false })
       }}>
-        {lines.map((l,i)=><option key={i} value={i}>{lineName(l,i)} · {moveText(l,l.fork)}</option>)}
-      </select> : <strong>본문 기보</strong>}
+        {lines.map((l,i)=><option key={i} value={i}>{!i && point.continued ? '이어 읽기' : lineName(l,i)} · {moveText(l,l.fork)}</option>)}
+      </select> : <strong>{context}</strong>}
       <Tool label="원래 포지션으로 복귀" icon={RotateCcw} onClick={close}>복귀</Tool>
       <button className="active" onClick={keep}>이어서 두기</button>
     </div>
@@ -132,13 +135,24 @@ export function Playback({ preview, setPreview, close, keep }) {
         orientation={point.line.orientation || 'white'} onMessage={()=>{}} />
       {step===total && line.error && <div className="floating-message" role="status">{line.error}</div>}
     </div>
-    <div className="move-row">
+    {choices.length ? <div className="move-row choice-row" role="group" aria-label="후보수 비교">
+      <span>후보수</span>
+      <div className="move-strip" ref={strip}>
+        <button aria-label="후보수 직전 위치" aria-current={step===fork ? 'step' : undefined}
+          onClick={()=>jump(fork)}>{fork ? moveText(line,fork-1) : '분기점'}</button>
+        {choices.map(choice=><button key={choice.san} aria-label={'후보수 '+choice.san}
+          aria-current={step===choice.step && line.moves[fork]===choice.san ? 'step' : undefined}
+          onClick={()=>setPreview({ ...preview,index:choice.index,step:choice.step,running:false })}>
+          {choice.san}
+        </button>)}
+      </div>
+    </div> : <div className="move-row">
       <div className="move-strip" ref={strip}>
         {line.moves.map((_,i)=><button key={i} aria-current={i+1===step ? 'step' : undefined}
           className={i>=step ? 'future' : ''} onClick={()=>jump(i+1)}>{moveText(line,i)}</button>)}
       </div>
       <span aria-live="polite">{step} / {total}</span>
-    </div>
+    </div>}
     <div className="board-actions">
       <Tool label="수순 처음" icon={ChevronFirst} disabled={!step} onClick={()=>jump(0)} />
       <Tool label="이전 수" icon={ChevronLeft} disabled={!step} onClick={()=>jump(step-1)} />

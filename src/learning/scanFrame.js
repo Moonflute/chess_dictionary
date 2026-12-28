@@ -116,6 +116,66 @@ function pattern(gray,w,h,[a,b,c,d]) {
   return matches
 }
 
+// A photocopy can lose every trace of the dark squares. Measure the last
+// continuous stroke of each side (there may be two), then check the ink
+// against an 8x8 lattice. Merely finding a square frame is not sufficient.
+function unshadedGrid(gray,w,h,corners) {
+  const [a,b,c,d]=corners
+  function point(u,v) {
+    const x=a.x+(b.x-a.x)*u, y=a.y+(b.y-a.y)*u
+    return { x:x+(d.x+(c.x-d.x)*u-x)*v, y:y+(d.y+(c.y-d.y)*u-y)*v }
+  }
+  function sample(u,v) {
+    const { x,y }=point(u,v)
+    return pixel(gray,w,h,x,y)
+  }
+  function inset(side,span) {
+    let last=0
+    const step=1/Math.max(128,span)
+    for (let offset=0;offset<.027;offset+=step) {
+      const depth=side>=2 ? 1-offset : offset
+      let hits=0
+      for (let k=0;k<40;k++) {
+        const x=.1+(k+.5)/50
+        if ((side%2 ? sample(x,depth) : sample(depth,x))<195) hits++
+      }
+      if (hits>=33) last=offset
+    }
+    return last+step/2
+  }
+  const left=inset(0,b.x-a.x), top=inset(1,d.y-a.y)
+  const width=1-left-inset(2,b.x-a.x), height=1-top-inset(3,d.y-a.y)
+  // Page thumbnails blend fine ink with white paper. On a full-size scan
+  // discard the paler remnants of the grid before measuring the gutters.
+  const cutoff=Math.min(b.x-a.x,d.y-a.y)<128 ? 220 : 185
+  const ink=(x,y)=>Math.max(0,cutoff-sample(left+x*width/8,top+y*height/8))/cutoff
+  let occupied=0, total=0, across=0, down=0
+  const ranks=new Set(), files=new Set()
+  const samples=12
+  for (let row=0;row<8;row++) for (let col=0;col<8;col++) {
+    let mass=0
+    for (let j=0;j<samples;j++) {
+      const y=row+(j+.5)/samples
+      for (let i=0;i<samples;i++) mass+=ink(col+(i+.5)/samples,y)
+      if (col) down+=ink(col,y)
+      if (row) across+=ink(col+(j+.5)/samples,row)
+    }
+    total+=mass
+    if (mass>samples*samples*.03) {
+      occupied++
+      ranks.add(row)
+      files.add(col)
+    }
+  }
+  // Empty boxes, solid illustrations, tables and ordinary text lack either
+  // well separated glyphs or clear gutters in both directions.
+  const mean=total/(64*samples*samples)
+  const gutter=Math.max(across,down)/(56*samples)
+  if (occupied<4 || occupied>32 || ranks.size<3 || files.size<3 ||
+      total<occupied*samples*samples*.065 || gutter>mean*.42) return null
+  return [point(left,top),point(left+width,top),point(left+width,top+height),point(left,top+height)]
+}
+
 export function fitFrame(gray,w,h,{ x,y,size,height=size },loose = true) {
   const left=edge(gray,w,h,true,y,height,x,1,loose)
   if (!left) return null
@@ -131,8 +191,10 @@ export function fitFrame(gray,w,h,{ x,y,size,height=size },loose = true) {
   const width=clamp(Math.max(...xs),w)-x0, tall=clamp(Math.max(...ys),h)-y0
   if (width<.68*size || tall<.68*height || width/tall<.8 || width/tall>1.25) return null
   const quality=pattern(gray,w,h,corners)
-  if (quality<76) return null
-  return { x:x0,y:y0,size:width,height:tall,corners,quality }
+  const box={ x:x0,y:y0,size:width,height:tall,corners,quality }
+  if (quality>=76) return box
+  const grid=unshadedGrid(gray,w,h,corners)
+  return grid ? { ...box, corners:grid, unshaded:true } : null
 }
 
 // Connected ink on the thumbnail gives a bounded set of inexpensive seeds.
@@ -193,6 +255,34 @@ export function rectify(gray,w,h,box) {
       const offset=320*Math.floor(j/scale)
       for (let i=0; i<320; i++) out[offset+i]=Math.round(line[i]/(scale*scale))
       line.fill(0)
+    }
+  }
+  return out
+}
+
+// With no screen or hatching to confuse with the glyph, use its actual
+// bounds. Typeset pawns often sit far below the center of their squares.
+export function centerGlyphs(tiles) {
+  const out=new Uint8Array(tiles.length).fill(255)
+  for (let tile=0;tile<64;tile++) {
+    const start=(tile>>3)*40*320+(tile%8)*40
+    let top=40, left=40, right=0, bottom=0, count=0
+    for (let y=2;y<38;y++) for (let x=2;x<38;x++) {
+      const i=start+y*320+x
+      if (tiles[i]>=165 || (tiles[i-1]>=165 && tiles[i+1]>=165) ||
+          (tiles[i-320]>=165 && tiles[i+320]>=165)) continue
+      top=Math.min(y,top)
+      bottom=Math.max(y,bottom)
+      left=Math.min(x,left)
+      right=Math.max(x,right)
+      count++
+    }
+    if (count<24 || bottom-top<7 || right-left<6) continue
+    const dx=Math.round((left+right-39)/2), dy=Math.round((top+bottom-39)/2)
+    for (let y=2;y<38;y++) {
+      if (y-dy<0 || y-dy>=40) continue
+      const from=Math.max(2,dx), to=Math.min(38,40+dx)
+      out.set(tiles.subarray(start+y*320+from,start+y*320+to),start+(y-dy)*320+from-dx)
     }
   }
   return out

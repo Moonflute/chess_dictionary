@@ -360,6 +360,13 @@
 .playback .board-toolbar .study-tool { margin-left: auto }
 .playback .board-toolbar .active { font-size: 13px; background: var(--forest); color: white; white-space: nowrap }
 .playback .move-row > span { white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--sub) }
+.playback .choice-row > span { font-size: 12px; font-weight: 600; color: var(--forest) }
+.choice-row .move-strip button {
+  flex: none; min-width: 36px; min-height: 32px; padding: 4px 7px; font-size: 13px;
+}
+.choice-row .move-strip button:not([aria-current]) { background: #edf2eb }
+.choice-row .move-strip button:first-child { margin-right: 4px; box-shadow: inset 0 0 0 1px #9fb5a7 }
+.choice-row .move-strip button:focus-visible { outline-color: #d19b3e }
 .playback .board-actions .study-tool { flex: 1 }
 .playback .board-actions .study-tool:nth-child(3) { background: var(--forest); color: white; min-height: 36px }
 @container (max-width: 350px) {
