@@ -10,7 +10,7 @@ const Piece = memo(function Piece({ color, type }) {
   return <span className="piece" aria-hidden="true"><Shape /></span>
 })
 
-function Arrow({ squares, move }) {
+function Arrow({ squares, move, color }) {
   const a = squares.indexOf(move.slice(0, 2))
   const b = squares.indexOf(move.slice(2, 4))
   const dx = b % 8 - a % 8
@@ -18,7 +18,8 @@ function Arrow({ squares, move }) {
   const length = Math.hypot(dx, dy) * 100 - 9
   return <svg className="preview" aria-hidden="true" viewBox="0 0 800 800">
     <g transform={`translate(${a % 8 * 100 + 50} ${Math.floor(a / 8) * 100 + 50}) rotate(${Math.atan2(dy, dx) * 180 / Math.PI})`}>
-      <path d={`M18 -9H${length - 36}V-23L${length} 0l-36 23V9H18Z`} />
+      {a === b ? <circle r="42" stroke={color} strokeWidth="10" fill="none" /> :
+        <path fill={color} d={`M18 -9H${length - 36}V-23L${length} 0l-36 23V9H18Z`} />}
     </g>
   </svg>
 }
@@ -35,7 +36,7 @@ function Promotion({ moves, cancel, play }) {
   </dialog>
 }
 
-export default function Board({ game, last, orientation, preview, onPlay, onMessage }) {
+export default function Board({ game, last, orientation, preview, onPlay, onMessage, shapes = [], onShape }) {
   const [selected, select] = useState(null)
   const [promotion, promote] = useState(null)
   const [drag, setDrag] = useState(null)
@@ -65,10 +66,10 @@ export default function Board({ game, last, orientation, preview, onPlay, onMess
   function press(e) {
     if (e.button !== 0 || !e.isPrimary || pointer.current) return
     const square = e.target.closest('[data-square]')?.dataset.square
-    if (!square || (!selected && !own(square))) return
+    if (!square || !onPlay || (!onShape && !selected && !own(square))) return
     e.preventDefault()
     onMessage('')
-    const from = own(square) ? square : null
+    const from = !onShape && own(square) ? square : null
     pointer.current = {
       id: e.pointerId, square, from, toggle: selected === square, moving: false,
       x: e.clientX, y: e.clientY, rect: e.currentTarget.getBoundingClientRect(),
@@ -98,7 +99,9 @@ export default function Board({ game, last, orientation, preview, onPlay, onMess
     pointer.current = null
     setDrag(null)
     const to = squareAt(squares, p.rect, e.clientX, e.clientY)
-    if (!p.from) {
+    if (onShape) {
+      if (to) onShape(p.square + to)
+    } else if (!p.from) {
       if (to === p.square) place(to)
     } else if (to !== p.from) place(to)
     else if (p.toggle && !p.moving) select(null)
@@ -120,9 +123,9 @@ export default function Board({ game, last, orientation, preview, onPlay, onMess
   }
 
   return <>
-    <div className="board" role="group" aria-label="체스판" onPointerDown={press} onPointerMove={move}
+    <div className={onShape ? 'board drawing' : 'board'} role="group" aria-label="체스판" onPointerDown={press} onPointerMove={move}
       onPointerUp={release} onPointerCancel={lost} onLostPointerCapture={lost} onKeyDown={keyboard}
-      onContextMenu={e => { e.preventDefault(); cancel() }}>
+      onContextMenu={e => { e.preventDefault(); if (onMessage) cancel() }}>
       {squares.map((sq, i) => {
         const piece = game.get(sq)
         const target = targets.get(sq)?.[0]
@@ -141,7 +144,8 @@ export default function Board({ game, last, orientation, preview, onPlay, onMess
           aria-pressed={active} tabIndex={i === focus ? 0 : -1} onFocus={() => setFocus(i)}
           onClick={e => {
             // Pointer gestures are already handled above. Keyboard and assistive clicks have no tap count.
-            if (e.detail !== 0) return
+            if (e.detail !== 0 || !onPlay) return
+            if (onShape) return onShape(sq + sq)
             onMessage('')
             if (own(sq)) select(active ? null : sq)
             else if (selected) place(sq)
@@ -153,6 +157,7 @@ export default function Board({ game, last, orientation, preview, onPlay, onMess
       })}
       {drag && selected && <div className="held"><Piece {...game.get(selected)} /></div>}
       {preview && !selected && <Arrow squares={squares} move={preview} />}
+      {shapes.map(({ move, color }) => <Arrow key={move} squares={squares} move={move} color={color} />)}
     </div>
     {promotion && <Promotion moves={promotion} cancel={cancel} play={onPlay} />}
   </>

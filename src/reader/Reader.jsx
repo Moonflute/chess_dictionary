@@ -5,7 +5,9 @@ import { DriveButton } from './DriveSettings'
 import { boardAt, entriesFor, lineOf, locationOf, moveBoard, numberedMove, replayBoard, titleOf, valueOf } from './study'
 import PdfPane from './PdfPane'
 import StudyBoard from './StudyBoard'
-import './reader.css'
+import DiagramScan from './DiagramScan'
+import { trackReading } from '../learning/records'
+import { CreateCard } from '../learning/Review'
 
 function Notes({ book, update, close }) {
   const { page } = locationOf(book)
@@ -35,9 +37,10 @@ function Notebook({ book, go, update, close }) {
   }
   return <Modal title="학습 기록" close={close}>
     {!rows.length && <p>북마크를 추가하거나 체스판에서 수를 두고 메모를 남기면 이곳에 모입니다.</p>}
-    {rows.map(({ page, memo, mark, notes, board }) => <div key={page} className="record-row">
+    {rows.map(({ page, memo, mark, notes, board, ink, quiz }) => <div key={page} className="record-row">
       <button onClick={() => jump(page)}>
         <b>{mark && <Bookmark size={15} fill="currentColor" />} {page}쪽</b>
+        {ink && <span>필기 {ink}개</span>}{quiz && <span>문제 {quiz}개</span>}
         {board?.base && <span>기준 저장됨</span>}<ChevronRight size={17} />
         {memo && <p>{memo}</p>}
         {board && <small>{board.moves.map((m, i) => numberedMove(board.fen, m, i)).join(' ') || '편집한 위치'}</small>}
@@ -56,24 +59,22 @@ function defaultRatio(vertical) {
   return innerHeight < 720 ? 60 : 54
 }
 function readRatio(vertical) {
-  try { return Number(localStorage.getItem('reader-ratio-' + vertical)) || defaultRatio(vertical) }
+  try {
+    const stored = Number(localStorage.getItem('reader-ratio-' + vertical))
+    return stored >= 25 && stored <= 75 ? stored : defaultRatio(vertical)
+  }
   catch { return defaultRatio(vertical) }
 }
-function Panels({ pdf, board, folded }) {
-  const [vertical, setVertical] = useState(() => matchMedia(mobileQuery).matches)
-  const [ratios, setRatios] = useState(() => ({ true: readRatio(true), false: readRatio(false) }))
+function Panels({ pdf, board, vertical, view, saveView }) {
+  const [draft, resize] = useState(null)
   const panel = useRef(null)
-  const ratio = ratios[vertical]
-  useEffect(() => {
-    const query = matchMedia(mobileQuery)
-    const change = () => setVertical(query.matches)
-    query.addEventListener('change', change)
-    return () => query.removeEventListener('change', change)
-  }, [])
-  function adjust(value) {
+  const ratio = draft ?? view.ratio
+  const folded = view.folded
+  function adjust(value, dragging = false) {
     const next = Math.min(75, Math.max(25, Math.round(value)))
-    setRatios({ ...ratios, [vertical]: next })
-    try { localStorage.setItem('reader-ratio-' + vertical, next) } catch { /* In-memory sizing is fine. */ }
+    if (dragging) return resize(next)
+    resize(null)
+    saveView({ ratio: next })
   }
   return <div ref={panel} className={'reader-panels' + (vertical ? ' vertical' : '') + (folded ? ' folded' : '')}
     style={{ '--ratio': ratio + '%' }}>
@@ -85,8 +86,8 @@ function Panels({ pdf, board, folded }) {
         onPointerMove={e => {
           if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
           const r = panel.current.getBoundingClientRect()
-          adjust(100 * (vertical ? (r.bottom - e.clientY) / r.height : (r.right - e.clientX) / r.width))
-        }} onDoubleClick={() => adjust(defaultRatio(vertical))}
+          adjust(100 * (vertical ? (r.bottom - e.clientY) / r.height : (r.right - e.clientX) / r.width), true)
+        }} onLostPointerCapture={() => { if (draft !== null) adjust(draft) }} onDoubleClick={() => adjust(defaultRatio(vertical))}
         onKeyDown={e => {
           const delta = { ArrowLeft: 3, ArrowUp: 3, ArrowRight: -3, ArrowDown: -3 }[e.key]
           if (delta) { e.preventDefault(); adjust(ratio + delta) }
@@ -101,7 +102,36 @@ export default function Reader({ shelf, showDrive, exit }) {
   const { id, file } = reader
   const book = shelf.find(id)
   const { page } = locationOf(book)
-  const [folded, fold] = useState(false)
+  const [vertical, setVertical] = useState(() => matchMedia(mobileQuery).matches)
+  const [full, setFull] = useState(false)
+  const [notice, report] = useState('')
+  useEffect(() => {
+    if (!notice) return
+    const id = setTimeout(() => report(''), 2200)
+    return () => clearTimeout(id)
+  }, [notice])
+  const viewKey = vertical ? 'view:vertical' : 'view:wide'
+  const view = valueOf(book, viewKey) || { zoom: 1, ratio: readRatio(vertical) }
+  const folded = view.folded
+  const saveView = patch => update({ [viewKey]: { ...view, ...patch } })
+  useEffect(() => trackReading(shelf, id, page), [shelf, id, page])
+  useEffect(() => {
+    const query = matchMedia(mobileQuery)
+    const change = () => setVertical(query.matches)
+    const sync = () => setFull(!!document.fullscreenElement)
+    query.addEventListener('change', change)
+    document.addEventListener('fullscreenchange', sync)
+    return () => {
+      query.removeEventListener('change', change)
+      document.removeEventListener('fullscreenchange', sync)
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    }
+  }, [])
+  function fullscreen() {
+    setFull(!full)
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    else if (!full) document.documentElement.requestFullscreen?.().catch(() => {})
+  }
   const [modal, setModal] = useState('')
   const close = () => setModal('')
   const update = changes => shelf.change(id, changes)
@@ -109,7 +139,7 @@ export default function Reader({ shelf, showDrive, exit }) {
   const updateBoard = useCallback(board => shelf.change(id, { ['board:' + page]: board }), [shelf, id, page])
   const mark = 'mark:' + page
   const marked = !!valueOf(book, mark)
-  return <div className="reader">
+  return <div className={'reader' + (full ? ' immersive' : '')}>
     <div className="reader-heading">
       <Tool icon={ArrowLeft} label="서재로 돌아가기" onClick={exit}><span>서재</span></Tool>
       <h1>{titleOf(book)}</h1>
@@ -119,11 +149,25 @@ export default function Reader({ shelf, showDrive, exit }) {
         onClick={() => setModal('memo')}><span>메모</span></Tool>
       <Tool icon={NotebookText} label="학습 기록" onClick={() => setModal('notes')}><span>학습 기록</span></Tool>
       <Tool icon={folded ? ChessKnight : PanelRightClose} label={folded ? '체스판 펼치기' : '체스판 접기'}
-        onClick={() => fold(!folded)}><span>{folded ? '체스판 펼치기' : '체스판 접기'}</span></Tool>
+        onClick={() => saveView({ folded: !folded })}><span>{folded ? '체스판 펼치기' : '체스판 접기'}</span></Tool>
     </div>
-    <Panels folded={folded} pdf={<PdfPane file={file} book={book} navigate={go} />}
-      board={<StudyBoard key={page} board={boardAt(book, page)} update={updateBoard} />} />
+    <Panels vertical={vertical} view={view} saveView={saveView}
+      pdf={<PdfPane file={file} book={book} navigate={go} update={update} full={full} fullscreen={fullscreen}
+        view={view} viewKey={viewKey} saveView={saveView} scan={(doc, page) => setModal({ doc, page })} />}
+      board={<StudyBoard key={page} board={boardAt(book, page)} update={updateBoard}
+        onQuiz={line => setModal({ line, page })} />} />
+    {modal.doc && <DiagramScan doc={modal.doc} page={modal.page} close={close} apply={(fen, orientation) => {
+      update({ ['board:' + modal.page]: { ...moveBoard(boardAt(book, modal.page), { type: 'edit', fen }), orientation },
+        [viewKey]: { ...view, folded: false } })
+      close()
+    }} />}
+    {modal.line && <CreateCard board={modal.line} close={close} save={card => {
+      update({ ['quiz:' + modal.page + ':' + crypto.randomUUID()]: card })
+      report('연습 탭의 내 문제에 저장했어요.')
+      close()
+    }} />}
     {modal === 'memo' && <Notes book={book} update={update} close={close} />}
     {modal === 'notes' && <Notebook book={book} update={update} go={go} close={close} />}
+    {notice && <div className="study-notice" role="status">{notice}</div>}
   </div>
 }

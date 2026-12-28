@@ -16,7 +16,7 @@ export function OpenLinkedPdf({ shelf, book }) {
     <ReadAccess />
     <div className="modal-actions">
       <button className="quiet-btn" onClick={close}>취소</button>
-      <button className="forest-btn" onClick={() => shelf.open(book.id, true)}>읽기 허용하고 열기</button>
+      <button className="forest-btn" onClick={() => shelf.open(book.id, true, book.targetPage)}>읽기 허용하고 열기</button>
     </div>
   </Modal>
 }

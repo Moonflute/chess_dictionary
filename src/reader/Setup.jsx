@@ -13,7 +13,7 @@ function Shape({ symbol }) {
   return <span className="piece"><Piece /></span>
 }
 
-export default function Setup({ fen, orientation, apply, close }) {
+export default function Setup({ fen, orientation, apply, close, unsure = [] }) {
   const [input, update] = useState(fen)
   const [selected, select] = useState('K')
   const [advanced, toggle] = useState(false)
@@ -45,7 +45,7 @@ export default function Setup({ fen, orientation, apply, close }) {
     <div className="board-size">
       <div className="board" role="group" aria-label="기물 배치">
         {boardSquares(orientation).map((s, i) => <button key={s} className={'square ' + ((i + Math.floor(i / 8)) % 2 ? 'dark' : 'light')}
-          aria-label={s + ' ' + name(pieces[s])} onClick={() => put(s)}>
+          data-uncertain={unsure.includes(s) || undefined} aria-label={s + ' ' + name(pieces[s])} onClick={() => put(s)}>
           {pieces[s] && <Shape symbol={pieces[s]} />}
           {i % 8 === 0 && <span className="rank">{s[1]}</span>}
           {i >= 56 && <span className="file">{s[0]}</span>}

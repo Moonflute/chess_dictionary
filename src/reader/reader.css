@@ -120,3 +120,67 @@
   .setup-bottom button { padding-inline: 5px }
   .move-strip > span { font-size: 11px }
 }
+
+.reader.immersive { grid-template-rows: minmax(0,1fr) }
+.immersive .reader-heading { display: none }
+.pdf-page { overflow: hidden }
+.page-surface, .ink-layer { position: absolute; inset: 0; width: 100%; height: 100% }
+.ink-layer { pointer-events: none; fill: none; mix-blend-mode: multiply }
+.ink-layer:is(.highlight,.pen,.underline,.erase) { pointer-events: auto; touch-action: none; cursor: crosshair }
+.ink-layer polyline { pointer-events: none }
+.ink-layer.erase polyline { pointer-events: stroke; cursor: cell }
+.pdf-top { background: var(--sheet); container: pdf / inline-size; border-bottom: 1px solid var(--line) }
+.page-actions, .ink-tools, .ink-colors, .scan-options { display: flex; align-items: center; justify-content: space-evenly; gap: 4px }
+.page-actions, .ink-tools { min-height: 42px; padding: 1px 6px }
+.ink-colors { gap: 6px; padding: 4px }
+.ink-colors button { width: 20px; height: 20px; border-radius: 50% }
+.ink-colors [aria-pressed=true] { box-shadow: 0 0 0 2px var(--sheet),0 0 0 3px var(--forest) }
+.ink-picker { display: none; width: 38px; height: 38px }
+.ink-picker i { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 2px var(--sheet),0 0 0 3px var(--line) }
+.ink-tools .ink-colors { gap: 9px }
+.ink-tools .ink-colors button { width: 25px; height: 25px }
+@container pdf (max-width: 480px) {
+  .pdf-tools { padding-inline: 4px; gap: 0 }
+  .pdf-top .study-tool { min-width: 31px; padding-inline: 4px; font-size: 13px; gap: 4px }
+  .ink-tools, .page-actions { gap: 0; padding-inline: 2px }
+  .ink-tools .study-tool { min-width: min(42px, 11.2cqw) }
+  .ink-picker { display: inline-flex }
+  .ink-tools:not(.picking) .ink-colors, .ink-tools.picking .study-tool { display: none }
+  .ink-tools.picking .ink-colors { gap: 4cqw }
+  .ink-tools.picking .ink-colors button { width: 30px; height: 30px }
+}
+@container pdf (max-width: 364px) {
+  .ink-tools .study-tool:last-child { font-size: 0; gap: 0 }
+}
+@container pdf (max-width: 350px) {
+  .pdf-top .study-tool { min-width: 26px; padding-inline: 2px; font-size: 12px }
+  .pdf-tools input { width: 33px }
+  .pdf-tools form { gap: 2px }
+}
+@container pdf (max-width: 290px) {
+  .ink-tools { flex-wrap: wrap }
+  .pdf-tools .zoom-label { display: none }
+  .page-actions .study-tool { font-size: 0; gap: 0 }
+}
+.scan-image { position: relative; margin: 14px auto; overflow: hidden; touch-action: none; cursor: crosshair; user-select: none }
+.scan-image canvas { display: block; width: 100% }
+.scan-image > div { position: absolute; aspect-ratio: 1; outline: 2px solid #fb9631; box-shadow: 0 0 0 100vmax #142d2466;
+  background: linear-gradient(90deg,#ffaf44aa 1px,transparent 1px), linear-gradient(#ffaf44aa 1px,transparent 1px); background-size: 12.5% 12.5% }
+.scan-options { justify-content: space-between }
+.scan-options label { margin: 0 }
+.scan-modal .setup { height: clamp(400px, 62dvh, 580px); padding: 0 }
+.setup .square[data-uncertain]::after { content: ''; position: absolute; inset: 0; border: 3px solid #fa801c; pointer-events: none }
+.study-board .board-toolbar { gap: 3px }
+.board-toolbar .ink-colors { margin-right: auto }
+.board-toolbar strong { white-space: nowrap; gap: 5px }
+.board.drawing .square, .board.drawing { touch-action: none; cursor: crosshair }
+@container (max-width: 495px) {
+  .board-toolbar .study-tool { min-width: 33px; padding-inline: 4px; gap: 4px }
+  .board-toolbar .study-tool span { display: none }
+}
+@container (max-width: 340px) {
+  .study-board .board-toolbar { gap: 0 }
+  .board-toolbar .study-tool { min-width: 29px; padding-inline: 2px }
+  .board-toolbar strong { font-size: 12px; white-space: normal }
+  .board-toolbar strong .stone { display: none }
+}

@@ -8,6 +8,8 @@ import { DriveImport, OpenLinkedPdf } from './DriveImport'
 import { entriesFor, lastRead, locationOf, titleOf, valueOf } from './study'
 
 const icons = { B: ChessBishop, N: ChessKnight, R: ChessRook, K: ChessKing }
+const statuses = { planned: '읽을 예정', reading: '읽는 중', done: '완독' }
+const metadata = book => valueOf(book,'bookmeta') || { tags: '', status: lastRead(book) ? 'reading' : 'planned' }
 function LinkedCover({ book }) {
   const seed = [...book.fileId].reduce((n, char) => n + char.charCodeAt(0), 0)
   const Piece = Object.values(icons)[seed % 4]
@@ -38,6 +40,7 @@ function Cover({ book }) {
 
 function BookOptions({ book, shelf, close }) {
   const [title, rename] = useState(titleOf(book))
+  const [meta, change] = useState(() => metadata(book))
   const hidden = valueOf(book, 'hidden')
   const modify = changes => { shelf.change(book.id, changes); close() }
   function download() {
@@ -52,7 +55,11 @@ function BookOptions({ book, shelf, close }) {
   return <Modal title="도서 관리" close={close}>
     <label>책 제목<input value={title} onChange={e => rename(e.target.value)} /></label>
     <p>{book.sample ? '예제 도서' : book.fileId ? 'Google Drive' : '이 기기'} · {book.count}쪽 · 학습 기록 {entriesFor(book).length}쪽</p>
-    <button className="forest-btn wide" disabled={!title.trim()} onClick={() => modify({ title: title.trim() })}>제목 저장</button>
+    <label>독서 상태<select value={meta.status} onChange={e => change({ ...meta, status: e.target.value })}>
+      {Object.entries(statuses).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+    </select></label>
+    <label>태그<input value={meta.tags} placeholder="전술, 중반, 복습" onChange={e => change({ ...meta, tags:e.target.value })} /></label>
+    <button className="forest-btn wide" disabled={!title.trim()} onClick={() => modify({ title: title.trim(), bookmeta: meta })}>변경 저장</button>
     <div className="modal-actions">
       <button className="quiet-btn" onClick={download}>학습 기록 내보내기</button>
       <button className="quiet-btn" onClick={() => modify({ hidden: !hidden })}>{hidden ? '서재로 복원' : '도서 숨기기'}</button>
@@ -83,9 +90,9 @@ export default function Library({ shelf, showDrive }) {
   const filtered = visible.filter(book => {
     if (filter === 'personal' && book.sample) return false
     if (filter === 'sample' && !book.sample) return false
-    if (filter === 'reading' && !lastRead(book)) return false
+    if (statuses[filter] && filter !== metadata(book).status) return false
     if (filter === 'marks' && !entriesFor(book).some(row => row.mark)) return false
-    return (titleOf(book) + ' ' + (book.subject || '')).toLowerCase().includes(query.trim().toLowerCase())
+    return [titleOf(book),book.subject,metadata(book).tags].join(' ').toLowerCase().includes(query.trim().toLowerCase())
   })
   function add(files) {
     if (!files.length || busy) return
@@ -134,13 +141,14 @@ export default function Library({ shelf, showDrive }) {
         <div className="dropdown">
           <select aria-label="도서 필터" value={filter} onChange={e => setFilter(e.target.value)}>
             <option value="all">전체 도서</option><option value="personal">내 PDF</option>
-            <option value="reading">읽는 중</option><option value="marks">북마크</option>
+            {Object.entries(statuses).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+            <option value="marks">북마크</option>
             {catalog && <option value="sample">예제 도서</option>}<option value="hidden">숨긴 도서</option>
           </select>
           <ChevronDown size={16} /><span>{filtered.length}</span>
         </div>
         <div className="shelf-search">
-          <Search size={17} /><input placeholder="책 제목 검색" aria-label="책 제목 검색" type="search"
+          <Search size={17} /><input placeholder="제목·태그 검색" aria-label="책 제목 검색" type="search"
             value={query} onChange={e => search(e.target.value)} />
         </div>
         <div className="layout-buttons">
@@ -154,6 +162,7 @@ export default function Library({ shelf, showDrive }) {
             <Cover book={book} />
             <div className="book-detail">
               <strong>{titleOf(book)}</strong>
+              {valueOf(book,'bookmeta') && <small className="book-meta">{statuses[metadata(book).status]} {metadata(book).tags}</small>}
               <div>
                 {entriesFor(book).some(row => row.mark) && <Bookmark size={14} fill="currentColor" />}
                 {book.sample ? '예제' : book.fileId ? 'Drive' : '이 기기'} · {book.linked

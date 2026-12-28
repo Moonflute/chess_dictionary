@@ -1,5 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Maximize, MoveHorizontal, Minus, Plus, RotateCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Maximize, MoveHorizontal, Minus, Plus, RotateCw, Highlighter, ScanLine, Crop, Expand, Shrink } from 'lucide-react'
+import Ink, { InkTools } from './Ink'
+import { contentBox } from './crop'
+import { colors } from '../learning/records'
 import { loadPdf, paint } from './pdf'
 import { Tool } from './controls'
 import { locationOf } from './study'
@@ -19,11 +22,13 @@ function Paper({ doc, number, width, measure }) {
         page = await doc.getPage(number)
         if (cancelled) return
         const size = page.getViewport({ scale: 1 })
-        measure(number, size.height / size.width)
         const canvas = document.createElement('canvas')
         render = paint(page, canvas, width, Math.max(1.5, devicePixelRatio))
         await render.promise
-        if (!cancelled) container.replaceChildren(canvas)
+        if (!cancelled) {
+          measure(number, size.height / size.width, contentBox(canvas))
+          container.replaceChildren(canvas)
+        }
       } catch {
         if (!cancelled) fail(true)
       }
@@ -58,31 +63,51 @@ function PageNumber({ page, count, jump }) {
   </form>
 }
 
-function Pages({ doc, firstRatio, book, navigate }) {
+function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, full, fullscreen }) {
   const { page, offset } = locationOf(book)
   const area = useRef(null)
   const pinch = useRef(null)
   const anchor = useRef(null)
-  const [zoom, setZoom] = useState(1)
-  const [fit, setFit] = useState(false)
+  const [zoom, setZoom] = useState(view.zoom)
+  const [fit, setFit] = useState(!!view.fit)
+  const [tool, setTool] = useState('')
+  const [color, setColor] = useState(colors[0])
+  const [history, setHistory] = useState({ past: [], future: [] })
+  const trim = view.trim
+  function commit(key, value) {
+    const change = { key, before: book.fields[key]?.value ?? null, value }
+    setHistory(old => ({ past: [...old.past.slice(-99), change], future: [] }))
+    update({ [key]: value })
+  }
+  function step(redo) {
+    const { past, future } = history
+    const change = redo ? future[0] : past.at(-1)
+    const changedPage = Number(change.key.split(':')[1])
+    if (changedPage !== page) jump(changedPage)
+    update({ [change.key]: redo ? change.value : change.before })
+    setHistory(redo ? { past: [...past, change], future: future.slice(1) }
+      : { past: past.slice(0,-1), future: [change, ...future] })
+  }
   const [box, resize] = useState({ width: 0, height: 0 })
   const [ratios, setRatios] = useState({})
-  const [measure] = useState(() => (n, ratio) => setRatios(old =>
-    old[n] === ratio || ratio === firstRatio ? old : { ...old, [n]: ratio }))
+  const [measure] = useState(() => (n, ratio, crop) => setRatios(old =>
+    old[n] ? old : { ...old, [n]: { ratio, crop } }))
   const gap = 12
   const available = Math.max(1, box.width - gap * 2)
-  const ratio = ratios[page] || firstRatio
+  const active = ratios[page]
+  const ratio = active ? active.ratio * (trim ? active.crop.h / active.crop.w : 1) : firstRatio
   const width = Math.max(1, Math.floor(fit ? Math.min(available, (box.height - 2 * gap) / ratio) : available * zoom))
   const { pages, height } = useMemo(() => {
     const pages = []
     let height = 0
     for (let i = 1; i <= doc.numPages; i++) {
-      const h = Math.round(width * (ratios[i] || firstRatio))
-      pages.push({ number: i, top: height, h })
+      const crop = trim && ratios[i]?.crop
+      const h = Math.round(width * (ratios[i]?.ratio || firstRatio) * (crop ? crop.h/crop.w : 1))
+      pages.push({ number: i, top: height, h, crop })
       height += h + gap
     }
     return { pages, height }
-  }, [doc.numPages, width, ratios, firstRatio])
+  }, [doc.numPages, width, ratios, firstRatio, trim])
   // Allow the last page to stay at the top even when folding the board makes
   // the viewport taller than one whole page. A resize must not turn the page.
   const scrollHeight = Math.max(height + gap, pages.at(-1).top + box.height)
@@ -123,6 +148,7 @@ function Pages({ doc, firstRatio, book, navigate }) {
     }
     setFit(false)
     setZoom(next)
+    if (!pinch.current) saveView({ zoom: next, fit: false })
   }
   function distance(touches) {
     return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY)
@@ -132,7 +158,7 @@ function Pages({ doc, firstRatio, book, navigate }) {
     navigate(n, 0)
   }
   return <div className="pdf-pane">
-    <div className="pdf-tools">
+    <div className="pdf-top"><div className="pdf-tools">
       <div>
         <Tool label="이전 페이지" icon={ChevronLeft} disabled={page === 1} onClick={() => jump(page - 1)} />
         <PageNumber key={page} page={page} count={doc.numPages} jump={jump} />
@@ -143,12 +169,20 @@ function Pages({ doc, firstRatio, book, navigate }) {
         <button className="zoom-label" onClick={() => scaleBy(1)} title="너비에 맞추기">{Math.round(width / available * 100)}%</button>
         <Tool label="확대" icon={Plus} disabled={width / available >= 4} onClick={() => scaleBy(width / available + .2)} />
         <Tool label={fit ? '너비에 맞추기' : '한 페이지 보기'} icon={fit ? MoveHorizontal : Maximize}
-          onClick={() => { setFit(!fit); setZoom(1); jump(page) }} />
+          onClick={() => { setFit(!fit); setZoom(1); saveView({ zoom: 1, fit: !fit }); jump(page) }} />
       </div>
     </div>
+    {tool ? <InkTools tool={tool} setTool={setTool} color={color} setColor={setColor}
+      undo={history.past.length ? () => step(false) : null} redo={history.future.length ? () => step(true) : null}
+      close={() => setTool('')} /> : <div className="page-actions">
+      <Tool label="필기" icon={Highlighter} onClick={() => { setTool('highlight'); setColor(colors[0]) }}>필기</Tool>
+      <Tool label="체스판 인식" icon={ScanLine} onClick={() => scan(doc, page)}>판 인식</Tool>
+      <Tool label="여백 자르기" aria-pressed={!!trim} icon={Crop} onClick={() => saveView({ trim: !trim })}>여백</Tool>
+      <Tool label={full ? '전체화면 종료' : '전체화면'} icon={full ? Shrink : Expand} onClick={fullscreen}>{full ? '종료' : '전체화면'}</Tool>
+    </div>}</div>
     <div className="pdf-scroll" ref={area} tabIndex={0} role="region" aria-label="PDF 본문" onScroll={scroll}
       onTouchStart={e => {
-        if (e.touches.length === 2) pinch.current = { d: distance(e.touches), z: width / available }
+        if (!tool && e.touches.length === 2) pinch.current = { d: distance(e.touches), z: width / available }
       }}
       onTouchMove={e => {
         if (e.touches.length !== 2 || !pinch.current) return
@@ -156,12 +190,19 @@ function Pages({ doc, firstRatio, book, navigate }) {
         const [a, b] = e.touches
         scaleBy(pinch.current.z * distance(e.touches) / pinch.current.d,
           (a.clientX + b.clientX) / 2 - rect.left, (a.clientY + b.clientY) / 2 - rect.top)
-      }} onTouchEnd={() => { pinch.current = null }}>
+      }} onTouchEnd={() => {
+        if (pinch.current) saveView({ zoom, fit: false })
+        pinch.current = null
+      }} onTouchCancel={() => { pinch.current = null }}>
       {box.width > 0 && <div className="pages" style={{ height: scrollHeight, width: width + gap * 2 }}>
         {pages.filter(p => p.top + p.h > top - box.height * .7 && p.top < top + box.height * 1.7).map(p =>
           <div key={p.number} className="pdf-page" aria-label={p.number + '쪽'}
             style={{ top: p.top + gap, width, height: p.h }}>
-            <Paper doc={doc} number={p.number} width={width} measure={measure} />
+            <div className="page-surface" style={p.crop ? { width: 100/p.crop.w + '%', height: 100/p.crop.h + '%',
+              left: -100*p.crop.x/p.crop.w + '%', top: -100*p.crop.y/p.crop.h + '%' } : {}}>
+              <Paper doc={doc} number={p.number} width={Math.round(width/(p.crop?.w || 1))} measure={measure} />
+              <Ink book={book} number={p.number} commit={commit} tool={tool} color={color} />
+            </div>
           </div>)}
       </div>}
     </div>
@@ -184,5 +225,5 @@ export default function PdfPane({ file, ...props }) {
     return () => { cancelled = true; task?.destroy() }
   }, [file])
   if (!pdf) return <div className="pane-status" role="status">{error || 'PDF 여는 중…'}</div>
-  return <Pages {...props} {...pdf} />
+  return <Pages key={props.viewKey} {...props} {...pdf} />
 }

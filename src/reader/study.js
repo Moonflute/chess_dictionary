@@ -21,9 +21,22 @@ export function lineOf({ fen, moves, cursor }) {
   return { fen, moves, cursor }
 }
 
+// Keep full continuations, not just the prefix preceding a fork.
+function switchLine(board, next) {
+  const same = (a, b) => a.fen === b.fen && a.moves.join(' ') === b.moves.join(' ')
+  const branches = (board.branches || []).filter(b => !same(b, next) && !same(b, board))
+  if (!same(next, board) && (board.moves.length || board.fen !== DEFAULT_POSITION)) branches.unshift(lineOf(board))
+  return { ...board, ...lineOf(next), branches }
+}
+
 export function moveBoard(board, action) {
   switch (action.type) {
-    case 'play': return { ...board, ...play(board, action.san) }
+    case 'play': {
+      const next = { ...board, ...play(board, action.san) }
+      return board.cursor < board.moves.length && board.moves[board.cursor] !== action.san
+        ? switchLine(board, next) : next
+    }
+    case 'branch': return switchLine(board, action.line)
     case 'seek': return seek(board, action.cursor)
     case 'save': return { ...board, base: lineOf(board) }
     case 'note':
@@ -34,9 +47,9 @@ export function moveBoard(board, action) {
       if (base.fen === board.fen && base.moves.slice(0, base.cursor).every((m, i) => board.moves[i] === m)) {
         return seek(board, base.cursor)
       }
-      return { ...board, ...base }
+      return switchLine(board, base)
     }
-    case 'edit': return { ...board, fen: action.fen, moves: [], cursor: 0 }
+    case 'edit': return switchLine(board, { fen: action.fen, moves: [], cursor: 0 })
     case 'flip': return { ...board, orientation: board.orientation === 'white' ? 'black' : 'white' }
     default: return board
   }
@@ -114,9 +127,11 @@ export function entriesFor(book) {
   for (const [key, { value }] of Object.entries(book.fields)) {
     const [type, number] = key.split(':')
     const page = Number(number)
-    if (!page || !value || (type === 'board' && !value.moves.length && !value.base && value.fen === DEFAULT_POSITION)) continue
+    if (!page || !value || !['note','board','memo','mark','ink','quiz'].includes(type) ||
+      (type === 'board' && !value.moves.length && !value.base && !value.branches?.length && !value.shapes?.length && value.fen === DEFAULT_POSITION)) continue
     const row = pages.get(page) || { page, notes: [] }
     if (type === 'note') row.notes.push(value)
+    else if (type === 'ink' || type === 'quiz') row[type] = (row[type] || 0) + 1
     else row[type] = value
     pages.set(page, row)
   }

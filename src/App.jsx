@@ -9,6 +9,11 @@ import { SampleFilter, MoveStats } from './Rapid'
 import { moveLabel, notation, play, positionKey, replay, seek, start } from './position'
 import { candidates, displayName, guideMatch, lookup, rapidStats, search, searchGuide, searchIndex, videoLine } from './library'
 import { BookOpen, LibraryBig, Presentation, Target, CircleHelp, LogOut, Upload, X } from 'lucide-react'
+import { ChartColumn, Cpu } from 'lucide-react'
+import Analysis from './learning/Analysis'
+import Review from './learning/Review'
+import Stats from './learning/Stats'
+import { startingBoard } from './reader/study'
 import { Shelf } from './reader/shelf'
 import Library from './reader/Library'
 import { DriveButton, DriveSettings } from './reader/DriveSettings'
@@ -16,6 +21,8 @@ import { Modal, Tool as StudyTool } from './reader/controls'
 import StudyHub from './StudyHub'
 import './App.css'
 import './reader/library.css'
+import './reader/reader.css'
+import './learning/learning.css'
 
 const Reader = lazy(() => import('./reader/Reader'))
 
@@ -508,6 +515,7 @@ function Workspace({ data, pwa, tab, selectTab, storage }) {
 const tabs = [
   ['library', '서재', LibraryBig], ['dictionary', '오프닝 사전', BookOpen],
   ['lectures', '강의', Presentation], ['practice', '연습', Target],
+  ['analysis', '분석', Cpu], ['stats', '통계', ChartColumn],
 ]
 
 function StudyPack({ shelf, back }) {
@@ -517,7 +525,7 @@ function StudyPack({ shelf, back }) {
     <section className="study-pack">
       <BookOpen size={32} />
       <h1>오프닝 학습 자료</h1>
-      <p>오프닝 사전, 강의, 연습과 예제 4권을 쓰려면 <b>Chess-Study.chess</b> 파일을 한 번만 등록하세요.
+      <p>오프닝 사전, 강의, 오프닝 연습과 예제 4권을 쓰려면 <b>Chess-Study.chess</b> 파일을 한 번만 등록하세요.
         내 Drive에 저장돼 다른 기기에서도 열립니다.</p>
       <p>내 PDF를 읽거나 Drive 폴더를 연결할 때는 이 파일이 필요 없어요.</p>
       <input type="file" hidden ref={input} onChange={e => {
@@ -541,6 +549,14 @@ export default function App({ session, logout, pwa }) {
   const [shelf] = useState(() => new Shelf(session))
   const { reader, storageError, error, syncError, catalog } = useSyncExternalStore(shelf.subscribe, shelf.snapshot)
   const [tab, selectTab] = useState(() => location.pathname.endsWith('/3d.html') ? 'dictionary' : 'library')
+  const [opening, setOpening] = useState(false)
+  const [analysis, analyze] = useState(startingBoard)
+  const review = tab === 'practice' && !opening
+  const packTab = !review && ['dictionary','lectures','practice','exercise'].includes(tab)
+  function source(id,page) {
+    switchTab('library')
+    shelf.open(id,false,page)
+  }
   const [modal, show] = useState('')
   const showDrive = () => { shelf.set({ error: '' }); show('drive') }
   const close = () => show('')
@@ -579,8 +595,17 @@ export default function App({ session, logout, pwa }) {
     {tab === 'library' && (reader ? <Suspense fallback={<div className="loading">책을 여는 중…</div>}>
       <Reader shelf={shelf} showDrive={showDrive} exit={() => window.history.back()} />
     </Suspense> : <Library shelf={shelf} showDrive={showDrive} />)}
-    {catalog ? <Workspace data={catalog.data} storage={session.storage} pwa={pwa} tab={tab} selectTab={selectTab} />
-      : tab !== 'library' && <StudyPack shelf={shelf} back={() => switchTab('library')} />}
+    {tab === 'practice' && <div className="practice-switch">
+      <div className="learn-switch">
+        <button aria-pressed={!opening} onClick={() => setOpening(false)}>내 문제</button>
+        <button aria-pressed={opening} onClick={() => setOpening(true)}>오프닝 연습</button>
+      </div>
+    </div>}
+    {review && <Review shelf={shelf} source={source} library={() => switchTab('library')} />}
+    {tab === 'stats' && <Stats shelf={shelf} source={source} />}
+    {tab === 'analysis' && <Analysis board={analysis} update={analyze} />}
+    {catalog ? <Workspace data={catalog.data} storage={session.storage} pwa={pwa} tab={packTab ? tab : 'library'} selectTab={selectTab} />
+      : packTab && <StudyPack shelf={shelf} back={() => switchTab('library')} />}
     {modal === 'help' && <Modal title="체스 서재 사용법" close={close}>
       <p>‘Drive에서 추가’로 책이 든 폴더를 연결하면 서재를 열 때 새 PDF를 찾습니다. 기기에 있는 책은 ‘PDF 추가’로 선택하세요.</p>
       <p>오프닝 사전 탭에서 학습 자료를 등록하면 예제 4권도 볼 수 있습니다. 사이트 데이터를 지우기 전 Drive 동기화를 확인하세요.</p>
@@ -589,6 +614,11 @@ export default function App({ session, logout, pwa }) {
       <p>기물을 탭한 뒤 도착 칸을 탭하거나 끌어 두세요. ‘배치 편집’에서 기물과 칸을 선택하고 둘 차례를 정합니다. 같은 기물을 다시 놓으면 지워집니다.</p>
       <p>‘기준 저장’ 후 다른 수를 시험하고 ‘복귀’로 돌아오세요. 페이지를 넘기면 수순이 이어지고 다시 방문하면 해당 쪽의 기록이 열립니다.</p>
       <p>‘메모’에서 페이지와 현재 위치에 각각 기록하세요. ‘학습 기록’에서 북마크와 기보, 메모를 다시 열 수 있습니다.</p>
+      <p>‘필기’에서 형광펜, 펜, 밑줄과 색을 선택하세요. 지우개로 한 획씩 지우고 완료를 누르면 다시 스크롤할 수 있어요. 원본 PDF는 그대로입니다.</p>
+      <p>‘판 인식’에서 격자가 어긋나면 판을 드래그해 다시 지정하세요. ‘기물 인식’ 후 배치와 차례, 캐슬링을 확인하고 적용하세요.</p>
+      <h3>분석과 복습</h3>
+      <p>체스판 위 칩 아이콘으로 Stockfish를 실행하고, 목록에 +가 있는 버튼으로 복습 문제를 만드세요. 연습 탭의 ‘내 문제’에서 다시 풀 수 있어요.</p>
+      <p>통계에서 독서 시간과 복습 결과를 보고, 필기한 페이지로 돌아가거나 기록을 백업할 수 있어요.</p>
       <h3>체스판 테마</h3><ThemeSwitch />
       <InstallHelp {...pwa} />
     </Modal>}

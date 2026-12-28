@@ -133,7 +133,7 @@ export class Shelf {
       (added ? added + '권을 새로 추가했습니다.' : '도서 목록을 새로고침했습니다.') })
   }
 
-  async open(id, allowFolder = false) {
+  async open(id, allowFolder = false, targetPage) {
     if (this.state.busy || this.state.loading) return
     this.set({ busy: '책을 여는 중…', error: '', message: '', needPdf: null })
     try {
@@ -148,7 +148,7 @@ export class Shelf {
         if (!file) {
           const source = book.linked ? book : this.state.folders.flatMap(f => f.files).find(f => f.fileId === book.fileId)
           const drive = source ? this.drive.folderReader : this.drive
-          if (!drive) return this.set({ needPdf: book })
+          if (!drive) return this.set({ needPdf: { ...book, targetPage } })
           file = await drive.downloadPdf(book.fileId, source?.parent)
           const { inspectPdf } = await import('./pdf.js')
           const info = await inspectPdf(file)
@@ -161,7 +161,7 @@ export class Shelf {
         }
       }
       const latest = this.find(id)
-      const current = locationOf(latest)
+      const current = targetPage && targetPage <= latest.count ? { page: targetPage, offset: 0 } : locationOf(latest)
       const key = 'board:' + current.page
       this.change(id, { current, ...(!valueOf(latest, key) && { [key]: startingBoard }) })
       this.set({ reader: { id, file } })
@@ -170,7 +170,7 @@ export class Shelf {
   }
 
   schedule() {
-    if (!this.drive) return
+    if (!this.drive?.token) return
     clearTimeout(this.timer)
     this.timer = setTimeout(this.sync, 1400)
   }

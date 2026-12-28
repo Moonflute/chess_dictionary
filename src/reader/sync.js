@@ -1,11 +1,12 @@
 import { samples } from './samples.js'
 import { mergeFields, replayBoard } from './study.js'
+import { colors, validInk } from '../learning/records.js'
 
 const isSample = id => samples.some(s => s.id === id)
 const isId = id => typeof id === 'string' && /^[\w-]+$/.test(id)
 
 function validLine(line) {
-  if (typeof line.fen !== 'string' || !Array.isArray(line.moves) || !Number.isSafeInteger(line.cursor) ||
+  if (typeof line?.fen !== 'string' || !Array.isArray(line.moves) || !Number.isSafeInteger(line.cursor) ||
     line.cursor < 0 || line.cursor > line.moves.length || line.moves.some(move => typeof move !== 'string')) return false
   try { replayBoard({ ...line, cursor: line.moves.length }); return true }
   catch { return false }
@@ -22,10 +23,19 @@ export function readRecord(record, id) {
   for (const [key, field] of Object.entries(fields)) {
     if (!Number.isSafeInteger(field?.at)) continue
     const { value } = field
-    const [type, number] = key.split(':')
+    const [type, number, id, attempt] = key.split(':')
     if (key === 'current') {
       if (!Number.isSafeInteger(value?.page) || value.page > count || value.page < 1 ||
         !Number.isFinite(value.offset) || value.offset < -1 || value.offset > 1) continue
+    } else if (key === 'bookmeta') {
+      if (!['planned','reading','done'].includes(value?.status) || typeof value.tags !== 'string') continue
+    } else if (key === 'view:wide' || key === 'view:vertical') {
+      if (!value || !(value.zoom >= .5 && value.zoom <= 4) || !Number.isFinite(value.zoom) ||
+        !Number.isFinite(value.ratio) || value.ratio < 25 || value.ratio > 75 ||
+        ['trim','folded','fit'].some(k => value[k] !== undefined && typeof value[k] !== 'boolean')) continue
+    } else if (type === 'activity') {
+      if (!/^\d{4}-\d\d-\d\d$/.test(number) || !isId(id) || !Number.isSafeInteger(value?.seconds) ||
+        value.seconds < 0 || !Array.isArray(value.pages) || !value.pages.every(p => Number.isInteger(p) && p >= 1 && p <= count)) continue
     } else if (key === 'title' && typeof value === 'string') {
       // Title is independent of the PDF file name.
     } else if (key === 'hidden' && typeof value === 'boolean') {
@@ -34,8 +44,17 @@ export function readRecord(record, id) {
       if (type === 'memo' && typeof value !== 'string') continue
       if (type === 'mark' && typeof value !== 'boolean') continue
       if (type === 'board' && (!value || !validLine(value) || (value.base && !validLine(value.base)))) continue
+      if (type === 'board' && value.branches != null &&
+        (!Array.isArray(value.branches) || !value.branches.every(validLine))) continue
+      if (type === 'board' && value.shapes != null && (!Array.isArray(value.shapes) ||
+        !value.shapes.every(s => typeof s?.fen === 'string' && colors.includes(s.color) &&
+          typeof s.move === 'string' && /^[a-h][1-8][a-h][1-8]$/.test(s.move)))) continue
+      if (type === 'ink' && (!isId(id) || !validInk(value))) continue
+      if (type === 'quiz' && (!isId(id) || (value !== null && (!validLine(value) ||
+        !value.moves.length || typeof value.prompt !== 'string')))) continue
+      if (type === 'answer' && (!isId(id) || !isId(attempt) || typeof value !== 'boolean')) continue
       if (type === 'note' && value !== null && (typeof value?.text !== 'string' || !value.line || !validLine(value.line))) continue
-      if (!['board', 'memo', 'mark', 'note'].includes(type)) continue
+      if (!['board', 'memo', 'mark', 'note', 'ink', 'quiz', 'answer'].includes(type)) continue
     } else continue
     valid[key] = field
   }
