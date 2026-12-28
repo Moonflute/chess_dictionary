@@ -107,15 +107,36 @@ export function classifier(buffer) {
   }
 }
 
+// On empty hatched squares, ink varies across the lines but is nearly
+// constant along them. A piece interrupts that pattern in both directions.
+function plainHatching(gray, ox, oy) {
+  let left = 0, right = 0
+  for (let y=6; y<34; y++) for (let x=6; x<34; x++) {
+    const i = (oy+y)*320 + ox+x
+    left += Math.abs(gray[i-319] - gray[i+319])
+    right += Math.abs(gray[i-321] - gray[i+321])
+  }
+  return Math.max(left,right) > 28*28*18 && Math.min(left,right) < 28*28*4
+}
+
 // Input is a square crop, downsampled to 320 x 320 pixels.
-export function decode(gray, classify) {
+export function decode(gray, classify, mode = 'original') {
   const cells = []
+  const scale = mode === 'large' ? 1.12 : mode === 'small' ? .86 : 1
+  const shift = mode === 'left' ? -2 : mode === 'right' ? 2 : 0
   for (let tile=0; tile<64; tile++) {
     const ox = tile%8*40, oy = Math.floor(tile/8)*40
+    if (plainHatching(gray,ox,oy)) {
+      cells.push({ symbol:'.', score:1 })
+      continue
+    }
     const edge = [], input = new Float32Array(400)
     for (let y=0; y<20; y++) for (let x=0; x<20; x++) {
-      const i = (oy+y*2)*320 + ox+x*2
-      const value = (gray[i]+gray[i+1]+gray[i+320]+gray[i+321])/1020
+      const px = Math.round(19+(x*2-19)*scale) + shift
+      const py = Math.round(19+(y*2-19)*scale)
+      const i = (oy+Math.max(0,Math.min(38,py)))*320 + ox+Math.max(0,Math.min(38,px))
+      let value = (gray[i]+gray[i+1]+gray[i+320]+gray[i+321])/1020
+      if (mode === 'contrast') value = Math.min(1,Math.max(0,(value-.22)*1.7))
       input[y*20+x] = value
       if ((x<4 || x>=16) && (y<4 || y>=16)) edge.push(value)
     }
@@ -127,6 +148,55 @@ export function decode(gray, classify) {
     cells.push(classify(features))
   }
   return cells
+}
+
+// Prefer agreement across renderings. Use chess constraints only to rank
+// or reject guesses, never to invent a missing piece or the side to move.
+function plausibility(cells) {
+  let penalty = 0
+  for (const side of ['KQRBNP','kqrbnp']) {
+    const counts = [...side].map(symbol => cells.filter(c => c.symbol === symbol).length)
+    const [kings,queens,rooks,bishops,knights,pawns] = counts
+    const extra = Math.max(0,queens-1) + [rooks,bishops,knights].reduce((n,v) => n+Math.max(0,v-2),0)
+    const surplus = Math.max(0,counts.reduce((a,b) => a+b)-16,pawns+extra-8)
+    if (surplus > 2) return Infinity
+    penalty += 4*surplus
+    penalty += Math.abs(kings-1)*4
+  }
+  return penalty + cells.filter((c,i) => (i<8 || i>=56) && c.symbol.toLowerCase()==='p').length*3
+}
+
+export function scanCandidates(gray, classify) {
+  const variants = ['original','contrast','small','large'].map(mode => decode(gray,classify,mode))
+  const weights = [2, 1.25, 1, 1]
+  // Some print fonts are systematically off-center in the square.
+  if (plausibility(variants[0]) || variants[0].some(c => c.score < .75)) {
+    variants.push(decode(gray,classify,'left'), decode(gray,classify,'right'))
+    weights.push(1,1)
+  }
+  const votes = variants[0].map((_,i) => {
+    const scores = new Map()
+    variants.forEach((board,n) => {
+      const { symbol, score } = board[i]
+      scores.set(symbol,(scores.get(symbol) || 0) + weights[n]*score)
+    })
+    return scores
+  })
+  const best = votes.map((scores,i) => {
+    const [symbol] = [...scores].sort((a,b) => b[1]-a[1])[0]
+    const matches = variants.map(v => v[i]).filter(c => c.symbol === symbol)
+    return matches.reduce((a,b) => a.score > b.score ? a : b)
+  })
+  const unique = new Map()
+  for (const board of [best,...variants]) {
+    const key = board.map(c => c.symbol).join('')
+    const penalty = plausibility(board)
+    if (unique.has(key) || !Number.isFinite(penalty)) continue
+    const rank = board.reduce((sum,c,i) => sum+votes[i].get(c.symbol),0) - penalty*5
+    const cells = board.map((c,i) => votes[i].size > 1 ? { ...c, score:Math.min(c.score,.8) } : c)
+    unique.set(key,{ cells, rank, invalid: penalty > 0 })
+  }
+  return [...unique.values()].sort((a,b) => Number(a.invalid)-Number(b.invalid) || b.rank-a.rank).slice(0,3)
 }
 
 export function piecesFrom(cells, reverse) {

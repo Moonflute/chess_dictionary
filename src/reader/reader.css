@@ -49,9 +49,15 @@
 .board-toolbar .active { font-weight: bold; color: var(--forest); padding: 0 10px; border: 1px solid var(--line); border-radius: 7px }
 .board-size { container-type: size; display: grid; place-items: center; position: relative; min-height: 0 }
 .board-size .board { width: min(100cqw, 100cqh); flex-shrink: 0 }
+.move-row { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line) }
+.move-row > .study-tool {
+  flex: none; background: #e6efe6; color: var(--forest); gap: 5px; min-height: 34px;
+  font-size: 13px; padding: 0 10px; border: 1px solid #cbded0;
+}
+.move-row > .study-tool:hover { background: #d8e9db }
 .move-strip {
   display: flex; gap: 4px; align-items: center; overflow-x: auto; white-space: nowrap; min-width: 0; position: relative;
-  scrollbar-width: none; padding: 5px 0; font-size: 13px; height: 48px; margin-block: 4px; border-bottom: 1px solid var(--line);
+  scrollbar-width: none; padding: 5px 0; font-size: 13px; height: 48px; margin-block: 4px; flex: 1;
 }
 .move-strip > span { margin-inline: auto; color: var(--sub) }
 .move-strip button { border-radius: 5px; padding: 8px; font: 600 14px var(--mono); color: var(--forest) }
@@ -64,10 +70,22 @@
 .palette { display: grid; grid-template-columns: repeat(6, 1fr) 1fr; gap: 2px; width: min(100%, 370px); margin: 6px auto 0 }
 .palette > button { position: relative; height: clamp(28px, 4.8dvh, 45px); border-radius: 5px; background: #edece2 }
 .palette .piece { width: 100%; left: 0 }
+.palette button:not(.study-tool), .setup .square { touch-action: none; user-select: none; -webkit-touch-callout: none }
+.palette button:not(.study-tool), .setup .square.own { cursor: grab }
+.palette .study-tool[data-over] { background: #f7d4c9; color: #852a1b }
+.setup .board-size { z-index: 1 }
+.setup-hint {
+  position: absolute; pointer-events: none; text-align: center; border-radius: 9px; font-size: clamp(11px,4cqw,14px);
+  padding: 9px 12px; max-width: 96%; background: #173e33ec; color: white; line-height: 1.65;
+}
+.setup .board-toolbar .active { background: var(--forest); color: white; border: 0; min-height: 34px }
 .palette .study-tool { grid-area: 1/7/3/8; height: auto }
 .palette [aria-pressed=true], .setup-bottom [aria-pressed=true] { background: #d1e5d7; box-shadow: inset 0 0 0 1px #678b78 }
 .setup .square { cursor: pointer }
-.setup-bottom { margin-top: 4px }
+.setup-bottom { margin-top: 4px; white-space: nowrap }
+.turn-options { display: flex; gap: 4px }
+.turn-options .stone { width: 12px; height: 12px }
+.setup-bottom .turn-options button { min-height: 34px }
 .setup-bottom button { padding-inline: 10px; border-radius: 6px }
 .castling { display: grid; grid-template-columns: repeat(2,1fr); margin-block: 12px }
 .record-row { margin: 12px 0; padding: 6px 0; border-top: 1px solid var(--line) }
@@ -119,6 +137,9 @@
   .board-toolbar, .setup-bottom { font-size: 12px }
   .setup-bottom button { padding-inline: 5px }
   .move-strip > span { font-size: 11px }
+  .move-row > .study-tool { font-size: 12px; min-height: 30px; padding-inline: 6px }
+  .setup-bottom .stone { display: none }
+  .setup .board-toolbar .active { padding-inline: 6px }
 }
 
 .reader.immersive { grid-template-rows: minmax(0,1fr) }
@@ -168,7 +189,30 @@
   background: linear-gradient(90deg,#ffaf44aa 1px,transparent 1px), linear-gradient(#ffaf44aa 1px,transparent 1px); background-size: 12.5% 12.5% }
 .scan-options { justify-content: space-between }
 .scan-options label { margin: 0 }
-.scan-modal .setup { height: clamp(400px, 62dvh, 580px); padding: 0 }
+.scan-modal { --editor-height: clamp(400px, 60dvh, 580px) }
+.scan-modal .setup { height: var(--editor-height); padding: 0 }
+.scan-choices { display: flex; align-items: center; gap: 4px }
+.scan-choices button { min-height: 36px; padding: 0 9px; color: var(--forest); font-size: 13px; border-radius: 7px; white-space: nowrap }
+.scan-choices button:last-child { margin-left: auto; border: 1px solid var(--line); font-weight: 600 }
+.scan-choices [aria-pressed=true] { color: white; background: var(--forest) }
+.scan-draft { min-width: 0 }
+.scan-reference { min-width: 0; text-align: center; font-size: 14px; color: var(--forest) }
+.scan-reference strong { display: grid; place-items: center; height: 40px }
+.scan-reference canvas { display: block; margin-inline: auto; width: min(100%,var(--editor-height) - 48px); box-shadow: 0 0 0 1px var(--line) }
+@media (max-width: 759px) {
+  .scan-results.comparing .scan-draft { display: none }
+}
+@media (min-width: 760px) {
+  dialog.study-modal.scan-modal:has(.comparing) { width: min(930px,94vw) }
+  .scan-results.comparing { display: grid; grid-template-columns: 1fr 1fr; gap: 24px }
+  .scan-reference canvas { width: min(100%,var(--editor-height) - 183px) }
+}
+@media (max-width: 380px) {
+  .scan-choices { gap: 2px }
+  .scan-choices button { font-size: 12px; padding-inline: 6px }
+  .turn-options { gap: 1px }
+  .setup-bottom button { padding-inline: 5px }
+}
 .setup .square[data-uncertain]::after { content: ''; position: absolute; inset: 0; border: 3px solid #fa801c; pointer-events: none }
 .study-board .board-toolbar { gap: 3px }
 .board-toolbar .ink-colors { margin-right: auto }

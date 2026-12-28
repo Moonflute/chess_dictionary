@@ -35,13 +35,7 @@ export function verdict(before, after, last) {
 
 export function analyze(fen, previous, depth, send) {
   const positions = [fen, previous].filter(Boolean)
-  for (const position of positions) {
-    checkSetup(position)
-    for (const color of ['w', 'b']) {
-      const pieces = new Chess(position).board().flat().filter(p => p?.color === color)
-      if (pieces.length > 16 || pieces.filter(p => p.type === 'p').length > 8) throw Error('기물 수를 확인하세요.')
-    }
-  }
+  for (const position of positions) checkSetup(position)
   const worker = new Worker(import.meta.env.BASE_URL + 'assets/stockfish/stockfish-19-lite-single.js')
   let phase = 0, before
   const lines = []

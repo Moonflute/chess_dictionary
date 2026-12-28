@@ -69,6 +69,28 @@ export function setupFen(pieces, turn, rights) {
   return rows.join('/') + ' ' + turn + ' ' + (rights || '-') + ' - 0 1'
 }
 
+// A setup draft can be missing either king, or have extra kings after a scan.
+// Preserve every square while editing and validate only when applying the draft.
+export function setupPieces(fen) {
+  const cells = fen.split(' ')[0].replaceAll('/', '').replace(/[1-8]/g, n => '.'.repeat(Number(n)))
+  const pieces = {}
+  SQUARES.forEach((square, i) => {
+    if (/[prnbqk]/i.test(cells[i] || '')) pieces[square] = cells[i]
+  })
+  return pieces
+}
+
+export function placePiece(pieces, square, symbol, from) {
+  const next = { ...pieces }
+  if (from) delete next[from]
+  if (symbol === 'k' || symbol === 'K') {
+    for (const pos of Object.keys(next)) if (next[pos] === symbol) delete next[pos]
+  }
+  if (symbol) next[square] = symbol
+  else delete next[square]
+  return next
+}
+
 export function checkSetup(fen) {
   let game
   try { game = new Chess(fen.trim()) }
@@ -77,6 +99,14 @@ export function checkSetup(fen) {
   const king = SQUARES.find(s => game.get(s)?.type === 'k' && game.get(s).color === other)
   if (game.isAttacked(king, game.turn())) throw Error('상대 킹이 이미 체크 상태입니다. 둘 차례와 배치를 확인하세요.')
   const pieces = piecesAt(game.fen())
+  for (const color of ['w', 'b']) {
+    const side = Object.values(pieces).filter(p => (p === p.toUpperCase()) === (color === 'w'))
+    const count = symbol => side.filter(p => p.toLowerCase() === symbol).length
+    const promoted = ['q','r','b','n'].reduce((n,p) => n + Math.max(0, count(p) - (p === 'q' ? 1 : 2)), 0)
+    if (side.length > 16 || count('p') + promoted > 8) {
+      throw Error((color === 'w' ? '백' : '흑') + ' 기물이 너무 많습니다. 폰과 승격 기물 수를 확인하세요.')
+    }
+  }
   for (const [flag, square] of Object.entries({ K: 'h1', Q: 'a1', k: 'h8', q: 'a8' })) {
     if (!game.fen().split(' ')[2].includes(flag)) continue
     const white = flag === flag.toUpperCase()

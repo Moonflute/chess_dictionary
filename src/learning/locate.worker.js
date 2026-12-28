@@ -1,3 +1,6 @@
-import { locate } from './recognition'
+import { classifier, locate, scanCandidates } from './recognition'
 
-self.onmessage = ({ data }) => self.postMessage(locate(data.gray, data.width, data.height))
+self.onmessage = ({ data }) => {
+  if (data.weights) self.postMessage(scanCandidates(data.gray, classifier(data.weights)))
+  else self.postMessage(locate(data.gray, data.width, data.height))
+}

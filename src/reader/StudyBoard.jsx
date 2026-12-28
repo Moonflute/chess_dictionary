@@ -1,10 +1,10 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, FlipVertical2, Flag, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import Board from '../Board'
-import { Cpu, ListPlus, GitBranch, Pencil, Eraser, Check } from 'lucide-react'
+import { Cpu, ListPlus, GitBranch, Pencil, Eraser, Check, Grid2X2Plus } from 'lucide-react'
 import EnginePanel from '../learning/EnginePanel'
 import { colors } from '../learning/records'
-import { moveBoard, numberedMove, replayBoard } from './study'
+import { moveBoard, numberedMove, replayBoard, setupFen } from './study'
 import Setup from './Setup'
 import { Modal, Tool } from './controls'
 
@@ -12,7 +12,7 @@ export default memo(function StudyBoard({ board, update, onQuiz }) {
   const { moves, cursor, fen, orientation, base, branches = [], shapes = [] } = board
   const game = useMemo(() => replayBoard(board), [board])
   const strip = useRef(null)
-  const [editing, edit] = useState(false)
+  const [editing, edit] = useState('')
   const [message, report] = useState('')
   const [panel, show] = useState('')
   const [color, choose] = useState(colors[1])
@@ -42,8 +42,8 @@ export default memo(function StudyBoard({ board, update, onQuiz }) {
     strip.current.scrollLeft = selected ? selected.offsetLeft - strip.current.clientWidth / 2 : 0
   }, [cursor, editing, moves])
 
-  if (editing) return <Setup fen={game.fen()} orientation={orientation} close={() => edit(false)}
-    apply={fen => { dispatch('edit', { fen }); edit(false) }} />
+  if (editing) return <Setup fen={editing} orientation={orientation} close={() => edit('')}
+    apply={fen => { dispatch('edit', { fen }); edit('') }} />
   return <section className="study-board" aria-label="학습 체스판">
     {drawing ? <div className="board-toolbar">
       <div className="ink-colors">
@@ -62,7 +62,7 @@ export default memo(function StudyBoard({ board, update, onQuiz }) {
       {onQuiz && <Tool icon={ListPlus} label="복습 문제 만들기" onClick={() => onQuiz(board)}><span>문제</span></Tool>}
       <Tool icon={GitBranch} label="기보 분기" aria-pressed={!!branches.length} onClick={() => show('branches')} />
       <Tool icon={Pencil} label="화살표와 칸 표시" onClick={() => show('draw')} />
-      <Tool icon={SlidersHorizontal} label="배치 편집" onClick={() => edit(true)}><span>배치 편집</span></Tool>
+      <Tool icon={SlidersHorizontal} label="배치 편집" onClick={() => edit(game.fen())}><span>배치 편집</span></Tool>
       <Tool icon={FlipVertical2} label="판 뒤집기" onClick={() => dispatch('flip')} />
     </div>}
     <div className="board-size">
@@ -71,11 +71,15 @@ export default memo(function StudyBoard({ board, update, onQuiz }) {
         orientation={orientation} onPlay={san => dispatch('play', { san })} onMessage={report} />
       {message && <div className="floating-message" role="status">{message}</div>}
     </div>
-    <div ref={strip} className="move-strip">
-      {drawing ? <span>탭하면 원, 끌면 화살표 · 다시 그리면 지워져요.</span> :
-        !moves.length && <span>기물을 움직이면 여기에 기보가 기록됩니다.</span>}
-      {!drawing && moves.map((san, i) => <button key={i} aria-current={i === cursor - 1 ? 'step' : undefined}
-        className={i >= cursor ? 'future' : ''} onClick={() => jump(i + 1)}>{numberedMove(fen, san, i)}</button>)}
+    <div className="move-row">
+      <div ref={strip} className="move-strip">
+        {drawing ? <span>탭하면 원, 끌면 화살표 · 다시 그리면 지워져요.</span> :
+          !moves.length && <span>기물을 움직여 수를 두세요.</span>}
+        {!drawing && moves.map((san, i) => <button key={i} aria-current={i === cursor - 1 ? 'step' : undefined}
+          className={i >= cursor ? 'future' : ''} onClick={() => jump(i + 1)}>{numberedMove(fen, san, i)}</button>)}
+      </div>
+      {!drawing && <Tool icon={Grid2X2Plus} label="빈 판 배치" size={16}
+        onClick={() => edit(setupFen({}, 'w', ''))}>빈 판 배치</Tool>}
     </div>
     <div className="board-actions">
       <Tool icon={ChevronFirst} label="첫 위치" disabled={!cursor} onClick={() => jump(0)} />
