@@ -4,10 +4,22 @@ import {
   LayoutGrid, List, Plus, Search, X, ChessBishop, ChessKnight, ChessRook, ChessKing,
 } from 'lucide-react'
 import { Modal, Tool } from './controls'
+import { DriveImport, OpenLinkedPdf } from './DriveImport'
 import { entriesFor, lastRead, locationOf, titleOf, valueOf } from './study'
 
 const icons = { B: ChessBishop, N: ChessKnight, R: ChessRook, K: ChessKing }
+function LinkedCover({ book }) {
+  const seed = [...book.fileId].reduce((n, char) => n + char.charCodeAt(0), 0)
+  const Piece = Object.values(icons)[seed % 4]
+  return <div className="book-cover linked-volume" data-tone={seed % 5} aria-hidden="true">
+    <span><Cloud size={18} /></span>
+    <strong>{book.name}</strong>
+    <i><Piece size={48} strokeWidth={1.2} /></i>
+  </div>
+}
+
 function Cover({ book }) {
+  if (book.linked) return <LinkedCover book={book} />
   if (!book.sample) return <div className="book-cover personal">
     {book.cover ? <img src={book.cover} alt="" /> : <BookMarked size={52} />}
   </div>
@@ -55,8 +67,10 @@ function progress(book) {
 }
 
 export default function Library({ shelf, showDrive }) {
-  const { books, busy, message, loading, account, config } = shelf.state
+  const { busy, message, loading, needPdf } = shelf.state
+  const books = shelf.library()
   const [layout, setLayout] = useState('grid')
+  const [importing, showImport] = useState(false)
   const [menu, showMenu] = useState(null)
   const [query, search] = useState('')
   const [filter, setFilter] = useState('all')
@@ -80,7 +94,8 @@ export default function Library({ shelf, showDrive }) {
   }
   const pick = () => input.current.click()
   const handling = busy || loading
-  const featured = recent || books.find(book => !valueOf(book, 'hidden'))
+  const featured = recent || books.find(book => !book.sample && !valueOf(book, 'hidden')) ||
+    books.find(book => !valueOf(book, 'hidden'))
   return <div className="library-view" onDragOver={e => { e.preventDefault(); setDrag(true) }}
     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setDrag(false) }}
     onDrop={e => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files) }}>
@@ -90,10 +105,8 @@ export default function Library({ shelf, showDrive }) {
         <input ref={input} type="file" accept=".pdf,application/pdf" multiple hidden onChange={e => {
           add(e.target.files); e.target.value = ''
         }} />
-        {account && <button className="quiet-btn" disabled={!!handling} onClick={() => {
-          if (!config.apiKey) return showDrive()
-          setFilter('all'); search(''); shelf.pick()
-        }}><Cloud size={18} />Drive에서 추가</button>}
+        <button className="quiet-btn" disabled={!!handling} onClick={() => showImport(true)}>
+          <Cloud size={18} />Drive에서 추가</button>
         <button className="forest-btn" disabled={!!handling} onClick={pick}><Plus size={20} />PDF 추가</button>
       </div>
       <section className="reading-feature">
@@ -134,13 +147,15 @@ export default function Library({ shelf, showDrive }) {
               <strong>{titleOf(book)}</strong>
               <div>
                 {entriesFor(book).some(row => row.mark) && <Bookmark size={14} fill="currentColor" />}
-                {book.sample ? '예제' : book.fileId ? 'Drive' : '이 기기'} · {!!lastRead(book) && locationOf(book).page + ' / '}{book.count}쪽
+                {book.sample ? '예제' : book.fileId ? 'Drive' : '이 기기'} · {book.linked
+                  ? book.bytes ? (book.bytes / 1048576).toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + ' MB' : 'PDF'
+                  : <>{!!lastRead(book) && locationOf(book).page + ' / '}{book.count}쪽</>}
                 {lastRead(book) > 0 && <b>{progress(book)}%</b>}
               </div>
               {!!lastRead(book) && <progress aria-label="독서 진도" value={progress(book)} max="100" />}
             </div>
           </button>
-          <Tool icon={Ellipsis} label={titleOf(book) + ' 관리'} onClick={() => showMenu(book.id)} />
+          {!book.linked && <Tool icon={Ellipsis} label={titleOf(book) + ' 관리'} onClick={() => showMenu(book.id)} />}
         </article>)}
       </div>
       {!filtered.length && !loading && <p className="shelf-empty">{query ? '검색 결과가 없습니다.' : '해당하는 도서가 없습니다.'}</p>}
@@ -152,5 +167,8 @@ export default function Library({ shelf, showDrive }) {
     {(busy || message) && <div className="study-notice" role="status">{busy || message}
       {!busy && <Tool label="알림 닫기" icon={X} onClick={() => shelf.set({ message: '' })} />}</div>}
     {menu && <BookOptions shelf={shelf} book={shelf.find(menu)} close={() => showMenu(null)} />}
+    {importing && <DriveImport shelf={shelf} close={() => showImport(false)} settings={showDrive}
+      added={() => { setFilter('all'); search(''); showImport(false) }} />}
+    {needPdf && <OpenLinkedPdf shelf={shelf} book={needPdf} />}
   </div>
 }

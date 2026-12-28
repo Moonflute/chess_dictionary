@@ -1,9 +1,10 @@
 import { clientId, verifyOwner } from '../access/owner.js'
 
-// Only use files the app created, explicit Picker grants, and the signed-in
-// user's non-shareable app data folder. No access to the rest of their Drive.
+// Normal sign-in keeps per-file and hidden app data access. Folder browsing
+// uses a separate, optional token requested only from a user's button click.
 export const scope = 'https://www.googleapis.com/auth/drive.file'
 export const appScope = 'https://www.googleapis.com/auth/drive.appdata'
+export const readScope = 'https://www.googleapis.com/auth/drive.readonly'
 const api = 'https://www.googleapis.com/drive/v3/'
 const upload = 'https://www.googleapis.com/upload/drive/v3/files'
 const folderType = 'application/vnd.google-apps.folder'
@@ -31,21 +32,26 @@ function loadScript(url) {
 
 export const prepareLogin = () => loadScript('https://accounts.google.com/gsi/client')
 
-export function authorize() {
+function requestAccess(scopes, denied) {
   return new Promise((resolve, reject) => {
     const client = window.google.accounts.oauth2.initTokenClient({
-      client_id: clientId, scope: ['openid', 'email', scope, appScope].join(' '), include_granted_scopes: false,
+      client_id: clientId, scope: ['openid', 'email', ...scopes].join(' '), include_granted_scopes: false,
       callback: result => {
-        if (result.error || !result.access_token || !(Number(result.expires_in) > 0)) {
+        if (result.error === 'access_denied') reject(Error(denied))
+        else if (result.error || !result.access_token || !(Number(result.expires_in) > 0)) {
           reject(Error('인증을 완료하지 못했습니다. Google 로그인과 Drive 권한을 확인하세요.'))
-        } else if (![scope, appScope].every(item => result.scope?.split(' ').includes(item))) {
-          reject(Error('서재를 사용하려면 Google Drive 파일과 앱 데이터 권한을 모두 허용하세요.'))
+        } else if (!scopes.every(item => result.scope?.split(' ').includes(item))) {
+          reject(Error(denied))
         } else resolve(new Drive(result.access_token, Number(result.expires_in)))
       },
       error_callback: () => reject(Error('로그인 창을 열지 못했거나 닫았습니다. 팝업 허용 후 다시 시도하세요.')),
     })
     client.requestAccessToken({ prompt: 'select_account' })
   })
+}
+
+export function authorize() {
+  return requestAccess([scope, appScope], '서재를 사용하려면 Google Drive 파일과 앱 데이터 권한을 모두 허용하세요.')
 }
 
 export async function pickPdf(drive, config) {
@@ -59,11 +65,12 @@ export async function pickPdf(drive, config) {
     const close = () => { dialog.dispose(); resolve(null) }
     const dialog = new picker.PickerBuilder()
       .setOAuthToken(drive.token).setDeveloperKey(config.apiKey).setAppId(config.clientId.split('-')[0])
-      .setOrigin(location.origin).setLocale('ko').addView(new picker.DocsView(picker.ViewId.PDFS))
+      .setOrigin(location.origin).setLocale('ko').enableFeature(picker.Feature.MULTISELECT_ENABLED)
+      .addView(new picker.DocsView(picker.ViewId.PDFS).setIncludeFolders(true))
       .setCallback(data => {
         if (data.action === picker.Action.PICKED || data.action === picker.Action.CANCEL) {
           drive.controller.signal.removeEventListener('abort', close)
-          resolve(data.action === picker.Action.PICKED ? data.docs[0] : null)
+          resolve(data.action === picker.Action.PICKED ? data.docs : null)
           dialog.dispose()
         }
       }).build()
@@ -82,6 +89,8 @@ export class Drive {
 
   close() {
     this.token = null
+    this.reader?.close()
+    this.reader = null
     this.controller.abort()
   }
 
@@ -114,43 +123,89 @@ export class Drive {
     const result = await this.request(api + 'about?fields=user(permissionId,displayName)')
     const { user } = await result.json()
     if (!user?.permissionId) throw Error('Google 계정을 확인할 수 없습니다.')
+    this.permissionId = user.permissionId
     return user
   }
 
-  async privateFile(tag) {
-    if (!/^[0-9a-f-]+$/.test(tag)) throw Error('잘못된 앱 데이터 요청입니다.')
-    const query = new URLSearchParams({
-      spaces: 'appDataFolder', fields: 'files(id)',
-      q: "appProperties has { key='chessPrivate' and value='" + tag + "' }",
-    })
-    const result = await this.request(api + 'files?' + query)
-    return (await result.json()).files[0]
+  get folderReader() {
+    if (this.reader?.token && Date.now() < this.reader.expiresAt) return this.reader
+    return null
   }
 
-  savePrivate(tag, bytes) {
-    return this.create({
-      name: 'study-' + tag, parents: ['appDataFolder'], mimeType: 'application/octet-stream',
-      appProperties: { chessPrivate: tag },
-    }, bytes)
+  async connectFolder() {
+    if (this.folderReader) return this.folderReader
+    if (!this.token || !this.permissionId) throw Error('다시 로그인하세요.')
+    const reader = await requestAccess([readScope], '폴더를 연결하려면 Drive 읽기 권한을 허용하세요.')
+    const stop = () => reader.close()
+    this.controller.signal.addEventListener('abort', stop, { once: true })
+    try {
+      if (!this.token) throw Error('다시 로그인하세요.')
+      const user = await reader.account()
+      if (!this.token || user.permissionId !== this.permissionId) throw Error('서재와 같은 계정으로 로그인하세요.')
+      reader.onExpired = stop
+      this.reader = reader
+      return reader
+    } catch (error) {
+      reader.close()
+      throw error
+    } finally {
+      this.controller.signal.removeEventListener('abort', stop)
+    }
+  }
+
+  async files(params, signal) {
+    const query = new URLSearchParams({ pageSize: 1000, ...params,
+      fields: 'incompleteSearch,nextPageToken,files(' + params.fields + ')' })
+    const files = []
+    for (;;) {
+      signal?.throwIfAborted()
+      const response = await this.request(api + 'files?' + query)
+      const page = await response.json()
+      if (page.incompleteSearch) throw Error('Drive 목록을 모두 읽지 못했습니다. 다시 시도하세요.')
+      files.push(...page.files)
+      if (!page.nextPageToken) return files
+      query.set('pageToken', page.nextPageToken)
+    }
+  }
+
+  async privateFiles(tag) {
+    if (!/^[0-9a-z-]+$/.test(tag)) throw Error('잘못된 앱 데이터 요청입니다.')
+    return this.files({
+      spaces: 'appDataFolder', fields: 'id,version,appProperties',
+      q: "appProperties has { key='chessPrivate' and value='" + tag + "' }",
+    })
+  }
+
+  async privateFile(tag) {
+    return (await this.privateFiles(tag))[0]
+  }
+
+  async info(id, fields) {
+    const response = await this.request(api + 'files/' + encodeURIComponent(id) + '?fields=' + fields)
+    return response.json()
   }
 
   async list() {
-    const files = []
-    const query = new URLSearchParams({
+    const files = await this.files({
       q: "trashed = false and appProperties has { key='chessStudy' and value='v1' }",
-      fields: 'nextPageToken,files(id,name,version,appProperties,shared,ownedByMe)', pageSize: 1000, spaces: 'drive',
+      fields: 'id,name,version,appProperties,shared,ownedByMe', spaces: 'drive',
     })
-    for (;;) {
-      const response = await this.request(api + 'files?' + query)
-      const page = await response.json()
-      // Do not update even a single shared snapshot or create new files
-      // inside a folder the owner has since shared with someone else.
-      page.files.forEach(requirePrivate)
-      files.push(...page.files)
-      if (!page.nextPageToken) break
-      query.set('pageToken', page.nextPageToken)
-    }
+    // Never write into a shared folder or update a shared snapshot.
+    files.forEach(requirePrivate)
     return files
+  }
+
+  savePrivate(tag, bytes, properties = {}) {
+    return this.create({
+      name: 'study-' + tag, parents: ['appDataFolder'], mimeType: 'application/octet-stream',
+      appProperties: { ...properties, chessPrivate: tag },
+    }, bytes)
+  }
+
+  async replace(id, data) {
+    const response = await this.request(upload + '/' + encodeURIComponent(id) + '?uploadType=media&fields=id,version',
+      { method: 'PATCH', headers: { 'Content-Type': data.type }, body: data })
+    return response.json()
   }
 
   async folders(files) {
@@ -171,9 +226,12 @@ export class Drive {
     return this.request(api + 'files/' + encodeURIComponent(id) + '?alt=media')
   }
 
-  async downloadPdf(id) {
-    const info = await this.request(api + 'files/' + encodeURIComponent(id) + '?fields=shared,ownedByMe')
-    requirePrivate(await info.json())
+  async downloadPdf(id, parent) {
+    const file = await this.info(id, parent ? 'shared,ownedByMe,parents,mimeType,trashed' : 'shared,ownedByMe')
+    requirePrivate(file)
+    if (parent && (file.trashed || file.mimeType !== 'application/pdf' || !file.parents?.includes(parent))) {
+      throw Error('원래 폴더에 PDF가 없습니다. 폴더를 다시 불러오세요.')
+    }
     return (await this.download(id)).blob()
   }
 
@@ -203,9 +261,7 @@ export class Drive {
     const data = new Blob([JSON.stringify({ schema: 1, id, name, count, fields, fileId, cover })], { type: 'application/json' })
     let result
     if (existing) {
-      const response = await this.request(upload + '/' + existing.id + '?uploadType=media&fields=id,version',
-        { method: 'PATCH', headers: { 'Content-Type': data.type }, body: data })
-      result = await response.json()
+      result = await this.replace(existing.id, data)
     } else {
       result = await this.create({
         name: name + ' · ' + device.slice(0, 6) + '.json', mimeType: data.type, parents: [parent],

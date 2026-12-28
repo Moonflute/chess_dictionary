@@ -87,6 +87,35 @@
     linear-gradient(30deg,#0001,transparent 30%); box-shadow: inset 0 0 0 1px #0001;
 }
 .book-cover.personal { display: grid; place-items: center; background: #eae9e1 }
+.linked-volume {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: 13% 10% 14%; background: #28584e; color: #fff4dc; text-align: center;
+  outline: 1px solid #ebcf9070; outline-offset: -9px;
+}
+.linked-volume[data-tone="1"] { background: #754236 }
+.linked-volume[data-tone="2"] { background: #254463 }
+.linked-volume[data-tone="3"] { background: #584059 }
+.linked-volume[data-tone="4"] { background: #785822 }
+.linked-volume::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: url('../grain.svg'); mix-blend-mode: soft-light; opacity: .19;
+}
+.linked-volume span { display: flex; align-items: center; gap: 5cqw; color: #ecd29b }
+.linked-volume span::before, .linked-volume span::after { content: ''; width: 12cqw; height: 1px; background: currentColor }
+.linked-volume span svg { height: 9cqw; width: 9cqw }
+.linked-volume strong {
+  font: bold clamp(13px, 8.5cqw, 24px)/1.35 var(--serif); overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow-wrap: anywhere;
+}
+.linked-volume i {
+  display: grid; place-items: center; border: 1px solid #e9d4a699; border-radius: 50%; width: 25cqw; aspect-ratio: 1;
+  flex-shrink: 0; color: #efd6a2; outline: 1px solid #e9d4a650; outline-offset: 3px;
+}
+.linked-volume i svg { width: 18cqw; height: 18cqw }
+.list .linked-volume { padding: 6px; justify-content: center; outline-offset: -4px }
+.list .linked-volume strong, .list .linked-volume span { display: none }
+.list .linked-volume i { width: 36px; height: 36px }
+.list .linked-volume i svg { width: 25px; height: 25px }
 .book-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top }
 .volume { background: var(--book); color: var(--type); text-align: center; overflow: hidden }
 .italian { --book:#17483f; --type:#feefd2; --sun:#e1af63; --accent:#8ba696; --dark-tile:#0e302b }
@@ -148,6 +177,21 @@ dialog.study-modal { width: min(460px,94vw); padding: 0; max-height: 90dvh; colo
 .study-modal ol { padding-left: 19px; margin: 6px 0; font-size: 13px; font-weight: 400; line-height: 1.65 }
 .study-modal a { display: inline-block; color: var(--forest); text-decoration: underline; text-underline-offset: 3px }
 .inline-link { font-size: 14px; margin-top: 10px }
+.folder-dialog .folder-nested, .folder-consent, .folder-title, .folder-preview li {
+  display: flex; gap: 9px; align-items: center; font-size: 14px;
+}
+.folder-nested input { width: 18px; height: 18px; accent-color: var(--forest); margin: 0 }
+.study-modal .folder-consent {
+  background: #edf2eb; color: var(--forest); font-size: 13px; padding: 12px; border-radius: 9px;
+  align-items: start; margin-top: 16px;
+}
+.folder-consent svg { margin-top: 2px }
+.folder-title { padding-top: 10px; font-size: 16px; color: var(--forest) }
+.folder-preview { padding: 0; margin: 12px 0; max-height: 28dvh; overflow-y: auto }
+.folder-preview li, .saved-folders button { padding: 10px 0; border-bottom: 1px solid var(--line); line-height: 1.5 }
+.saved-folders button { justify-content: start; width: 100%; font-size: 14px; color: var(--forest); text-align: left }
+.saved-folders small, .folder-preview small { margin-left: auto; white-space: nowrap; color: var(--sub) }
+.saved-folders button:hover { background: var(--linen) }
 body:has(.study-modal[open]) { overflow: hidden }
 .dictionary-header { position: static }
 #root:has(.dictionary-header) { --board: min(704px,47vw,max(356px,100dvh - var(--bar) - var(--tools) - 2 * var(--top) - 76px)) }

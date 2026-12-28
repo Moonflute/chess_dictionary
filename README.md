@@ -23,7 +23,7 @@ GitHub Pages 주소와 앱 코드는 공개된다. 서재와 3D 바로가기는 
 
 1. 웹 OAuth 클라이언트를 발급한 프로젝트에서 [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com)를 켠다.
 2. [Google Auth Platform의 대상](https://console.cloud.google.com/auth/audience)에서 개인 Gmail용으로 외부, 테스트 상태를 유지하고 테스트 사용자에 본인만 등록한다.
-3. [데이터 액세스](https://console.cloud.google.com/auth/scopes)에서 `openid`, `https://www.googleapis.com/auth/userinfo.email`, `https://www.googleapis.com/auth/drive.file`, `https://www.googleapis.com/auth/drive.appdata`를 확인한다. 전체 Drive 권한은 필요 없다.
+3. [데이터 액세스](https://console.cloud.google.com/auth/scopes)에서 `openid`, `https://www.googleapis.com/auth/userinfo.email`, `https://www.googleapis.com/auth/drive.file`, `https://www.googleapis.com/auth/drive.appdata`를 확인한다. 기본 로그인과 동기화에는 전체 Drive 권한이 필요 없다.
 4. [클라이언트](https://console.cloud.google.com/auth/clients)에서 해당 웹 애플리케이션을 열고 **승인된 JavaScript 원본**에 `https://moonflute.github.io`를 저장한다. 경로와 끝 슬래시는 제외한다. 팝업 방식이므로 리디렉션 URI는 필요 없다. 개발용 원본은 필요할 때만 추가한다.
 5. 앱에서 **Google 계정으로 로그인**을 누르고 Drive 파일 및 앱 데이터 권한을 허용한다. **학습 자료 선택**에서 별도로 보관한 `Chess-Study.chess` 파일을 한 번 선택한다. 앱이 파일을 확인한 뒤 내 Drive의 비공개 앱 데이터에 저장한다. 다른 기기에서는 같은 계정으로 로그인한다.
 
@@ -33,7 +33,17 @@ GitHub Pages 주소와 앱 코드는 공개된다. 서재와 3D 바로가기는 
 
 **PDF 추가**로 기기의 파일을 등록하면 Drive에 자동으로 업로드된다. 추가 API 키가 필요 없다.
 
-기존 Drive PDF를 복사 없이 연결할 때만 같은 프로젝트에서 [Google Picker API](https://console.cloud.google.com/apis/library/picker.googleapis.com)를 켠다. [사용자 인증 정보](https://console.cloud.google.com/apis/credentials)에서 브라우저 키를 만들고 웹사이트는 `https://moonflute.github.io/*`, API는 Google Picker API로 제한한다. 동기화 상태 버튼을 누르고 ‘기존 Drive PDF 직접 선택하기’에 키를 저장한다. 서재에서 **Drive에서 추가**로 파일을 선택한다. 키 설정은 기기별로 보관한다.
+#### Drive 폴더에서 한꺼번에 추가
+
+1. 폴더 링크로 가져올 때만 [데이터 액세스](https://console.cloud.google.com/auth/scopes)에서 `https://www.googleapis.com/auth/drive.readonly` 범위를 추가한다. 같은 웹 클라이언트 ID를 사용하며 Picker 키가 필요 없다.
+2. 내 Drive에서 책을 모아 둔 폴더의 링크를 복사한다. 공유 설정은 **제한됨**으로 유지한다. 서재에서 **Drive에서 추가**를 누르고 링크를 붙여 넣는다. 필요하면 **하위 폴더 포함**을 체크한다.
+3. **폴더 확인**을 누르고 서재와 같은 계정을 선택한다. Google이 허용하는 권한의 범위는 Drive 전체 읽기다. 앱은 지정한 폴더와 선택한 하위 폴더에서 본인 소유의 비공개 PDF만 찾는다. 공유 항목과 바로가기는 제외한다.
+4. 미리보기에서 새 책과 중복 수를 확인하고 **서재에 추가**를 누른다. 비공개 앱 데이터에 목록만 저장한다. 원본은 기존 위치에 남는다. 각 기기에서 처음 열 때 PDF를 받아 표지와 쪽수를 확인한다. 해당 세션에 읽기 권한이 없으면 다시 허용해야 한다.
+5. 폴더에 책을 더 넣으면 **Drive에서 추가 → 폴더 다시 불러오기**에서 저장된 폴더 이름을 누르고 **목록 갱신**을 선택한다. 이미 읽던 책의 기록은 유지된다. Drive 파일 ID와 제공되는 경우 파일 내용의 SHA-256으로 중복을 거른다.
+
+#### 선택한 PDF에만 권한 부여
+
+일부 파일만 골라서 연결하려면 [Google Picker API](https://console.cloud.google.com/apis/library/picker.googleapis.com)를 켠다. [사용자 인증 정보](https://console.cloud.google.com/apis/credentials)에서 브라우저 키를 만들고 웹사이트는 `https://moonflute.github.io/*`, API는 Google Picker API로 제한한다. 동기화 상태 버튼을 누르고 ‘기존 Drive PDF 직접 선택하기’에 키를 저장한다. 서재의 **Drive에서 추가 → PDF 직접 선택**에서 여러 PDF를 한 번에 선택할 수 있다. 키 설정은 기기별로 보관한다. 이 방법은 전체 읽기 권한을 요청하지 않는다.
 
 ### 저장 및 동기화 방식
 

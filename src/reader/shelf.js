@@ -1,5 +1,6 @@
 import { clientId } from '../access/owner.js'
 import { pickPdf } from './drive.js'
+import { newLinks, readFolders, saveFolder } from './folders.js'
 import { synchronize } from './sync.js'
 import { samples } from './samples.js'
 import { locationOf, pageChange, patchFields, startingBoard, valueOf } from './study.js'
@@ -12,6 +13,7 @@ export class Shelf {
     this.catalog = catalog
     this.state = {
       books: [...storage.books, ...samples.filter(s => !storage.books.some(b => b.id === s.id))],
+      folders: [],
       config: { clientId, apiKey: storage.apiKey || '' },
       account: user.displayName || 'Google Drive', message: '', error: '', busy: '', syncing: false,
     }
@@ -28,6 +30,10 @@ export class Shelf {
     this.listeners.forEach(fn => fn())
   }
   find = id => this.state.books.find(book => book.id === id)
+  library() {
+    const { books, folders } = this.state
+    return [...books, ...newLinks(books, folders)]
+  }
   dirty = () => this.state.books.filter(b => b.dirty).map(b => b.id)
   file = id => this.storage.getFile(id)
 
@@ -83,34 +89,61 @@ export class Shelf {
   }
 
   async pick() {
-    this.set({ busy: 'Drive에서 PDF 선택 중…', error: '' })
+    this.set({ busy: 'Drive에서 PDF 선택 중…', error: '', message: '' })
     try {
       const picked = await pickPdf(this.drive, this.state.config)
-      if (!picked) return
-      this.set({ busy: 'Drive에서 PDF 가져오는 중…' })
-      const file = await this.drive.downloadPdf(picked.id)
-      await this.importFile(file, picked.name, picked.id)
+      if (!picked?.length) return
+      let count = 0
+      const errors = []
+      for (const [i, item] of picked.entries()) {
+        if (!this.drive.token) return
+        this.set({ busy: 'Drive PDF 가져오는 중… ' + (i + 1) + ' / ' + picked.length })
+        try {
+          const file = await this.drive.downloadPdf(item.id)
+          await this.importFile(file, item.name, item.id)
+          count++
+        } catch (error) { errors.push(item.name + ' · ' + error.message) }
+      }
+      this.set(errors.length ? { error: count + '권 등록, ' + errors.length + '권 실패. ' + errors[0] }
+        : { message: count + '권을 서재에 등록했습니다.' })
     } catch (error) {
       this.set({ error: error.message })
     } finally { this.set({ busy: '' }) }
   }
 
-  async open(id) {
+  async importFolder(folder) {
+    const saved = await saveFolder(this.drive, folder)
+    const folders = [saved, ...this.state.folders.filter(f => f.root !== saved.root)]
+    const added = newLinks(this.library(), [folder]).length
+    this.set({ folders, error: '', message: folder.name + ' · ' +
+      (added ? added + '권을 새로 추가했습니다.' : '도서 목록을 새로고침했습니다.') })
+  }
+
+  async open(id, allowFolder = false) {
     if (this.state.busy || this.state.loading) return
-    this.set({ busy: '책을 여는 중…', error: '', message: '' })
+    this.set({ busy: '책을 여는 중…', error: '', message: '', needPdf: null })
     try {
-      const book = this.find(id)
+      if (allowFolder) await this.drive.connectFolder()
+      const book = this.find(id) || this.library().find(b => b.id === id)
+      if (!book) throw Error('도서 목록이 바뀌었습니다. 다시 선택하세요.')
       let file
       if (book.sample) {
         file = this.catalog.sampleFile(id)
       } else {
-        file = await this.file(id)
+        file = book.linked ? null : await this.file(id)
         if (!file) {
-          file = await this.drive.downloadPdf(book.fileId)
+          const source = book.linked ? book : this.state.folders.flatMap(f => f.files).find(f => f.fileId === book.fileId)
+          const drive = source ? this.drive.folderReader : this.drive
+          if (!drive) return this.set({ needPdf: book })
+          file = await drive.downloadPdf(book.fileId, source?.parent)
           const { inspectPdf } = await import('./pdf.js')
           const info = await inspectPdf(file)
-          if (info.id !== id) throw Error('Drive의 PDF가 변경되었습니다. 새 책으로 추가하세요.')
-          await this.persist({ ...this.find(id), cover: info.cover }, file)
+          const expected = book.linked ? book.hash : id
+          if (expected && info.id !== expected) throw Error('Drive의 PDF가 변경되었습니다. 폴더를 다시 불러오거나 새 책으로 추가하세요.')
+          id = info.id
+          const known = this.find(id)
+          await this.persist(known ? { ...known, cover: info.cover }
+            : { ...info, name: book.name, fileId: book.fileId, fields: {} }, file)
         }
       }
       const latest = this.find(id)
@@ -135,6 +168,9 @@ export class Shelf {
     try {
       const folder = await synchronize(drive, this.device, this)
       if (this.drive !== drive) return
+      const current = this.state.folders
+      const folders = await readFolders(drive, current)
+      if (current === this.state.folders) this.set({ folders })
       this.set({ folder, synced: Date.now() })
       if (this.dirty().length) this.schedule()
     } catch (error) {
