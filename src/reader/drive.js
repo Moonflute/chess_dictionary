@@ -140,14 +140,27 @@ export class Drive {
     if (this.folderReader) return this.folderReader
     if (!this.token || !this.permissionId) throw Error('다시 로그인하세요.')
     const reader = await requestAccess([readScope], '폴더를 연결하려면 Drive 읽기 권한을 허용하세요.')
+    return this.attachFolder(reader)
+  }
+
+  // The optional folder grant can have a different expiry. Check its owner
+  // independently, including when resuming a previously authorized tab.
+  async attachFolder(reader) {
     const stop = () => reader.close()
     this.controller.signal.addEventListener('abort', stop, { once: true })
     try {
       if (!this.token) throw Error('다시 로그인하세요.')
       const user = await reader.account()
       if (!this.token || user.permissionId !== this.permissionId) throw Error('서재와 같은 계정으로 로그인하세요.')
-      reader.onExpired = stop
+      reader.onExpired = () => {
+        stop()
+        if (this.reader === reader) {
+          this.reader = null
+          this.onGrantChange?.()
+        }
+      }
       this.reader = reader
+      await this.onGrantChange?.()
       return reader
     } catch (error) {
       reader.close()

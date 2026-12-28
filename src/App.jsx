@@ -15,6 +15,7 @@ import Review from './learning/Review'
 import Stats from './learning/Stats'
 import { startingBoard } from './reader/study'
 import { Shelf } from './reader/shelf'
+import { isModuleFailure, openLatest, updateMessage } from './update'
 import Library from './reader/Library'
 import { DriveButton, DriveSettings } from './reader/DriveSettings'
 import { Modal, Tool as StudyTool } from './reader/controls'
@@ -276,7 +277,7 @@ function InstallHelp({ installed, install, status }) {
   const info = {
     saving: '앱을 이 기기에 설치할 준비를 하고 있습니다.',
     ready: '앱 설치 준비 완료 · 로그인에는 인터넷이 필요합니다.',
-    update: '새 버전이 준비됐습니다. 창을 닫았다가 다시 열어 로그인하세요.',
+    update: '새 버전이 준비됐습니다. 새로고침하면 적용됩니다.',
     failed: '오프라인 저장을 마치지 못했습니다. 인터넷 연결과 저장 공간을 확인한 후 다시 열어 주세요.',
     unavailable: '현재 환경에서는 오프라인 저장을 사용할 수 없습니다.',
   }
@@ -548,6 +549,8 @@ function StudyPack({ shelf, back }) {
 export default function App({ session, logout, pwa }) {
   const [shelf] = useState(() => new Shelf(session))
   const { reader, storageError, error, syncError, catalog } = useSyncExternalStore(shelf.subscribe, shelf.snapshot)
+  const notice = storageError || error || syncError
+  const needsUpdate = isModuleFailure(notice)
   const [tab, selectTab] = useState(() => location.pathname.endsWith('/3d.html') ? 'dictionary' : 'library')
   const [opening, setOpening] = useState(false)
   const [analysis, analyze] = useState(startingBoard)
@@ -629,8 +632,8 @@ export default function App({ session, logout, pwa }) {
       <InstallHelp {...pwa} />
     </Modal>}
     {modal === 'drive' && <DriveSettings shelf={shelf} close={close} logout={logout} />}
-    {(storageError || error || syncError) && !modal && <div className="study-notice warning" role="alert">
-      {storageError || error || syncError}
+    {notice && !modal && <div className="study-notice warning" role="alert">
+      {needsUpdate ? <div>{updateMessage}<button className="open-latest" onClick={openLatest}>최신 버전 열기</button></div> : notice}
       {!storageError && <StudyTool icon={X} label="알림 닫기" onClick={() => shelf.set({ error: '', syncError: '' })} />}
     </div>}
   </>

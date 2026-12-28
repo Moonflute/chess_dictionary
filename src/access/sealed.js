@@ -1,5 +1,5 @@
-// AES keys are imported as non-extractable, and live only in the signed-in tab.
-// IndexedDB contains authenticated ciphertext, never a copy of the key.
+// The key for books and notes is non-extractable and lives only in memory.
+// IndexedDB never stores this key. Tab credentials use a separate key.
 const random = size => crypto.getRandomValues(new Uint8Array(size))
 const encode = value => new TextEncoder().encode(value)
 const chunkSize = 1024 * 1024

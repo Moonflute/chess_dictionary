@@ -29,6 +29,25 @@ const read = (store, id) => run(store, 'readonly', get => get(store).get(id))
 const getSetting = key => read('settings', key)
 export const putSetting = (key, value) => run('settings', 'readwrite', get => get('settings').put(value, key))
 
+// This browser-only, non-exportable key wraps short-lived tab credentials.
+// The separate key for books and notes still comes exclusively from Drive.
+const tabKey = 'loginWrappingKey'
+export async function loginKey(create = false) {
+  const existing = await getSetting(tabKey)
+  if (existing || !create) return existing
+  const key = await crypto.subtle.generateKey({ name:'AES-GCM',length:256 },false,['encrypt','decrypt'])
+  try {
+    await run('settings','readwrite',get=>get('settings').add(key,tabKey))
+    return key
+  } catch (error) {
+    // A concurrent first sign-in in another tab may have installed its key.
+    if (error.name !== 'ConstraintError') throw error
+    return getSetting(tabKey)
+  }
+}
+
+export const removeLoginKey = () => run('settings','readwrite',get=>get('settings').delete(tabKey))
+
 async function writeBook(key, book, file) {
   const record = await sealRecord(key, 'book:' + book.id, book)
   const encrypted = file && await sealFile(key, book.id, file)

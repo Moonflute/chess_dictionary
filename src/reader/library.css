@@ -176,6 +176,7 @@
 }
 .study-notice .study-tool { color: white; background: transparent }
 .study-notice.warning { background: #963e26 }
+.study-notice .open-latest { display: flex; padding: 7px 0 2px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px }
 dialog.study-modal { width: min(460px,94vw); padding: 0; max-height: 90dvh; color: var(--deep); background: var(--sheet); border: none; border-radius: 16px; box-shadow: 0 22px 90px #142a2338 }
 .modal-body { padding: 20px 25px 26px }
 .modal-heading { justify-content: space-between; margin-bottom: 10px }

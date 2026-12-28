@@ -149,8 +149,8 @@ export class Shelf {
           const source = book.linked ? book : this.state.folders.flatMap(f => f.files).find(f => f.fileId === book.fileId)
           const drive = source ? this.drive.folderReader : this.drive
           if (!drive) return this.set({ needPdf: { ...book, targetPage } })
-          file = await drive.downloadPdf(book.fileId, source?.parent)
           const { inspectPdf } = await import('./pdf.js')
+          file = await drive.downloadPdf(book.fileId, source?.parent)
           const info = await inspectPdf(file)
           const expected = book.linked ? book.hash : id
           if (expected && info.id !== expected) throw Error('Drive의 PDF가 변경되었습니다. 폴더를 다시 불러오거나 새 책으로 추가하세요.')

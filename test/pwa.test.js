@@ -48,7 +48,7 @@ test('the opaque launcher icons have the advertised sizes and a mask-safe knight
   checkIcon('icons/apple-touch-icon.png', 180, false)
 })
 
-function worker(caches, urls = ['./', 'assets/code.js'], clients = {}) {
+function worker(caches, urls = ['./', 'assets/code.js'], clients = {}, fetch = async () => { throw Error('offline') }) {
   const handlers = {}
   const self = {
     registration: { scope }, clients: { claim: async () => {}, ...clients },
@@ -56,7 +56,7 @@ function worker(caches, urls = ['./', 'assets/code.js'], clients = {}) {
     addEventListener(name, fn) { handlers[name] = fn },
   }
   runInNewContext(readFileSync('src/service-worker.js', 'utf8'), {
-    self, caches, Request, URL, fetch: async () => { throw Error('offline') },
+    self, caches, Request, URL, fetch, AbortSignal,
   })
   return (name, request) => {
     let result
@@ -119,6 +119,57 @@ test('the 3D link bypasses older home caches and opens offline after updating', 
   assert.equal(worker(caches)('fetch', request), undefined)
   const updated = worker(caches, ['./', '3d.html'])
   assert.equal(await updated('fetch', request), request.url)
+})
+
+test('navigation gets the latest HTML and falls back to the installed release if unavailable', async () => {
+  const request = { method: 'GET', mode: 'navigate', url: scope + 'update.html?v=5' }
+  const caches = { match: async key => key }
+  assert.equal(worker(caches)('fetch', request), undefined)
+  const urls = ['./', 'library.html', '3d.html', 'update.html']
+  const latest = new Response('latest', { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+  let response = latest
+  const calls = []
+  const updated = worker(caches, urls, {}, async (req, options) => {
+    calls.push([req.url, options.cache])
+    return response
+  })
+  for (const path of [...urls.slice(1), '', 'index.html']) {
+    const url = scope + path + '?v=5'
+    assert.equal(await updated('fetch', { ...request, url }), latest)
+    assert.deepEqual(calls.pop(), [url, 'no-store'])
+  }
+  for (response of [new Response('missing', { status: 404 }), new Response('not html')]) {
+    assert.equal(await updated('fetch', request), scope + 'update.html')
+  }
+  assert.equal(await worker(caches, urls)('fetch', request), scope + 'update.html')
+})
+
+test('an open reader can still import the previous PDF code after a deployment', async () => {
+  const prefix = 'chess-dictionary:' + scope + ':'
+  const pdf = scope + 'assets/pdf-BMRKE01D.js'
+  const cache = new Set([scope, pdf, scope + 'assets/unchanged-12345678.js',
+    scope + 'assets/book-12345678.pdf', scope + 'assets/unversioned.js', scope + 'library.html'])
+  const keys = new Set([prefix + 'older', prefix + 'old', prefix + 'current', 'different-app'])
+  const dispatch = worker({
+    keys: async () => [...keys],
+    delete: async name => keys.delete(name),
+    open: async name => {
+      assert.equal(name, prefix + 'old')
+      return {
+        keys: async () => [...cache].map(url => new Request(url)),
+        delete: async request => cache.delete(request.url),
+      }
+    },
+    match: async (url, { cacheName }) => cacheName === prefix + 'old' && cache.has(url) ? url : undefined,
+  }, ['./', 'assets/unchanged-12345678.js', 'assets/pdf-87654321.js'], {
+    matchAll: async () => [{ url: scope + 'library.html#reader' }],
+  })
+  await dispatch('activate')
+  assert.deepEqual([...keys], [prefix + 'old', prefix + 'current', 'different-app'])
+  assert.deepEqual([...cache], [pdf])
+  assert.equal(await dispatch('fetch', new Request(pdf)), pdf)
+  assert.equal(dispatch('fetch', new Request(scope + 'assets/book-12345678.pdf')), undefined)
+  assert.equal(dispatch('fetch', new Request('https://example.org/assets/pdf-BMRKE01D.js')), undefined)
 })
 
 test('an incomplete download rejects installation and leaves the active release untouched', async () => {

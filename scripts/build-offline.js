@@ -14,8 +14,9 @@ for (const path of ['manifest.webmanifest', 'icons/apple-touch-icon.png']) {
 // Separate entry points bypass a stale first-run or 3D screen on first visit.
 writeFileSync('dist/3d.html', index)
 writeFileSync('dist/library.html', index)
+writeFileSync('dist/update.html', index)
 const files = [
-  'index.html', '3d.html', 'library.html', 'manifest.webmanifest', 'favicon.svg',
+  'index.html', '3d.html', 'library.html', 'update.html', 'manifest.webmanifest', 'favicon.svg',
   ...['assets', 'icons', 'pdfjs'].flatMap(dir =>
     readdirSync(join('dist', dir), { recursive: true, withFileTypes: true })
       .filter(file => file.isFile())
