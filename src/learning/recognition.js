@@ -1,3 +1,5 @@
+import { correctedCells } from './printStyle.js'
+
 // A light 3x3 blur suppresses the diagonal strokes of printed squares. Only
 // filter the thumbnail, never the full resolution crop used to read pieces.
 function smooth(source,w,h) {
@@ -274,7 +276,7 @@ function plausibility(cells) {
   return penalty + cells.filter((c,i) => (i<8 || i>=56) && c.symbol.toLowerCase()==='p').length*3
 }
 
-export function scanCandidates(gray, classify) {
+export function scanCandidates(gray, classify, samples = []) {
   const variants = ['original','contrast','small','large'].map(mode => decode(gray,classify,mode))
   const weights = [2, 1.25, 1, 1]
   // Some print fonts are systematically off-center in the square.
@@ -304,7 +306,19 @@ export function scanCandidates(gray, classify) {
     const cells = board.map((c,i) => votes[i].size > 1 ? { ...c, score:Math.min(c.score,.8) } : c)
     unique.set(key,{ cells, rank, invalid: penalty > 0 })
   }
-  return [...unique.values()].sort((a,b) => Number(a.invalid)-Number(b.invalid) || b.rank-a.rank).slice(0,3)
+  const ranked = [...unique.values()].sort((a,b) => Number(a.invalid)-Number(b.invalid) || b.rank-a.rank)
+  if (samples.length) {
+    const initial = ranked[0]?.cells || best
+    const cells = correctedCells(gray,initial,samples)
+    const learned = cells.filter(c=>c.learned).length
+    const penalty = plausibility(cells)
+    if (learned && Number.isFinite(penalty) && penalty<=plausibility(initial)) {
+      // Keep the original candidate available even when all votes favored it.
+      const key = cells.map(c=>c.symbol).join('')
+      return [{ cells, learned, invalid:penalty>0 }, ...ranked.filter(r=>r!==unique.get(key))].slice(0,3)
+    }
+  }
+  return ranked.slice(0,3)
 }
 
 export function piecesFrom(cells, reverse) {

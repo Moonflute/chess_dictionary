@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ChessPawn, ChevronLeft, ChevronRight, Maximize, MoveHorizontal, Minus, Plus, RotateCw, Highlighter, ScanLine, Crop, Expand, Shrink } from 'lucide-react'
+import { ChessPawn, ChevronLeft, ChevronRight, Maximize, MoveHorizontal, Minus, Plus, RotateCw, Highlighter, ScanLine, Crop, Expand, Shrink, ListTree } from 'lucide-react'
 import Ink, { InkTools } from './Ink'
 import { contentBox } from './crop'
 import { watchPage } from './diagrams'
+import { pageRegions, savedBoards } from './diagramMemory'
 import { colors } from '../learning/records'
 import { loadPdf, paint } from './pdf'
 import { Tool } from './controls'
-import { locationOf } from './study'
+import { boardAt, locationOf } from './study'
+import { readTextPage } from './pageText'
+import { previewAt, startingPoints } from './notation'
+import { MovePicker } from './BookMoves'
 
 const clamp = (x, low, high) => Math.min(high, Math.max(low, x))
 
@@ -69,7 +73,7 @@ function PageNumber({ page, count, jump }) {
   </form>
 }
 
-function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, autoDetect, full, fullscreen }) {
+function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, autoDetect, full, fullscreen, preview, setPreview }) {
   const { page, offset } = locationOf(book)
   const area = useRef(null)
   const pinch = useRef(null)
@@ -79,8 +83,42 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
   const [tool, setTool] = useState('')
   const [found, setFound] = useState({})
   const onDetected = useCallback((number,boxes) => setFound(old => ({ ...old, [number]: boxes })), [])
-  const regions = autoDetect && !tool ? found[page] : undefined
-  const count = regions?.length || 0
+  const remembered = savedBoards(book,page)
+  const regions = tool ? [] : pageRegions(remembered,autoDetect ? found[page] : [])
+  const count = regions.length
+  const saved = count === 1 && regions[0].key
+  // Keep a few recent pages in memory so revisiting a scan doesn't require
+  // another OCR pass. Neither extracted text nor tap targets enter the book.
+  const [notation, setNotation] = useState([])
+  const [picker, pick] = useState(null)
+  const text = notation.find(item=>item.page===page)
+  const activeToken = preview?.lines[preview.index].tokens[preview.step-1]?.id
+  const board = boardAt(book,page)
+  const rememberText = useCallback(data=>{
+    setNotation(old=>{
+      const rest = old.filter(item=>item.page!==page)
+      return data ? [{ ...data,page },...rest.slice(0,7)] : rest
+    })
+  },[page])
+  useEffect(()=>{
+    if (text) return
+    let stopped = false
+    const timer = setTimeout(async ()=>{
+      const result = await readTextPage(doc,page).catch(()=>({ lines:[],links:[],text:'',origin:'pdf' }))
+      if (!stopped) rememberText(result)
+    },180)
+    return ()=>{ stopped = true; clearTimeout(timer) }
+  },[doc,page,rememberText,text])
+  function openMoves(data) {
+    setPreview({ ...data,page })
+    pick(null)
+  }
+  function tapMove(target) {
+    const point = preview?.point || startingPoints(board,[])[0]
+    const trial = previewAt(point,text.lines,target)
+    if (trial) openMoves(trial)
+    else pick({ page,target })
+  }
   const [color, setColor] = useState(colors[0])
   const [history, setHistory] = useState({ past: [], future: [] })
   const trim = view.trim
@@ -187,12 +225,14 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
       close={() => setTool('')} /> : <div className="page-actions">
       <Tool label="필기" icon={Highlighter} onClick={() => { setTool('highlight'); setColor(colors[0]) }}>필기</Tool>
       <Tool label="체스판 인식" icon={ScanLine} onClick={() => scan(doc, page)}>판 인식</Tool>
+      <Tool label="본문 기보" icon={ListTree} aria-pressed={!!text?.lines.length}
+        onClick={()=>pick({ page })}>기보</Tool>
       <div className="scan-alert" aria-live="polite">
         {count > 0 && <button className="found-board" onClick={() => scan(doc,page,regions,count === 1 ? 0 : undefined)}
-          aria-label={count === 1 ? '체스판 발견 · 불러오기' : '체스판 ' + count + '개 중 선택'}>
+          aria-label={saved ? '저장한 판 불러오기' : count === 1 ? '체스판 발견 · 불러오기' : '체스판 ' + count + '개 중 선택'}>
           <ChessPawn size={17} aria-hidden="true" />
-          <span>{count === 1 ? '체스판 발견 · 불러오기' : '체스판 ' + count + '개 · 선택'}</span>
-          <span>{count === 1 ? '판 불러오기' : '판 ' + count + '개'}</span>
+          <span>{saved ? '저장한 판 불러오기' : count === 1 ? '체스판 발견 · 불러오기' : '체스판 ' + count + '개 · 선택'}</span>
+          <span>{saved ? '저장한 판' : count === 1 ? '판 불러오기' : '판 ' + count + '개'}</span>
         </button>}
       </div>
       <Tool label="여백 자르기" aria-pressed={!!trim} icon={Crop} onClick={() => saveView({ trim: !trim })}>여백</Tool>
@@ -219,16 +259,22 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
             <div className="page-surface" style={p.crop ? { width: 100/p.crop.w + '%', height: 100/p.crop.h + '%',
               left: -100*p.crop.x/p.crop.w + '%', top: -100*p.crop.y/p.crop.h + '%' } : {}}>
               <Paper doc={doc} number={p.number} width={Math.round(width/(p.crop?.w || 1))} measure={measure}
-                detect={autoDetect && !tool && p.number === page && !regions} onDetected={onDetected} />
-              {p.number === page && regions?.map((box,i) =>
+                detect={autoDetect && !tool && p.number === page && !found[page]} onDetected={onDetected} />
+              {p.number === page && regions.map((box,i) =>
                 <button className="diagram-target" key={i} aria-label={i+1 + '번 체스판 불러오기'}
                   style={{ left:box.x*100+'%', top:box.y*100+'%', width:box.size*100+'%' }}
                   onClick={() => scan(doc,page,regions,i)} />)}
+              {p.number===page && !tool && text?.links.map(({ id,san,x,y,w,h },i)=>
+                <button className="pdf-move" key={i} aria-label={'본문 '+san+' 재생'} aria-current={activeToken===id ? 'step' : undefined}
+                  style={{ left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%' }}
+                  onClick={()=>tapMove(id)} />)}
               <Ink book={book} number={p.number} commit={commit} tool={tool} color={color} />
             </div>
           </div>)}
       </div>}
     </div>
+    {picker?.page===page && <MovePicker doc={doc} page={page} board={board} saved={regions} data={text}
+      replace={rememberText} open={openMoves} target={picker.target} close={()=>pick(null)} />}
   </div>
 }
 

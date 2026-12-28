@@ -1,6 +1,7 @@
 import { samples } from './samples.js'
 import { mergeFields, replayBoard } from './study.js'
 import { colors, validInk } from '../learning/records.js'
+import { validDiagram } from './diagramMemory.js'
 
 const isSample = id => samples.some(s => s.id === id)
 const isId = id => typeof id === 'string' && /^[\w-]+$/.test(id)
@@ -50,11 +51,12 @@ export function readRecord(record, id) {
         !value.shapes.every(s => typeof s?.fen === 'string' && colors.includes(s.color) &&
           typeof s.move === 'string' && /^[a-h][1-8][a-h][1-8]$/.test(s.move)))) continue
       if (type === 'ink' && (!isId(id) || !validInk(value))) continue
+      if (type === 'diagram' && (!isId(id) || attempt !== undefined || !validDiagram(value))) continue
       if (type === 'quiz' && (!isId(id) || (value !== null && (!validLine(value) ||
         !value.moves.length || typeof value.prompt !== 'string')))) continue
       if (type === 'answer' && (!isId(id) || !isId(attempt) || typeof value !== 'boolean')) continue
       if (type === 'note' && value !== null && (typeof value?.text !== 'string' || !value.line || !validLine(value.line))) continue
-      if (!['board', 'memo', 'mark', 'note', 'ink', 'quiz', 'answer'].includes(type)) continue
+      if (!['board', 'memo', 'mark', 'note', 'ink', 'quiz', 'answer', 'diagram'].includes(type)) continue
     } else continue
     valid[key] = field
   }

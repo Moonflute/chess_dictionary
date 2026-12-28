@@ -1,0 +1,63 @@
+import { SQUARES } from 'chess.js'
+import { encodeShape } from '../learning/printStyle.js'
+import { checkSetup, setupPieces } from './study.js'
+
+export function validDiagram(value) {
+  if (value === null) return true
+  if (!value || !['white','black'].includes(value.orientation)) return false
+  const { x,y,size,height,fen,samples } = value
+  if (![x,y,size,height].every(Number.isFinite) || x<0 || y<0 || size<=0 || height<=0 ||
+      x+size>1.001 || y+height>1.001 || !Array.isArray(samples) || samples.length>64) return false
+  if (!samples.every(s => Number.isInteger(s?.tile) && s.tile>=0 && s.tile<64 &&
+      typeof s.symbol==='string' && /^[.KQRBNPkqrbnp]$/.test(s.symbol) &&
+      typeof s.shape==='string' && /^[A-Za-z0-9+/]{134}==$/.test(s.shape))) return false
+  try { return checkSetup(fen) === fen } catch { return false }
+}
+
+export function savedBoards(book,page) {
+  return Object.entries(book.fields)
+    .filter(([key,f])=>key.startsWith('diagram:'+page+':') && f.value)
+    .map(([key,{ value }])=>({ ...value,key }))
+    .sort((a,b)=>a.y-b.y || a.x-b.x)
+}
+
+export function matchingBoard(saved, box) {
+  // A detection can move by a few pixels between displays. Match the printed
+  // area, never its ordinal in the list of detections.
+  return saved.find(s=>Math.abs(s.size-box.size)<s.size*.22 &&
+    Math.abs(s.x-box.x)<s.size*.16 && Math.abs(s.y-box.y)<s.height*.16)
+}
+
+export function pageRegions(saved, found = []) {
+  if (!saved.length) return found
+  return [...saved, ...found.filter(box=>!matchingBoard(saved,box))]
+    .sort((a,b)=>Math.abs(a.y-b.y)<.025 ? a.x-b.x : a.y-b.y)
+}
+
+// Limit work per classification regardless of how many pages were studied.
+export function bookSamples(book) {
+  const samples = [], counts = new Map()
+  const entries = Object.entries(book.fields).filter(([key,f])=>key.startsWith('diagram:') && f.value)
+  for (const [,field] of entries.sort((a,b)=>b[1].at-a[1].at)) {
+    for (const s of field.value.samples) {
+      const n = counts.get(s.symbol) || 0
+      if (n>=12) continue
+      counts.set(s.symbol,n+1)
+      samples.push(s)
+    }
+  }
+  return samples
+}
+
+export function rememberDiagram(book,page,box,fen,orientation,gray,initial) {
+  const prior = matchingBoard(savedBoards(book,page),box)
+  const key = prior?.key || ['diagram',page,Math.round(box.x*1000)+'-'+Math.round(box.y*1000)].join(':')
+  const final = setupPieces(fen)
+  const samples = new Map((prior?.samples || []).map(s=>[s.tile,s]))
+  for (let tile=0; tile<64; tile++) {
+    const symbol = final[SQUARES[orientation==='black' ? 63-tile : tile]] || '.'
+    if (initial[tile]?.symbol === symbol || (!initial.length && symbol === '.')) continue
+    samples.set(tile,{ tile,symbol,shape:encodeShape(gray,tile) })
+  }
+  return { [key]:{ ...box, fen, orientation, samples:[...samples.values()] } }
+}

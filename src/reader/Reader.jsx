@@ -6,6 +6,8 @@ import { boardAt, entriesFor, lineOf, locationOf, moveBoard, numberedMove, repla
 import PdfPane from './PdfPane'
 import StudyBoard from './StudyBoard'
 import DiagramScan from './DiagramScan'
+import { Playback } from './BookMoves'
+import { keepPreview } from './notation'
 import { trackReading } from '../learning/records'
 import { CreateCard } from '../learning/Review'
 
@@ -104,6 +106,8 @@ export default function Reader({ shelf, showDrive, exit }) {
   const { page } = locationOf(book)
   const [vertical, setVertical] = useState(() => matchMedia(mobileQuery).matches)
   const [full, setFull] = useState(false)
+  const [playback, setPlayback] = useState(null)
+  const preview = playback?.page===page ? playback : null
   const [autoDetect, setAutoDetect] = useState(() => {
     try { return localStorage.getItem('chess-auto-detect') !== 'off' }
     catch { return true }
@@ -121,7 +125,7 @@ export default function Reader({ shelf, showDrive, exit }) {
   }, [notice])
   const viewKey = vertical ? 'view:vertical' : 'view:wide'
   const view = valueOf(book, viewKey) || { zoom: 1, ratio: readRatio(vertical) }
-  const folded = view.folded
+  const folded = !preview && view.folded
   const saveView = patch => update({ [viewKey]: { ...view, ...patch } })
   useEffect(() => trackReading(shelf, id, page), [shelf, id, page])
   useEffect(() => {
@@ -144,7 +148,16 @@ export default function Reader({ shelf, showDrive, exit }) {
   const [modal, setModal] = useState('')
   const close = () => setModal('')
   const update = changes => shelf.change(id, changes)
-  const go = (page, offset) => shelf.go(id, page, offset)
+  const go = (next, offset) => {
+    if (next!==page) setPlayback(null)
+    shelf.go(id, next, offset)
+  }
+  function keep() {
+    const board = moveBoard(boardAt(book,page),{ type:'branch',line:keepPreview(preview) })
+    update({ ['board:'+page]:{ ...board,orientation:preview.point.line.orientation || 'white' },
+      [viewKey]:{ ...view,folded:false } })
+    setPlayback(null)
+  }
   const updateBoard = useCallback(board => shelf.change(id, { ['board:' + page]: board }), [shelf, id, page])
   const mark = 'mark:' + page
   const marked = !!valueOf(book, mark)
@@ -155,22 +168,30 @@ export default function Reader({ shelf, showDrive, exit }) {
       <DriveButton shelf={shelf} onClick={showDrive} compact />
       <Tool icon={Bookmark} label="북마크" aria-pressed={marked} onClick={() => update({ [mark]: !marked })} />
       <Tool icon={NotebookPen} label="메모" aria-pressed={!!valueOf(book, 'memo:' + page)}
-        onClick={() => setModal('memo')}><span>메모</span></Tool>
-      <Tool icon={NotebookText} label="학습 기록" onClick={() => setModal('notes')}><span>학습 기록</span></Tool>
+        onClick={() => { setPlayback(null); setModal('memo') }}><span>메모</span></Tool>
+      <Tool icon={NotebookText} label="학습 기록" onClick={() => { setPlayback(null); setModal('notes') }}><span>학습 기록</span></Tool>
       <Tool icon={folded ? ChessKnight : PanelRightClose} label={folded ? '체스판 펼치기' : '체스판 접기'}
-        onClick={() => saveView({ folded: !folded })}><span>{folded ? '체스판 펼치기' : '체스판 접기'}</span></Tool>
+        onClick={() => { setPlayback(null); saveView({ folded: !folded }) }}><span>{folded ? '체스판 펼치기' : '체스판 접기'}</span></Tool>
     </div>
-    <Panels vertical={vertical} view={view} saveView={saveView}
+    <Panels vertical={vertical} view={{ ...view,folded }} saveView={saveView}
       pdf={<PdfPane file={file} book={book} navigate={go} update={update} full={full} fullscreen={fullscreen}
         view={view} viewKey={viewKey} saveView={saveView} autoDetect={autoDetect}
-        scan={(doc, page, regions, index) => setModal({ doc, page, regions, index })} />}
-      board={<StudyBoard key={page} board={boardAt(book, page)} update={updateBoard}
+        preview={preview} setPreview={setPlayback}
+        scan={(doc, page, regions, index) => { setPlayback(null); setModal({ doc, page, regions, index }) }} />}
+      board={preview ? <Playback preview={preview} setPreview={setPlayback} close={()=>setPlayback(null)} keep={keep} />
+        : <StudyBoard key={page} board={boardAt(book, page)} update={updateBoard}
         onQuiz={line => setModal({ line, page })} />} />
-    {modal.doc && <DiagramScan {...modal} close={close} autoDetect={autoDetect} changeDetection={changeDetection} apply={(fen, orientation) => {
-      update({ ['board:' + modal.page]: { ...moveBoard(boardAt(book, modal.page), { type: 'edit', fen }), orientation },
-        [viewKey]: { ...view, folded: false } })
-      close()
-    }} />}
+    {modal.doc && <DiagramScan {...modal} book={book} close={close} autoDetect={autoDetect} changeDetection={changeDetection}
+      forget={key => {
+        if (!window.confirm('이 판의 저장 배치와 보정을 지울까요? 현재 체스판과 기보는 그대로 남아요.')) return
+        update({ [key]:null })
+        close()
+      }} apply={(fen, orientation, changes) => {
+        update({ ...changes, ['board:' + modal.page]: { ...moveBoard(boardAt(book, modal.page), { type: 'edit', fen }), orientation },
+          [viewKey]: { ...view, folded: false } })
+        report('배치와 차례를 저장했어요. 수정한 기물은 이 책에서 기억해요.')
+        close()
+      }} />}
     {modal.line && <CreateCard board={modal.line} close={close} save={card => {
       update({ ['quiz:' + modal.page + ':' + crypto.randomUUID()]: card })
       report('연습 탭의 내 문제에 저장했어요.')

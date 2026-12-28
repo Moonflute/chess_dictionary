@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScanLine, RotateCcw, ScanEye, LayoutGrid } from 'lucide-react'
+import { SQUARES } from 'chess.js'
 import { paint } from './pdf'
 import { locatePage, newDetector, pageBox, sample } from './diagrams'
 import { Modal } from './controls'
 import Setup from './Setup'
-import { setupFen } from './study'
+import { setupFen, setupPieces } from './study'
+import { bookSamples, matchingBoard, rememberDiagram, savedBoards } from './diagramMemory'
 import { classifier, scanCandidates, grayscale, piecesFrom, refine } from '../learning/recognition'
 import weights from '../learning/pieces.bin?url'
 
@@ -23,25 +25,33 @@ function BoardCrop({ source, box, side = 640 }) {
   return <canvas ref={canvas} width={side} height={side} aria-label="선택한 체스판 원본" />
 }
 
-function Results({ options, source, box, reverse, close, apply, retry, chooseBoard }) {
+function relativeBox(canvas,box) {
+  return { x:box.x/canvas.width, y:box.y/canvas.height, size:box.size/canvas.width, height:box.size/canvas.height }
+}
+
+function Results({ options, source, box, reverse, close, apply, retry, chooseBoard, rescan, forget }) {
   const [index, choose] = useState(0)
   const [compare, toggle] = useState(false)
   const orientation = reverse ? 'black' : 'white'
   const choices = options.length ? options : [{ cells: [] }]
   const result = choices[index]
+  const saved = result.saved
   return <>
     <div className="scan-choices">
       {options.map((_,i) => <button key={i} aria-pressed={index === i} onClick={() => {
         choose(i)
         if (matchMedia('(max-width: 759px)').matches) toggle(false)
       }}>
-        후보 {i+1}
+        {saved ? '저장한 판' : '후보 ' + (i+1)}
       </button>)}
+      {saved && <button onClick={rescan}>다시 인식</button>}
       <button aria-pressed={compare} onClick={() => toggle(!compare)}>
         <ScanEye size={16} />{compare ? '배치 보기' : '원본 보기'}
       </button>
     </div>
-    <p role="status">{!options.length ? '기물 수를 올바르게 읽지 못했어요. 원본을 보고 직접 배치하거나 영역을 다시 선택하세요.'
+    <p role="status">{saved ? '이 판에 저장한 배치와 차례를 불러왔어요. 수정한 뒤 다시 적용할 수 있어요.'
+      : result.learned ? '이 책에서 기억한 기물 모양으로 ' + result.learned + '칸을 보정했어요. 주황색 칸을 확인하세요.'
+      : !options.length ? '기물 수를 올바르게 읽지 못했어요. 원본을 보고 직접 배치하거나 영역을 다시 선택하세요.'
       : result.invalid ? '기물 수나 폰 위치가 맞지 않아요. 다른 후보를 고르거나 원본과 비교해 수정하세요.'
       : result.cells.some(c => c.score < .85) ? '주황색 칸은 판독이 불확실해요. 원본과 비교하고 둘 차례를 선택하세요.'
       : '원본과 배치를 비교한 뒤 둘 차례와 캐슬링 권한을 확인하세요.'}</p>
@@ -54,7 +64,7 @@ function Results({ options, source, box, reverse, close, apply, retry, chooseBoa
       {choices.map(({ cells },i) => {
         const { pieces, unsure } = piecesFrom(cells, reverse)
         return <div className="scan-draft" key={i} hidden={i !== index}>
-          <Setup fen={setupFen(pieces,'w','')} orientation={orientation} unsure={unsure}
+          <Setup fen={saved?.fen || setupFen(pieces,'w','')} orientation={orientation} unsure={unsure}
             close={close} apply={fen => apply(fen,orientation)} />
         </div>
       })}
@@ -63,10 +73,11 @@ function Results({ options, source, box, reverse, close, apply, retry, chooseBoa
       {chooseBoard && <button className="quiet-btn" onClick={chooseBoard}><LayoutGrid size={16} />다른 판 선택</button>}
       <button className="quiet-btn" onClick={retry}><RotateCcw size={16} />영역 다시 선택</button>
     </div>
+    {saved && <button className="forget-diagram" onClick={() => forget(saved.key)}>이 판의 저장 배치와 보정 삭제</button>}
   </>
 }
 
-export default function DiagramScan({ doc, page, regions = empty, index, close, apply, autoDetect, changeDetection }) {
+export default function DiagramScan({ doc, page, regions = empty, index, book, close, apply, forget, autoDetect, changeDetection }) {
   const image = useRef(null)
   const start = useRef(null)
   const detector = useRef(null)
@@ -77,10 +88,22 @@ export default function DiagramScan({ doc, page, regions = empty, index, close, 
   const [reverse, flip] = useState(false)
   const [options, setOptions] = useState(null)
   const [busy, setBusy] = useState(false)
-  const read = useCallback(async region => {
+  const [memory] = useState(() => ({ saved:savedBoards(book,page), samples:bookSamples(book) }))
+  const read = useCallback(async (region,force = false) => {
     setBusy(true)
     select(region)
     setChoosing(false)
+    const saved = !force && matchingBoard(memory.saved,relativeBox(image.current,region))
+    if (saved) {
+      const pieces = setupPieces(saved.fen)
+      const black = saved.orientation === 'black'
+      flip(black)
+      const cells = SQUARES.map((_,i)=>({ symbol:pieces[SQUARES[black ? 63-i : i]] || '.', score:1 }))
+      select(pageBox(saved,image.current))
+      setOptions([{ cells, saved }])
+      setBusy(false)
+      return
+    }
     try {
       const response = await fetch(weights)
       if (!response.ok) throw Error()
@@ -92,16 +115,16 @@ export default function DiagramScan({ doc, page, regions = empty, index, close, 
       const crop = refine(full,width,height,region)
       select(crop)
       const gray = sample(canvas,320,320,crop)
-      if (detector.current) detector.current.postMessage({ gray, weights:model }, [gray.buffer,model])
+      if (detector.current) detector.current.postMessage({ gray, weights:model, samples:memory.samples }, [gray.buffer,model])
       else {
-        setOptions(scanCandidates(gray,classifier(model)))
+        setOptions(scanCandidates(gray,classifier(model),memory.samples))
         setBusy(false)
       }
     } catch {
       setBusy(false)
       report('인식 도구를 열지 못했습니다. 연결을 확인하고 다시 시도하세요.')
     }
-  }, [])
+  }, [memory])
   useEffect(() => {
     let cancelled = false, task, worker
     const canvas = image.current
@@ -153,13 +176,19 @@ export default function DiagramScan({ doc, page, regions = empty, index, close, 
     select({ x: clamp(a.x-(a.x>b.x?s:0),size.w-s), y:clamp(a.y-(a.y>b.y?s:0),size.h-s), size:s })
   }
   const picking = choosing && !!size
-  return <Modal className="scan-modal" title={options ? '인식 결과 확인' : page + (choosing ? '쪽 체스판 선택' : '쪽 체스판 인식')} close={close}>
+  function confirm(fen,orientation) {
+    const canvas = image.current
+    const changes = rememberDiagram(book,page,relativeBox(canvas,box),fen,orientation,
+      sample(canvas,320,320,box),options[0]?.cells || [])
+    apply(fen,orientation,changes)
+  }
+  return <Modal className="scan-modal" title={options ? (options[0]?.saved ? '저장한 배치 확인' : '인식 결과 확인') : page + (choosing ? '쪽 체스판 선택' : '쪽 체스판 인식')} close={close}>
     <div hidden={!!options}>
       <p role="status">{picking ? '불러올 체스판을 선택하세요.' : busy ? '기물을 읽고 있어요…' : message}</p>
       {picking && <div className="diagram-list">
         {size.boxes.map((region,i) => <button key={i} onClick={() => read(region)} aria-label={i+1 + '번 판 불러오기'}>
           <BoardCrop source={image} box={region} side={320} />
-          <span>{i+1}번 판</span>
+          <span>{i+1}번 판{regions[i].key ? ' · 저장됨' : ''}</span>
         </button>)}
       </div>}
       <div className="scan-image" hidden={choosing || !size} style={size ? { width:'min(100%, ' + 49*size.w/size.h + 'dvh)' } : {}}
@@ -175,13 +204,14 @@ export default function DiagramScan({ doc, page, regions = empty, index, close, 
       <div className="scan-options">
         <label><input type="checkbox" checked={reverse} onChange={e => flip(e.target.checked)} />흑이 아래쪽</label>
         {choosing ? <button className="quiet-btn" onClick={() => setChoosing(false)}>직접 영역 선택</button>
-          : <button className="forest-btn" disabled={busy || !box || box.size<80} onClick={() => read(box)}><ScanLine size={17} />{busy ? '판독 중…' : '기물 인식'}</button>}
+          : <button className="forest-btn" disabled={busy || !box || box.size<80} onClick={() => read(box,true)}><ScanLine size={17} />{busy ? '판독 중…' : '기물 인식'}</button>}
       </div>
       <label className="auto-detect"><input type="checkbox" checked={autoDetect}
         onChange={e => changeDetection(e.target.checked)} />페이지마다 체스판 자동 감지</label>
     </div>
     {options && <Results options={options} source={image} box={box} reverse={reverse} close={close}
-      apply={apply} retry={() => setOptions(null)}
+      apply={confirm} retry={() => setOptions(null)} forget={forget}
+      rescan={() => { setOptions(null); read(box,true) }}
       chooseBoard={regions.length > 1 ? () => { setOptions(null); setChoosing(true) } : null} />}
   </Modal>
 }
