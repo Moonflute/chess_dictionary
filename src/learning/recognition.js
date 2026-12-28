@@ -1,48 +1,156 @@
-// Search for 7 × 7 alternating four-corner intersections. Piece centers
-// scarcely affect this signal. The selection remains editable for scans,
-// perspective errors and pages with several diagrams.
-export function locate(gray, w, h) {
+// A light 3x3 blur suppresses the diagonal strokes of printed squares. Only
+// filter the thumbnail, never the full resolution crop used to read pieces.
+function smooth(source,w,h) {
+  const out = new Uint8Array(source)
+  for (let y=1; y<h-1; y++) for (let x=1; x<w-1; x++) {
+    const i = y*w+x
+    const sides = source[i-1]+source[i+1]+source[i-w]+source[i+w]
+    const corners = source[i-w-1]+source[i-w+1]+source[i+w-1]+source[i+w+1]
+    out[i] = (source[i]*9+sides*3+corners)/25
+  }
+  return out
+}
+
+// Use the seven alternating internal corners of each rank and file. Compute
+// horizontal sums once per scale so a page with many diagrams needs one pass.
+function grids(source, w, h, automatic) {
+  const gray = smooth(source,w,h)
   const short = Math.min(w,h)
-  let cached, intersections
-  function score(x, y, size) {
+  const peaks = new Map()
+  const scales = new Map()
+  const lines = new Int16Array(w*h)
+  function intersections(size) {
     const d = Math.max(1, Math.round(size / 68))
-    if (cached !== d) {
-      cached = d
-      intersections = new Int16Array(w*h)
-      for (let i=d*w+d; i<w*h-d*w-d; i++) {
-        const a = gray[i-d*w-d] + gray[i+d*w+d] - gray[i-d*w+d] - gray[i+d*w-d]
-        intersections[i] = Math.max(-200, Math.min(200,a))
+    if (scales.has(d)) return scales.get(d)
+    const corners = new Int16Array(w*h)
+    for (let i=d*w+d; i<w*h-d*w-d; i++) {
+      const a = gray[i-d*w-d] + gray[i+d*w+d] - gray[i-d*w+d] - gray[i+d*w-d]
+      corners[i] = Math.max(-200, Math.min(200,a))
+    }
+    scales.set(d,corners)
+    return corners
+  }
+  const threshold = automatic ? 17 : 14
+  for (let size=short; size>=Math.max(24,short*.15); size*=.973) {
+    const corners = intersections(size)
+    const stride = Math.max(1,Math.round(size/56))
+    const offsets = Array.from({ length:7 },(_,i) => Math.round(size*(i+1)/8))
+    const [a,b,c,d,e,f,g] = offsets
+    for (let y=a; y<h; y++) {
+      for (let i=y*w,end=i+w-size; i<=end; i+=stride) {
+        lines[i] = corners[i+a]-corners[i+b]+corners[i+c]-corners[i+d]+corners[i+e]-corners[i+f]+corners[i+g]
       }
     }
+    const [u,v,z,j,k,l,m] = offsets.map(n => n*w)
+    for (let y=0; y<=h-size; y+=stride) {
+      for (let x=0; x<=w-size; x+=stride) {
+        const i = y*w+x
+        const quality = Math.abs(lines[i+u]-lines[i+v]+lines[i+z]-lines[i+j]+lines[i+k]-lines[i+l]+lines[i+m])/98
+        if (quality < threshold) continue
+        // Keep a local maximum per small neighborhood, not all overlapping hits.
+        const key = Math.floor((y+size/2)/12)*w + Math.floor((x+size/2)/12)
+        if (!peaks.has(key) || quality > peaks.get(key).quality) peaks.set(key,{ x,y,size,quality })
+      }
+    }
+  }
+
+  function score(x,y,size) {
+    if (x < 0 || y < 0 || x+size > w || y+size > h) return 0
+    const corners = intersections(size)
     let total = 0
     for (let row=1; row<8; row++) {
       const r = Math.round(y+size*row/8)*w
       for (let col=1; col<8; col++) {
         const i = r + Math.round(x+size*col/8)
-        total += intersections[i] * ((row+col)%2 ? -1 : 1)
+        total += corners[i] * ((row+col)%2 ? -1 : 1)
       }
     }
     return Math.abs(total)/98
   }
-  let best = { quality: 0 }
-  function consider(x, y, size) {
-    if (x<0 || y<0 || x+size>w || y+size>h) return
-    const quality = score(x,y,size)
-    if (quality > best.quality) best = { x, y, size, quality }
+  const found = []
+  const overlaps = box => found.some(other => {
+    const dx = Math.min(box.x+box.size,other.x+other.size)-Math.max(box.x,other.x)
+    const dy = Math.min(box.y+box.size,other.y+other.size)-Math.max(box.y,other.y)
+    return dx>0 && dy>0 && dx*dy > .25*Math.min(box.size,other.size)**2
+  })
+  for (let best of [...peaks.values()].sort((a,b) => b.quality-a.quality)) {
+    if (overlaps(best)) continue
+    for (const step of [Math.max(1,best.size/140), .5]) {
+      const seed = best
+      for (let r=-4; r<=4; r++) for (let i=-3; i<=3; i++) for (let j=-3; j<=3; j++) {
+        const x=seed.x+i*step, y=seed.y+j*step, size=seed.size+r*step
+        const quality = score(x,y,size)
+        if (quality > best.quality) best = { x,y,size,quality }
+      }
+    }
+    const box = alignGrid(gray,w,h,refine(gray,w,h,best),automatic)
+    if (!box || overlaps(box)) continue
+    found.push(box)
+    if (!automatic || found.length === 12) break
   }
-  for (let size=short; size>=short*.15; size*=.973) {
-    const stride = Math.max(1, Math.round(size/56))
-    for (let y=0; y<=h-size; y+=stride) {
-      for (let x=0; x<=w-size; x+=stride) consider(x,y,size)
+  return found
+}
+
+// Periodic grid intersections can also match a board shifted by a rank or
+// file, especially with hatched squares. Compare all 112 neighboring pairs.
+function alignGrid(gray,w,h,seed,automatic) {
+  let best = seed
+  let score = checkerPattern(gray,w,seed)
+  if (score >= 64 && score < 112) {
+    const cell = seed.size/8
+    for (const dx of [-1,0,1]) for (const dy of [-1,0,1]) {
+      if (!dx && !dy) continue
+      const box = { ...seed, x:seed.x+dx*cell, y:seed.y+dy*cell }
+      if (box.x<0 || box.y<0 || box.x+box.size>w || box.y+box.size>h) continue
+      const matches = checkerPattern(gray,w,box)
+      if (matches > score) { best = box; score = matches }
     }
   }
-  if (best.quality < 14) return null
-  for (const step of [Math.max(1,best.size/140), .5]) {
-    const seed = best
-    for (let r=-4; r<=4; r++) for (let i=-3; i<=3; i++) for (let j=-3; j<=3; j++)
-      consider(seed.x+i*step,seed.y+j*step,seed.size+r*step)
+  if (best !== seed) {
+    best = refine(gray,w,h,best)
+    score = checkerPattern(gray,w,best)
   }
-  return refine(gray, w, h, best)
+  return automatic && score < 86 ? null : best
+}
+
+// Sample near each square's corners to avoid reading the piece as background.
+function checkerPattern(gray, width, box) {
+  const cell = box.size/8
+  const levels = []
+  let delta = 0
+  for (let row=0;row<8;row++) for (let col=0;col<8;col++) {
+    let sum = 0
+    for (const y of [.12,.22,.78,.88]) {
+      const offset = Math.floor(box.y+(row+y)*cell)*width
+      for (const x of [.12,.22,.78,.88]) sum += gray[offset+Math.floor(box.x+(col+x)*cell)]
+    }
+    levels.push(sum/16)
+    delta += (row+col)%2 ? -sum/16 : sum/16
+  }
+  if (Math.abs(delta)/32 < 16) return 0
+  let matches = 0
+  for (let i=0;i<64;i++) {
+    const sign = Math.sign(delta) * ((i%8+(i>>3))%2 ? -1 : 1)
+    if (i%8<7 && sign*(levels[i]-levels[i+1]) > 6) matches++
+    if (i<56 && sign*(levels[i]-levels[i+8]) > 6) matches++
+  }
+  return matches
+}
+
+export function locate(gray,w,h) {
+  return grids(gray,w,h,false)[0] || null
+}
+
+export function locateBoards(gray,w,h) {
+  const boxes = grids(gray,w,h,true).sort((a,b) => a.y-b.y)
+  const ordered = []
+  while (boxes.length) {
+    const first = boxes[0]
+    const row = []
+    while (boxes.length && boxes[0].y-first.y <= Math.min(first.size,boxes[0].size)*.35) row.push(boxes.shift())
+    ordered.push(...row.sort((a,b) => a.x-b.x))
+  }
+  return ordered
 }
 
 // Fit the seven internal grid lines to sub-pixel precision. Searching for

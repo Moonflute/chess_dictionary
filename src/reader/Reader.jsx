@@ -104,6 +104,15 @@ export default function Reader({ shelf, showDrive, exit }) {
   const { page } = locationOf(book)
   const [vertical, setVertical] = useState(() => matchMedia(mobileQuery).matches)
   const [full, setFull] = useState(false)
+  const [autoDetect, setAutoDetect] = useState(() => {
+    try { return localStorage.getItem('chess-auto-detect') !== 'off' }
+    catch { return true }
+  })
+  function changeDetection(enabled) {
+    setAutoDetect(enabled)
+    try { localStorage.setItem('chess-auto-detect',enabled ? 'on' : 'off') }
+    catch { /* The preference still applies to this session. */ }
+  }
   const [notice, report] = useState('')
   useEffect(() => {
     if (!notice) return
@@ -153,10 +162,11 @@ export default function Reader({ shelf, showDrive, exit }) {
     </div>
     <Panels vertical={vertical} view={view} saveView={saveView}
       pdf={<PdfPane file={file} book={book} navigate={go} update={update} full={full} fullscreen={fullscreen}
-        view={view} viewKey={viewKey} saveView={saveView} scan={(doc, page) => setModal({ doc, page })} />}
+        view={view} viewKey={viewKey} saveView={saveView} autoDetect={autoDetect}
+        scan={(doc, page, regions, index) => setModal({ doc, page, regions, index })} />}
       board={<StudyBoard key={page} board={boardAt(book, page)} update={updateBoard}
         onQuiz={line => setModal({ line, page })} />} />
-    {modal.doc && <DiagramScan doc={modal.doc} page={modal.page} close={close} apply={(fen, orientation) => {
+    {modal.doc && <DiagramScan {...modal} close={close} autoDetect={autoDetect} changeDetection={changeDetection} apply={(fen, orientation) => {
       update({ ['board:' + modal.page]: { ...moveBoard(boardAt(book, modal.page), { type: 'edit', fen }), orientation },
         [viewKey]: { ...view, folded: false } })
       close()

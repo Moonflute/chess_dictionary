@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Maximize, MoveHorizontal, Minus, Plus, RotateCw, Highlighter, ScanLine, Crop, Expand, Shrink } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ChessPawn, ChevronLeft, ChevronRight, Maximize, MoveHorizontal, Minus, Plus, RotateCw, Highlighter, ScanLine, Crop, Expand, Shrink } from 'lucide-react'
 import Ink, { InkTools } from './Ink'
 import { contentBox } from './crop'
+import { watchPage } from './diagrams'
 import { colors } from '../learning/records'
 import { loadPdf, paint } from './pdf'
 import { Tool } from './controls'
@@ -10,8 +11,9 @@ import { locationOf } from './study'
 const clamp = (x, low, high) => Math.min(high, Math.max(low, x))
 
 // Only paint pages near the viewport. Replace the old canvas once the new one is ready.
-function Paper({ doc, number, width, measure }) {
+function Paper({ doc, number, width, measure, detect, onDetected }) {
   const ref = useRef(null)
+  const [ready, setReady] = useState(false)
   const [failed, fail] = useState(false)
   const [attempt, retry] = useState(0)
   useEffect(() => {
@@ -28,6 +30,7 @@ function Paper({ doc, number, width, measure }) {
         if (!cancelled) {
           measure(number, size.height / size.width, contentBox(canvas))
           container.replaceChildren(canvas)
+          setReady(true)
         }
       } catch {
         if (!cancelled) fail(true)
@@ -40,6 +43,9 @@ function Paper({ doc, number, width, measure }) {
       page?.cleanup()
     }
   }, [doc, number, width, measure, attempt])
+  useEffect(() => {
+    if (detect && ready) return watchPage(ref.current, boxes => onDetected(number, boxes))
+  }, [detect, ready, number, onDetected])
   return <>
     <div className="paper-image" ref={ref} />
     {failed && <button className="pdf-retry" onClick={() => { fail(false); retry(attempt + 1) }}>
@@ -63,7 +69,7 @@ function PageNumber({ page, count, jump }) {
   </form>
 }
 
-function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, full, fullscreen }) {
+function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, autoDetect, full, fullscreen }) {
   const { page, offset } = locationOf(book)
   const area = useRef(null)
   const pinch = useRef(null)
@@ -71,6 +77,10 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
   const [zoom, setZoom] = useState(view.zoom)
   const [fit, setFit] = useState(!!view.fit)
   const [tool, setTool] = useState('')
+  const [found, setFound] = useState({})
+  const onDetected = useCallback((number,boxes) => setFound(old => ({ ...old, [number]: boxes })), [])
+  const regions = autoDetect && !tool ? found[page] : undefined
+  const count = regions?.length || 0
   const [color, setColor] = useState(colors[0])
   const [history, setHistory] = useState({ past: [], future: [] })
   const trim = view.trim
@@ -177,6 +187,14 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
       close={() => setTool('')} /> : <div className="page-actions">
       <Tool label="필기" icon={Highlighter} onClick={() => { setTool('highlight'); setColor(colors[0]) }}>필기</Tool>
       <Tool label="체스판 인식" icon={ScanLine} onClick={() => scan(doc, page)}>판 인식</Tool>
+      <div className="scan-alert" aria-live="polite">
+        {count > 0 && <button className="found-board" onClick={() => scan(doc,page,regions,count === 1 ? 0 : undefined)}
+          aria-label={count === 1 ? '체스판 발견 · 불러오기' : '체스판 ' + count + '개 중 선택'}>
+          <ChessPawn size={17} aria-hidden="true" />
+          <span>{count === 1 ? '체스판 발견 · 불러오기' : '체스판 ' + count + '개 · 선택'}</span>
+          <span>{count === 1 ? '판 불러오기' : '판 ' + count + '개'}</span>
+        </button>}
+      </div>
       <Tool label="여백 자르기" aria-pressed={!!trim} icon={Crop} onClick={() => saveView({ trim: !trim })}>여백</Tool>
       <Tool label={full ? '전체화면 종료' : '전체화면'} icon={full ? Shrink : Expand} onClick={fullscreen}>{full ? '종료' : '전체화면'}</Tool>
     </div>}</div>
@@ -200,7 +218,12 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
             style={{ top: p.top + gap, width, height: p.h }}>
             <div className="page-surface" style={p.crop ? { width: 100/p.crop.w + '%', height: 100/p.crop.h + '%',
               left: -100*p.crop.x/p.crop.w + '%', top: -100*p.crop.y/p.crop.h + '%' } : {}}>
-              <Paper doc={doc} number={p.number} width={Math.round(width/(p.crop?.w || 1))} measure={measure} />
+              <Paper doc={doc} number={p.number} width={Math.round(width/(p.crop?.w || 1))} measure={measure}
+                detect={autoDetect && !tool && p.number === page && !regions} onDetected={onDetected} />
+              {p.number === page && regions?.map((box,i) =>
+                <button className="diagram-target" key={i} aria-label={i+1 + '번 체스판 불러오기'}
+                  style={{ left:box.x*100+'%', top:box.y*100+'%', width:box.size*100+'%' }}
+                  onClick={() => scan(doc,page,regions,i)} />)}
               <Ink book={book} number={p.number} commit={commit} tool={tool} color={color} />
             </div>
           </div>)}

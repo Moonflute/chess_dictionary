@@ -5,7 +5,7 @@ import { Chess, DEFAULT_POSITION } from 'chess.js'
 import { readInfo, verdict } from '../src/learning/engine.js'
 import { backup, restore } from '../src/learning/backup.js'
 import { cardsFor, dayKey, monthStats, schedule, validInk } from '../src/learning/records.js'
-import { locate, classifier, decode, piecesFrom } from '../src/learning/recognition.js'
+import { locate, locateBoards, classifier, decode, piecesFrom } from '../src/learning/recognition.js'
 import { startingBoard, patchFields, entriesFor, mergeFields, moveBoard } from '../src/reader/study.js'
 import { readRecord } from '../src/reader/sync.js'
 
@@ -106,6 +106,53 @@ test('engine scores stay relative to White and illegal UCI lines never reach the
   assert.equal(readInfo('info depth 4 score mate 2 pv e7e5',game.fen()).label,'−M2')
   assert.equal(readInfo('info depth 3 score cp 1 pv e2e5',game.fen()),undefined)
   assert.equal(readInfo('info depth 12 score cp 20 lowerbound pv e7e5',game.fen()),undefined)
+})
+
+test('automatic detection ignores blank pages, rows of text and table borders', () => {
+  const w = 160, h = 208
+  const pixels = new Uint8Array(w*h).fill(255)
+  assert.deepEqual(locateBoards(pixels,w,h),[])
+  for (let y=10; y<198; y++) for (let x=8; x<152; x++) {
+    const ink = y<90 ? y%9<5 && x%5<3 && (x*y)%7<5 : x%12===0 || y%12===0
+    if (ink) pixels[y*w+x] = 40
+  }
+  assert.deepEqual(locateBoards(pixels,w,h),[])
+})
+
+test('automatic detection returns one hit per board in reading order across sizes and patterns', () => {
+  const w = 224, h = 308
+  const pixels = new Uint8Array(w*h).fill(255)
+  const expected = [[14,36,96],[140,32,64],[52,157,136]]
+  for (const [i,[left,top,side]] of expected.entries()) {
+    const cell = side/8
+    for (let y=0; y<side; y++) for (let x=0; x<side; x++) {
+      const dark = (Math.floor(x/cell) + Math.floor(y/cell))%2
+      const hatch = (x+y)%3 ? 200 : 48
+      const piece = y<2*cell && Math.hypot(x%cell-cell/2,y%cell-cell/2)<cell*.31
+      pixels[(top+y)*w+left+x] = piece ? 20 : dark ? (i===0 ? hatch : 135) : 248
+    }
+  }
+  const boxes = locateBoards(pixels,w,h)
+  assert.equal(boxes.length,expected.length)
+  for (const [i,{ x,y,size }] of boxes.entries()) {
+    const [left,top,side] = expected[i]
+    assert.ok(Math.abs(x-left)<2 && Math.abs(y-top)<2 && Math.abs(size-side)<2)
+  }
+})
+
+test('hatching cannot shift the crop one file or rank or split a board into smaller grids', () => {
+  const w = 160, h = 200
+  for (const side of [88,108]) {
+    const pixels = new Uint8Array(w*h).fill(255)
+    for (let y=0; y<side; y++) for (let x=0; x<side; x++) {
+      const dark = (Math.floor(8*x/side)+Math.floor(8*y/side))%2
+      pixels[(y+29)*w+x+15] = dark ? ((x+y)%4 ? 213 : 90) : 250
+    }
+    const boxes = locateBoards(pixels,w,h)
+    assert.equal(boxes.length,1)
+    const [{ x,y,size }] = boxes
+    assert.ok(Math.abs(x-15)<2 && Math.abs(y-29)<2 && Math.abs(size-side)<2)
+  }
 })
 
 test('checker grid locator, local quantized model and both orientations', () => {

@@ -153,6 +153,27 @@
 .pdf-top { background: var(--sheet); container: pdf / inline-size; border-bottom: 1px solid var(--line) }
 .page-actions, .ink-tools, .ink-colors, .scan-options { display: flex; align-items: center; justify-content: space-evenly; gap: 4px }
 .page-actions, .ink-tools { min-height: 42px; padding: 1px 6px }
+.scan-alert:empty { display: none }
+.found-board {
+  min-height: 34px; padding: 0 12px; font-size: 13px; font-weight: 600; white-space: nowrap;
+  color: white; background: var(--forest); border-radius: 8px;
+}
+.found-board:hover { background: var(--deep) }
+.found-board:focus-visible { outline-color: white; outline-offset: -4px }
+.found-board span:last-child { display: none }
+.diagram-target { position: absolute; aspect-ratio: 1; touch-action: pan-x pan-y; cursor: zoom-in }
+.diagram-target:is(:focus-visible,:active) { outline: 3px solid var(--forest); outline-offset: 2px }
+@media (hover:hover) {
+  .diagram-target:hover { outline: 2px solid var(--forest); outline-offset: 2px }
+}
+@container pdf (max-width: 540px) {
+  .found-board { gap: 3px; padding: 0 8px }
+  .found-board span:first-of-type { display: none }
+  .found-board span:last-child { display: inline }
+}
+@container pdf (max-width: 370px) {
+  .page-actions:has(.found-board) .study-tool:nth-last-child(-n+2) { font-size: 0; gap: 0; min-width: 36px }
+}
 .ink-colors { gap: 6px; padding: 4px }
 .ink-colors button { width: 20px; height: 20px; border-radius: 50% }
 .ink-colors [aria-pressed=true] { box-shadow: 0 0 0 2px var(--sheet),0 0 0 3px var(--forest) }
@@ -189,6 +210,18 @@
   background: linear-gradient(90deg,#ffaf44aa 1px,transparent 1px), linear-gradient(#ffaf44aa 1px,transparent 1px); background-size: 12.5% 12.5% }
 .scan-options { justify-content: space-between }
 .scan-options label { margin: 0 }
+.scan-options label, .scan-modal .auto-detect { display: flex; gap: 6px; align-items: center; cursor: pointer; min-height: 36px }
+.scan-modal input[type=checkbox] { margin: 0; width: 16px; height: 16px; accent-color: var(--forest) }
+.scan-modal .auto-detect { border-top: 1px solid var(--line); padding-top: 12px }
+.diagram-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 14px 0 }
+.diagram-list button {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; padding: 9px; border: 1px solid var(--line);
+  color: var(--forest); font-size: 14px; font-weight: 600; border-radius: 10px;
+}
+.diagram-list button:hover { background: #eaf0e9; border-color: var(--forest) }
+.diagram-list canvas { width: 100%; height: auto }
+.scan-retry { display: flex; gap: 8px; margin-top: 12px }
+.scan-retry .quiet-btn { flex: 1; padding: 0 4px; gap: 4px }
 .scan-modal { --editor-height: clamp(400px, 60dvh, 580px) }
 .scan-modal .setup { height: var(--editor-height); padding: 0 }
 .scan-choices { display: flex; align-items: center; gap: 4px }

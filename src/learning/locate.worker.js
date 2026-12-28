@@ -1,6 +1,11 @@
-import { classifier, locate, scanCandidates } from './recognition'
+import { classifier, locate, locateBoards, scanCandidates } from './recognition'
 
 self.onmessage = ({ data }) => {
-  if (data.weights) self.postMessage(scanCandidates(data.gray, classifier(data.weights)))
-  else self.postMessage(locate(data.gray, data.width, data.height))
+  const { gray, width, height, weights, multiple } = data
+  if (weights) return self.postMessage(scanCandidates(gray, classifier(weights)))
+  // Fractions of the untrimmed page survive zoom, trimming and the higher
+  // resolution render used to read the pieces.
+  const normalize = box => box && ({ x:box.x/width, y:box.y/height, size:box.size/width })
+  if (multiple) self.postMessage(locateBoards(gray,width,height).map(normalize))
+  else self.postMessage(normalize(locate(gray,width,height)))
 }
