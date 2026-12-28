@@ -23,8 +23,8 @@ export function forgetSession() {
 const binding = stamp => clientId + ':tab-v1:' + stamp
 const grant = drive => ({ token:drive.token, expiresAt:drive.expiresAt, canReadFolders:drive.canReadFolders })
 
-// Only ciphertext goes into sessionStorage. No refresh token, PDF key, profile,
-// or transferable login flag is stored. Failure to persist must not block login.
+// Return the same encrypted grants for an opted-in device. The Google
+// expiration is preserved in both copies, even when a tab is restored.
 export async function rememberSession(drive,stamp,getKey) {
   const reader = drive.reader
   try {
@@ -34,7 +34,9 @@ export async function rememberSession(drive,stamp,getKey) {
       main:grant(drive), folder:reader?.token ? grant(reader) : null,
     })
     if (drive.token && reader===drive.reader && stamp===logoutStamp() && Date.now()<drive.expiresAt) {
-      sessionStorage.setItem(tabKey,JSON.stringify({ iv:[...iv],data:[...new Uint8Array(data)] }))
+      try { sessionStorage.setItem(tabKey,JSON.stringify({ iv:[...iv],data:[...new Uint8Array(data)] })) }
+      catch { /* Some browsers disable tab storage. */ }
+      return { iv, data }
     }
   } catch { /* This browser can still use the live in-memory session. */ }
 }
@@ -50,11 +52,11 @@ function restoreGrant(saved) {
 
 // The result is only a candidate. Access must still validate both grants with
 // Google and obtain the owner's Drive key before showing any private content.
-export async function readSession(stamp,getKey) {
+export async function readSession(stamp,getKey,encrypted) {
   const key = await getKey()
   if (!key) return null
   try {
-    const { iv,data } = JSON.parse(sessionStorage.getItem(tabKey))
+    const { iv,data } = encrypted || JSON.parse(sessionStorage.getItem(tabKey))
     const record = await openRecord(key,binding(stamp),{ iv:new Uint8Array(iv),data:new Uint8Array(data) })
     const drive = restoreGrant(record.main)
     if (!drive || stamp!==logoutStamp()) return null

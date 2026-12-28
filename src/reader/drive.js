@@ -32,10 +32,11 @@ function loadScript(url) {
 
 export const prepareLogin = () => loadScript('https://accounts.google.com/gsi/client')
 
-function requestAccess(scopes, denied, reuseGrants = false) {
+function requestAccess(scopes, denied, reuseGrants = false, hint) {
   return new Promise((resolve, reject) => {
     const client = window.google.accounts.oauth2.initTokenClient({
       client_id: clientId, scope: ['openid', 'email', ...scopes].join(' '), include_granted_scopes: reuseGrants,
+      ...(hint && { login_hint: hint }),
       callback: result => {
         const granted = new Set(result.scope?.split(' '))
         if (result.error === 'access_denied') reject(Error(denied))
@@ -47,12 +48,12 @@ function requestAccess(scopes, denied, reuseGrants = false) {
       },
       error_callback: () => reject(Error('로그인 창을 열지 못했거나 닫았습니다. 팝업 허용 후 다시 시도하세요.')),
     })
-    client.requestAccessToken({ prompt: 'select_account' })
+    client.requestAccessToken({ prompt: hint ? '' : 'select_account' })
   })
 }
 
-export function authorize() {
-  return requestAccess([scope, appScope], '서재를 사용하려면 Google Drive 파일과 앱 데이터 권한을 모두 허용하세요.', true)
+export function authorize(hint) {
+  return requestAccess([scope, appScope], '서재를 사용하려면 Google Drive 파일과 앱 데이터 권한을 모두 허용하세요.', true, hint)
 }
 
 export async function pickPdf(drive, config) {
@@ -101,11 +102,14 @@ export class Drive {
       this.onExpired?.()
       throw Error('Google 인증이 만료됐습니다.')
     }
+    options.signal?.throwIfAborted()
+    const signal = options.signal && AbortSignal.any
+      ? AbortSignal.any([options.signal, this.controller.signal]) : this.controller.signal
     const response = await fetch(url, {
-      ...options, cache: 'no-store', signal: this.controller.signal,
+      ...options, cache: 'no-store', signal,
       headers: { Authorization: 'Bearer ' + this.token, ...options.headers },
     })
-    if (response.status === 401) this.onExpired?.()
+    if (response.status === 401) this.onExpired?.(true)
     if (!response.ok) {
       const message = {
         401: 'Google 인증이 만료됐습니다. Drive를 다시 연결하세요.',
@@ -121,12 +125,13 @@ export class Drive {
     // Ask Google for the identity belonging to this exact access token. No
     // client-supplied email, local first-login binding or decoded JWT claims.
     const identity = await this.request('https://openidconnect.googleapis.com/v1/userinfo')
-    await verifyOwner(await identity.json())
+    const profile = await identity.json()
+    await verifyOwner(profile)
     const result = await this.request(api + 'about?fields=user(permissionId,displayName)')
     const { user } = await result.json()
     if (!user?.permissionId) throw Error('Google 계정을 확인할 수 없습니다.')
     this.permissionId = user.permissionId
-    return user
+    return { ...user, hint: profile.sub }
   }
 
   get folderReader() {
@@ -197,8 +202,8 @@ export class Drive {
     return (await this.privateFiles(tag))[0]
   }
 
-  async info(id, fields) {
-    const response = await this.request(api + 'files/' + encodeURIComponent(id) + '?fields=' + fields)
+  async info(id, fields, signal) {
+    const response = await this.request(api + 'files/' + encodeURIComponent(id) + '?fields=' + fields, { signal })
     return response.json()
   }
 
@@ -239,17 +244,17 @@ export class Drive {
     return { root, books: await find('books', 'Books', root), study: await find('study', 'Study', root) }
   }
 
-  async download(id) {
-    return this.request(api + 'files/' + encodeURIComponent(id) + '?alt=media')
+  async download(id, signal) {
+    return this.request(api + 'files/' + encodeURIComponent(id) + '?alt=media', { signal })
   }
 
-  async downloadPdf(id, parent) {
-    const file = await this.info(id, parent ? 'shared,ownedByMe,parents,mimeType,trashed' : 'shared,ownedByMe')
+  async downloadPdf(id, parent, signal) {
+    const file = await this.info(id, parent ? 'shared,ownedByMe,parents,mimeType,trashed' : 'shared,ownedByMe', signal)
     requirePrivate(file)
     if (parent && (file.trashed || file.mimeType !== 'application/pdf' || !file.parents?.includes(parent))) {
       throw Error('원래 폴더에 PDF가 없습니다. 폴더를 다시 불러오세요.')
     }
-    return (await this.download(id)).blob()
+    return (await this.download(id, signal)).blob()
   }
 
   async create(metadata, file) {
@@ -275,7 +280,7 @@ export class Drive {
 
   async write(book, device, existing, parent) {
     const { id, name, count, fields, fileId, cover } = book
-    const data = new Blob([JSON.stringify({ schema: 1, id, name, count, fields, fileId, cover })], { type: 'application/json' })
+    const data = new Blob([JSON.stringify({ schema: 1, id, name, count, fields, fileId, cover, parent: book.parent })], { type: 'application/json' })
     let result
     if (existing) {
       result = await this.replace(existing.id, data)

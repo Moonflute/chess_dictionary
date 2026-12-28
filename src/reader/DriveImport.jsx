@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, BookPlus, Check, FileText, FolderOpen, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Download, FileText, FolderOpen, RefreshCw, ShieldCheck } from 'lucide-react'
 import { Modal } from './controls'
-import { folderId, newLinks, scanFolder } from './folders'
+import { folderId, scanFolder } from './folders'
+import BulkImport from './BulkImport'
+import { titleOf } from './study'
 
 function ReadAccess() {
   return <p className="folder-consent"><ShieldCheck size={18} /><span>
@@ -11,8 +13,19 @@ function ReadAccess() {
 
 export function OpenLinkedPdf({ shelf, book }) {
   const close = () => shelf.set({ needPdf: null })
+  const { connected, connecting, error } = shelf.state
+  if (!connected) return <Modal title="Drive에서 책 열기" close={close}>
+    <p><b>{titleOf(book)}</b> 원본을 이 기기에 처음 내려받으려면 Drive를 다시 연결하세요.</p>
+    <div className="modal-actions">
+      <button className="quiet-btn" disabled={connecting} onClick={close}>취소</button>
+      <button className="forest-btn" disabled={connecting} onClick={async () => {
+        if (await shelf.reconnect()) shelf.open(book.id, false, book.targetPage)
+      }}>{connecting ? '연결 중…' : 'Drive 연결하고 열기'}</button>
+    </div>
+    {error && <p role="alert">{error}</p>}
+  </Modal>
   return <Modal title="Drive에서 책 열기" close={close}>
-    <p>이 기기에서 <b>{book.name}</b> 원본을 받으려면 서재와 같은 Google 계정으로 읽기를 허용하세요.</p>
+    <p>이 기기에서 <b>{titleOf(book)}</b> 원본을 받으려면 서재와 같은 Google 계정으로 읽기를 허용하세요.</p>
     <ReadAccess />
     <div className="modal-actions">
       <button className="quiet-btn" onClick={close}>취소</button>
@@ -22,10 +35,11 @@ export function OpenLinkedPdf({ shelf, book }) {
 }
 
 export function DriveImport({ shelf, close, added, settings }) {
-  const { config, folders } = shelf.state
+  const { config, folders, connected, connecting } = shelf.state
   const [link, setLink] = useState('')
   const [nested, setNested] = useState(false)
   const [result, setResult] = useState(null)
+  const [bulk, showBulk] = useState(false)
   const [busy, setBusy] = useState('')
   const [error, report] = useState('')
   const scan = useRef()
@@ -55,57 +69,50 @@ export function DriveImport({ shelf, close, added, settings }) {
     finally { setBusy('') }
   }
 
-  const folder = result?.folder
-  const total = folder?.files.length || 0
-  const fresh = new Set(folder ? newLinks(shelf.library(), [folder]).map(b => b.fileId) : [])
-  const known = folder && folders.some(f => f.root === folder.root)
+  if (bulk || result) return <BulkImport shelf={shelf} result={result} busy={busy} error={error} close={close}
+    save={save} back={() => { setResult(null); showBulk(false); report('') }} />
+  const rows = shelf.downloadRows()
+  const batch = rows.length > 0 && <button className="bulk-entry" disabled={!!busy} aria-label="PDF 일괄 불러오기"
+    onClick={() => { report(''); showBulk(true) }}>
+    <Download size={20} /><span>PDF 일괄 불러오기<small>전체 또는 선택한 책을 이 기기에 저장</small></span>
+    <b>{rows.filter(row => !row.cached).length}권 남음</b>
+  </button>
+  if (!connected) return <Modal title="Drive에서 추가" close={close}>
+    {batch}
+    <p>폴더를 불러오거나 PDF를 선택하려면 Drive를 다시 연결하세요.</p>
+    <button className="forest-btn wide" disabled={connecting} onClick={shelf.reconnect}>
+      {connecting ? '연결 중…' : 'Drive 다시 연결'}
+    </button>
+    {shelf.state.error && <p role="alert">{shelf.state.error}</p>}
+  </Modal>
   return <Modal title="Drive에서 추가" className="folder-dialog" close={close}>
-    {!folder ? <>
-      <p>Google Drive에서 책을 모아 둔 폴더의 링크를 복사하세요. 공유 설정은 <b>제한됨</b>으로 두세요.</p>
-      <form onSubmit={event => { event.preventDefault(); if (!busy) preview(link, nested) }}>
-        <label>Drive 폴더 링크<input type="text" value={link} autoComplete="off" autoCapitalize="none"
-          spellCheck={false} disabled={!!busy} placeholder="https://drive.google.com/drive/folders/…"
-          onChange={e => { setLink(e.target.value); report('') }} /></label>
-        <label className="folder-nested"><input type="checkbox" disabled={!!busy}
-          checked={nested} onChange={e => setNested(e.target.checked)} />하위 폴더 포함</label>
-        <ReadAccess />
-        <button type="submit" className="forest-btn wide" disabled={!!busy || !link.trim()}>
-          <FolderOpen size={18} />폴더 확인
-        </button>
-      </form>
-      {folders.length > 0 && <div className="saved-folders">
-        <h3>폴더 다시 불러오기</h3>
-        {folders.map(f => <button key={f.indexId} disabled={!!busy} onClick={() => {
-          const url = 'https://drive.google.com/drive/folders/' + f.root
-          setLink(url)
-          setNested(f.nested)
-          preview(url, f.nested)
-        }}><RefreshCw size={15} /><span>{f.name}</span><small>PDF {f.files.length}개</small></button>)}
-      </div>}
-      <button className="quiet-btn wide" disabled={!!busy} onClick={() => {
-        if (!config.apiKey) { close(); settings(); return }
-        added()
-        shelf.pick()
-      }}><FileText size={16} />{config.apiKey ? 'PDF 직접 선택' : '선택한 파일만 허용하는 Picker 설정'}</button>
-    </> : <>
-      <div className="folder-title"><FolderOpen size={21} /><b>{folder.name}</b></div>
-      <p>{total ? <>PDF {total}개 중 <b>새 책 {fresh.size}권</b> · 중복 {total - fresh.size}개</>
-        : '현재 가져올 수 있는 PDF가 없어요. 빈 폴더도 미리 연결할 수 있어요.'}</p>
-      {result.excluded > 0 && <p>공유 중이거나 읽을 수 없는 항목 {result.excluded}개를 제외했어요.</p>}
-      {total > 0 && <>
-        <ul className="folder-preview">{folder.files.map(file => <li key={file.fileId}>
-          <FileText size={15} />{file.name}{!fresh.has(file.fileId) && <small>중복</small>}
-        </li>)}</ul>
-      </>}
-      <p>서재를 열 때 이 폴더의 새 PDF를 자동으로 추가해요. 원본은 책을 처음 열 때 내려받습니다.</p>
-      <div className="modal-actions">
-        <button className="quiet-btn" disabled={!!busy} onClick={() => { setResult(null); report('') }}>
-          <ArrowLeft size={17} />이전</button>
-        <button className="forest-btn" disabled={!!busy} onClick={save}>
-          {known ? <Check size={18} /> : <BookPlus size={18} />}{known ? '목록 갱신' : '서재에 추가'}
-        </button>
-      </div>
-    </>}
+    {batch}
+    <p>Google Drive에서 책을 모아 둔 폴더의 링크를 복사하세요. 공유 설정은 <b>제한됨</b>으로 두세요.</p>
+    <form onSubmit={event => { event.preventDefault(); if (!busy) preview(link, nested) }}>
+      <label>Drive 폴더 링크<input type="text" value={link} autoComplete="off" autoCapitalize="none"
+        spellCheck={false} disabled={!!busy} placeholder="https://drive.google.com/drive/folders/…"
+        onChange={e => { setLink(e.target.value); report('') }} /></label>
+      <label className="folder-nested"><input type="checkbox" disabled={!!busy}
+        checked={nested} onChange={e => setNested(e.target.checked)} />하위 폴더 포함</label>
+      <ReadAccess />
+      <button type="submit" className="forest-btn wide" disabled={!!busy || !link.trim()}>
+        <FolderOpen size={18} />폴더 확인
+      </button>
+    </form>
+    {folders.length > 0 && <div className="saved-folders">
+      <h3>폴더 다시 불러오기</h3>
+      {folders.map(f => <button key={f.indexId} disabled={!!busy} onClick={() => {
+        const url = 'https://drive.google.com/drive/folders/' + f.root
+        setLink(url)
+        setNested(f.nested)
+        preview(url, f.nested)
+      }}><RefreshCw size={15} /><span>{f.name}</span><small>PDF {f.files.length}개</small></button>)}
+    </div>}
+    <button className="quiet-btn wide" disabled={!!busy} onClick={() => {
+      if (!config.apiKey) { close(); settings(); return }
+      added()
+      shelf.pick()
+    }}><FileText size={16} />{config.apiKey ? 'PDF 직접 선택' : '선택한 파일만 허용하는 Picker 설정'}</button>
     {busy && <p role="status">{busy}</p>}
     {error && <p role="alert">{error}</p>}
   </Modal>

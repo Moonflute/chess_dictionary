@@ -54,7 +54,7 @@ export async function scanFolder(reader, root, nested, signal) {
 }
 
 export function newLinks(books, folders) {
-  const ids = new Set(books.map(b => b.fileId))
+  const ids = new Set(books.flatMap(b => [b.fileId, ...(b.duplicateFileIds || [])]))
   const hashes = new Set(books.map(b => b.hash || b.id))
   const links = []
   for (const folder of folders) {

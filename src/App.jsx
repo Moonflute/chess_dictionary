@@ -521,13 +521,14 @@ const tabs = [
 
 function StudyPack({ shelf, back }) {
   const input = useRef(null)
-  const { catalogBusy, catalogError } = shelf.state
+  const { catalogBusy, catalogError, connected, connecting } = shelf.state
   return <main className="library-view">
     <section className="study-pack">
       <BookOpen size={32} />
       <h1>오프닝 학습 자료</h1>
-      <p>오프닝 사전, 강의, 오프닝 연습과 예제 4권을 쓰려면 <b>Chess-Study.chess</b> 파일을 한 번만 등록하세요.
+      {connected ? <p>오프닝 사전, 강의, 오프닝 연습과 예제 4권을 쓰려면 <b>Chess-Study.chess</b> 파일을 한 번만 등록하세요.
         내 Drive에 저장돼 다른 기기에서도 열립니다.</p>
+        : <p>이 기기에서 학습 자료를 불러오려면 Drive를 다시 연결하세요.</p>}
       <p>내 PDF를 읽거나 Drive 폴더를 연결할 때는 이 파일이 필요 없어요.</p>
       <input type="file" hidden ref={input} onChange={e => {
         const file = e.target.files[0]
@@ -536,9 +537,11 @@ function StudyPack({ shelf, back }) {
       }} />
       <div className="modal-actions">
         <button className="quiet-btn" onClick={back}>서재로 돌아가기</button>
-        <button className="forest-btn" disabled={!!catalogBusy} onClick={() => input.current.click()}>
+        {connected ? <button className="forest-btn" disabled={!!catalogBusy} onClick={() => input.current.click()}>
           <Upload size={17} />학습 자료 선택
-        </button>
+        </button> : <button className="forest-btn" disabled={connecting} onClick={shelf.reconnect}>
+          {connecting ? '연결 중…' : 'Drive 다시 연결'}
+        </button>}
       </div>
       {catalogBusy && <p role="status">{catalogBusy}</p>}
       {catalogError && <p role="alert">{catalogError}</p>}
@@ -611,6 +614,9 @@ export default function App({ session, logout, pwa }) {
       : packTab && <StudyPack shelf={shelf} back={() => switchTab('library')} />}
     {modal === 'help' && <Modal title="체스 서재 사용법" close={close}>
       <p>‘Drive에서 추가’로 책이 든 폴더를 연결하면 서재를 열 때 새 PDF를 찾습니다. 기기에 있는 책은 ‘PDF 추가’로 선택하세요.</p>
+      <p>‘Drive에서 추가 → PDF 일괄 불러오기’에서 전체 또는 원하는 책을 골라 기기에 저장하세요. 새 폴더 확인 화면에서 책을 체크하면 해당 원본만 가져옵니다. 체크 없이 ‘서재에 추가’를 누르면 폴더의 새 책도 자동으로 등록됩니다.</p>
+      <p>검색창 옆 책장 아이콘을 누르면 시리즈별로 볼 수 있어요. ‘시리즈 만들기’에서 여러 권을 묶거나 책 옆 ‘⋯’에서 표시 제목과 권 번호를 바꿀 수 있어요. 원래 파일명은 유지됩니다.</p>
+      <p>개인 기기는 구름 아이콘에서 30일간 로그인 유지를 켤 수 있어요. Drive 권한이 만료돼도 기기에 받은 책을 읽을 수 있습니다. 기기를 바꾸기 전에는 Drive를 다시 연결해 동기화 완료를 확인하세요.</p>
       <p>오프닝 사전 탭에서 학습 자료를 등록하면 예제 4권도 볼 수 있습니다. 사이트 데이터를 지우기 전 Drive 동기화를 확인하세요.</p>
       <h3>책을 보면서 두기</h3>
       <p>오른쪽 위 ‘배치’에서 체스판을 위·아래·왼쪽·오른쪽으로 옮기세요. 책마다 휴대폰 세로 화면과 넓은 화면의 위치와 비율을 따로 기억해요.</p>

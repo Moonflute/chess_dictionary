@@ -1,26 +1,31 @@
 import { useState } from 'react'
-import { CloudAlert, CloudCheck, CloudUpload, LogOut, RefreshCw } from 'lucide-react'
+import { CloudAlert, CloudCheck, CloudOff, CloudUpload, LogOut, RefreshCw } from 'lucide-react'
 import { Modal } from './controls'
 import { putSetting } from './storage'
 
 export function DriveButton({ shelf, onClick, compact }) {
-  const { syncError } = shelf.state
+  const { syncError, connected } = shelf.state
   const syncing = shelf.state.syncing || shelf.state.checkingFolders
-  const dirty = shelf.dirty().length
-  const Icon = syncError ? CloudAlert : syncing ? RefreshCw : dirty ? CloudUpload : CloudCheck
-  const text = syncError ? '연결 확인' : syncing ? '동기화 중' : dirty ? '동기화 대기' : '동기화 완료'
+  const dirty = shelf.pending()
+  const Icon = !connected ? CloudOff : syncError ? CloudAlert : syncing ? RefreshCw : dirty ? CloudUpload : CloudCheck
+  const text = !connected ? '기기에 저장' : syncError ? '연결 확인' : syncing ? '동기화 중' : dirty ? '동기화 대기' : '동기화 완료'
   return <button className={'drive-button' + (compact ? ' compact' : '') + (syncError ? ' warning' : '')}
-    onClick={onClick} title={syncError || text} aria-label={text}>
+    onClick={onClick} title={!connected ? '기기에 저장 · Drive 다시 연결' : syncError || text} aria-label={text}>
     <Icon size={19} className={syncing ? 'spinning' : ''} /><span>{text}</span>
   </button>
 }
 
 export function DriveSettings({ shelf, close, logout }) {
-  const { account, config, error, syncing, synced, syncError, folder } = shelf.state
+  const { account, config, error, syncing, synced, syncError, folder, connected, connecting, until } = shelf.state
   const [apiKey, setKey] = useState(config.apiKey)
   return <Modal title="Google Drive" close={close}>
-    <p><b>{account}</b> 계정에 연결되어 있습니다.</p>
-    <p>{syncing ? '학습 기록을 동기화하고 있습니다.' : synced ? '최근 동기화 · ' + new Date(synced).toLocaleString('ko-KR') : '동기화 대기 중'}</p>
+    {connected ? <p><b>{account}</b> 계정에 연결되어 있습니다.</p>
+      : <p>지금은 이 기기에 기록을 저장해요. Drive를 다시 연결하면 새 책을 받고 진도와 메모를 다른 기기와 동기화할 수 있어요.</p>}
+    <p>{syncing ? '학습 기록을 동기화하고 있습니다.' : synced ? '최근 동기화 · ' + new Date(synced).toLocaleString('ko-KR')
+      : !connected && !shelf.pending() ? 'Drive 연결 대기 중' : '동기화 대기 중'}</p>
+    {until ? <p><b>이 기기에서 로그인 유지 중</b> · {new Date(until).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}까지</p>
+      : <><p>잠금이 풀린 기기에서는 누구나 저장된 책과 기록을 볼 수 있어요. 개인 기기에서만 켜세요.</p>
+        <button className="quiet-btn wide" onClick={() => shelf.session.save(true)}>이 기기에서 30일간 로그인 유지</button></>}
     {folder && <a className="inline-link" target="_blank" rel="noreferrer"
       href={'https://drive.google.com/drive/folders/' + folder}>Drive에서 Chess Library 열기 ↗</a>}
     <details>
@@ -33,10 +38,12 @@ export function DriveSettings({ shelf, close, logout }) {
         close()
       }}>키 저장</button>
     </details>
-    <p>로그아웃하면 모든 탭이 잠깁니다. 동기화 대기 중인 기록은 다음 로그인 시 다시 전송됩니다.</p>
+    <p>로그아웃하면 이 브라우저의 로그인 유지가 해제되고 모든 탭이 잠겨요. 동기화 대기 중인 기록은 다음 로그인 시 전송돼요.</p>
     <div className="modal-actions">
       <button className="quiet-btn" onClick={logout}><LogOut size={16} />로그아웃</button>
-      <button className="forest-btn" disabled={syncing || shelf.state.checkingFolders} onClick={shelf.refreshLibrary}>지금 동기화</button>
+      {connected
+        ? <button className="forest-btn" disabled={syncing || shelf.state.checkingFolders} onClick={shelf.refreshLibrary}>지금 동기화</button>
+        : <button className="forest-btn" disabled={connecting} onClick={shelf.reconnect}>{connecting ? '연결 중…' : 'Drive 다시 연결'}</button>}
     </div>
     {(error || syncError) && <p role="alert">{error || syncError}</p>}
   </Modal>

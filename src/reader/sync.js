@@ -3,6 +3,7 @@ import { mergeFields, replayBoard } from './study.js'
 import { colors, validInk } from '../learning/records.js'
 import { validDiagram } from './diagramMemory.js'
 import { validView } from './layout.js'
+import { validSeries } from './organization.js'
 
 const isSample = id => samples.some(s => s.id === id)
 const isId = id => typeof id === 'string' && /^[\w-]+$/.test(id)
@@ -40,6 +41,8 @@ export function readRecord(record, id) {
         value.seconds < 0 || !Array.isArray(value.pages) || !value.pages.every(p => Number.isInteger(p) && p >= 1 && p <= count)) continue
     } else if (key === 'title' && typeof value === 'string') {
       // Title is independent of the PDF file name.
+    } else if (key === 'series' && validSeries(value)) {
+      // Optional series name and volume number.
     } else if (key === 'hidden' && typeof value === 'boolean') {
       // Hiding a book leaves the original PDF untouched.
     } else if (/^[1-9]\d*$/.test(number) && Number(number) <= count) {
@@ -62,6 +65,7 @@ export function readRecord(record, id) {
     valid[key] = field
   }
   return { id, name, count, fileId, fields: valid,
+    ...(isId(record.parent) && { parent: record.parent }),
     cover: typeof cover === 'string' && cover.startsWith('data:image/jpeg;base64,') ? cover : undefined }
 }
 
@@ -71,8 +75,17 @@ export async function synchronize(drive, device, store) {
   const files = await drive.list()
   const dirs = await drive.folders(files)
   const pdfs = new Map(), own = new Map()
+  let ownLabels
   for (const file of files) {
     const props = file.appProperties
+    if (props.kind === 'labels') {
+      if (props.device === device) ownLabels = file
+      if (drive.versions.get(file.id) === file.version) continue
+      const data = await (await drive.download(file.id)).json()
+      if (data?.schema === 1) await store.receiveLabels(data.labels)
+      drive.versions.set(file.id, file.version)
+      continue
+    }
     if (props.kind === 'pdf') pdfs.set(props.book, file)
     if (props.kind !== 'record') continue
     if (props.device === device) own.set(props.book, file)
@@ -81,10 +94,21 @@ export async function synchronize(drive, device, store) {
     const incoming = readRecord(data, props.book)
     const local = store.find(incoming.id)
     const book = local
-      ? { ...local, fileId: local.fileId || incoming.fileId, fields: mergeFields(local.fields, incoming.fields) }
+      ? { ...local, fileId: local.fileId || incoming.fileId, fields: mergeFields(local.fields, incoming.fields),
+          ...(!local.parent && incoming.parent && (!local.fileId || local.fileId === incoming.fileId) && { parent: incoming.parent }) }
       : incoming
     await store.persist(book)
     drive.versions.set(file.id, file.version)
+  }
+  if (store.state?.labelsDirty) {
+    const labels = store.state.labels
+    const data = new Blob([JSON.stringify({ schema: 1, labels })], { type: 'application/json' })
+    const result = ownLabels ? await drive.replace(ownLabels.id, data) : await drive.create({
+      name: '도서 정리 · ' + device.slice(0, 6) + '.json', mimeType: data.type, parents: [dirs.study],
+      appProperties: { chessStudy: 'v1', kind: 'labels', device },
+    }, data)
+    drive.versions.set(result.id, result.version)
+    if (store.state.labels === labels) await store.saveLabels(labels, false)
   }
   for (const id of store.dirty()) {
     let book = store.find(id)

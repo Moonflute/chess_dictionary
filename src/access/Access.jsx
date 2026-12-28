@@ -1,13 +1,14 @@
 import { Component, lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ArrowRight, LockKeyhole } from 'lucide-react'
 import { authorize, prepareLogin } from '../reader/drive.js'
-import { forgetSession, hasSession, logoutKey, logoutStamp, readSession, rememberSession } from './tabSession.js'
+import { removeLoginKey, unlockStorage } from '../reader/storage.js'
+import { forgetSession, logoutKey, logoutStamp } from './tabSession.js'
+import { expired, LibrarySession, resumeLibrary, temporary } from './librarySession.js'
 import { usePwa } from '../usePwa.js'
 import { isModuleFailure, openLatest, updateMessage } from '../update.js'
 import './access.css'
 
 const App = lazy(() => import('../App'))
-const expired = '인증이 만료됐습니다. 다시 로그인하세요.'
 
 class UpdateBoundary extends Component {
   state = { failed:false }
@@ -35,12 +36,12 @@ function GoogleIcon() {
   </svg>
 }
 
-// Restoring a tab uses the same online owner and Drive checks as fresh login.
 export default function Access() {
   const pwa = usePwa()
-  const [ready, setReady] = useState(false)
+  const [ready, setReady] = useState(null)
   const [busy, setBusy] = useState('')
-  const [restoring, setRestoring] = useState(hasSession)
+  const [restoring, setRestoring] = useState(true)
+  const [remember, setRemember] = useState(false)
   const [retry, setRetry] = useState(false)
   const [message, report] = useState('')
   const [session, unlock] = useState(null)
@@ -51,11 +52,9 @@ export default function Access() {
     version.current++
     const current = active.current
     active.current = null
-    if (current) {
-      clearTimeout(current.timer)
-      current.drive.close()
-    }
+    current?.close()
     if (!preserve) forgetSession()
+    setRemember(false)
     unlock(null)
     setRestoring(false)
     setRetry(false)
@@ -64,28 +63,30 @@ export default function Access() {
     if (location.hash === '#reader') history.replaceState(null, '', location.pathname)
   }
 
-  function logout() {
-    const removeKey = active.current?.removeLoginKey
-    lock()
+  function endSession(reason, invalidate) {
+    lock(reason)
+    if (!invalidate) return
     // Other tabs receive only an invalidation event, never a login token.
     try { localStorage.setItem(logoutKey, crypto.randomUUID()) } catch { /* Storage may be unavailable. */ }
-    removeKey?.().catch(()=>{})
+    removeLoginKey().catch(()=>{})
+  }
+
+  function logout() {
+    endSession('', true)
   }
 
   function prepare() {
-    prepareLogin().then(() => setReady(true)).catch(e => report(e.message))
+    prepareLogin().then(() => setReady(true)).catch(() => setReady(false))
   }
 
   const resumeLogin = useEffectEvent(()=>enter(true))
   useEffect(() => {
     prepare()
-    const resume = hasSession() ? setTimeout(()=>resumeLogin(),0) : null
+    const resume = setTimeout(()=>resumeLogin(),0)
     const events = new AbortController()
     const options = { signal: events.signal }
-    const check = () => {
-      if (active.current && active.current.stamp!==logoutStamp()) lock()
-      else if (active.current && Date.now() >= active.current.drive.expiresAt) lock(expired)
-    }
+    const check = () => active.current?.check()
+    window.addEventListener('online', prepare, options)
     window.addEventListener('focus', check, options)
     document.addEventListener('visibilitychange', check, options)
     window.addEventListener('storage', e => { if (e.key === logoutKey) lock() }, options)
@@ -107,52 +108,41 @@ export default function Access() {
     setRetry(false)
     setRestoring(restore)
     setBusy('계정을 확인하고 있어요…')
-    let drive, folder
+    let drive
     try {
+      let details
       if (restore) {
-        const { loginKey } = await import('../reader/storage.js')
-        const saved = await readSession(stamp,loginKey)
-        if (stale()) return
-        if (!saved) return lock(expired)
-        drive = saved.drive
-        folder = saved.folder
+        details = await resumeLibrary(stamp, stale)
+        if (!details || details.expired) {
+          if (!stale()) lock(details?.expired ? expired : '')
+          return
+        }
+        drive = details.drive
       } else {
         forgetSession()
         drive = await authorize()
+        if (stale()) return drive.close()
+        const user = await drive.account()
+        if (stale()) return drive.close()
+        setBusy('Google Drive에서 서재를 열고 있어요…')
+        details = { drive, user, storage: await unlockStorage(drive, user) }
       }
-      if (stale()) return drive.close()
-      const user = await drive.account()
-      if (stale()) return drive.close()
-      const expire = () => {
-        if (active.current?.drive === drive) lock(expired)
-      }
-      drive.onExpired = expire
-      const timer = setTimeout(expire, Math.max(0, drive.expiresAt - Date.now()))
-      active.current = { drive, timer, stamp }
-      setBusy('Google Drive에서 서재를 열고 있어요…')
-      const { unlockStorage, loginKey, removeLoginKey } = await import('../reader/storage.js')
-      if (stale()) return drive.close()
-      active.current.removeLoginKey = removeLoginKey
-      if (folder) await drive.attachFolder(folder).catch(()=>folder.close())
-      if (stale()) return drive.close()
-      const storage = await unlockStorage(drive, user)
-      if (stale() || !drive.token) return
-      drive.onGrantChange = () => rememberSession(drive,stamp,loginKey)
-      await drive.onGrantChange()
-      if (stale() || !drive.token) return
-      if (Date.now()>=drive.expiresAt) return expire()
-      unlock({ drive, user, storage })
+      if (stale()) return drive?.close()
+      const current = new LibrarySession(details, stamp, endSession)
+      active.current = current
+      await current.start(!restore && remember)
+      if (!stale()) unlock(current)
     } catch (error) {
       if (attempt !== version.current) return
       drive?.close()
       if (isModuleFailure(error.message)) return lock(updateMessage,true)
-      if (restore && (error instanceof TypeError || error.status>=500 || error.status===429)) {
+      if (restore && temporary(error)) {
         lock('로그인을 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요.',true)
         setRetry(true)
         return
       }
-      lock(error.name === 'OperationError' ? '이 기기의 기록을 열 수 없습니다. 기존 Google 앱 데이터를 확인하세요.'
-        : error.message || '로그인하지 못했습니다. 연결을 확인하고 다시 시도하세요.')
+      endSession(error.name === 'OperationError' ? '이 기기의 기록을 열 수 없습니다. 기존 Google 앱 데이터를 확인하세요.'
+        : error.message || '로그인하지 못했습니다. 연결을 확인하고 다시 시도하세요.', restore)
     } finally {
       if (attempt === version.current) { setBusy(''); setRestoring(false) }
     }
@@ -169,12 +159,18 @@ export default function Access() {
         <div className="access-logo"><img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" />Chess Study</div>
         <h1>나의 체스 서재</h1>
         <p>등록한 Google 계정으로 로그인해<br />읽던 책과 학습 기록을 열어 보세요.</p>
+        <label className="access-remember">
+          <input type="checkbox" checked={remember} disabled={!!busy}
+            onChange={event => setRemember(event.target.checked)} aria-describedby="remember-hint" />
+          이 기기에서 30일간 로그인 유지
+        </label>
+        <p className="access-privacy" id="remember-hint">잠금이 풀린 기기에서 누구나 저장된 책과 기록을 볼 수 있어요. 개인 기기에서만 켜세요.</p>
         {message===updateMessage && <button className="access-entry" onClick={openLatest}>최신 버전 열기</button>}
         {retry && <button className="access-entry" onClick={()=>enter(true)}>기존 로그인 다시 확인</button>}
         <button className="access-entry" disabled={!!busy || !ready} onClick={()=>enter()}>
           <GoogleIcon />Google 계정으로 로그인
         </button>
-        {!ready && message && <button className="access-exit" onClick={prepare}>다시 연결 <ArrowRight size={16} /></button>}
+        {ready === false && <button className="access-exit" onClick={prepare}>Google에 다시 연결 <ArrowRight size={16} /></button>}
         {busy && <p className="access-hint" role="status">{busy}</p>}
         {message && <p className="access-error" role="alert">{message}</p>}
         {!message && !busy && <div className="access-hint"><LockKeyhole size={14} />소유자만 이용할 수 있는 비공개 서재입니다.</div>}

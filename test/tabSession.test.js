@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Drive } from '../src/reader/drive.js'
 import { forgetSession, hasSession, logoutKey, logoutStamp, readSession, rememberSession } from '../src/access/tabSession.js'
+import { deviceLifetime, openDevice, sealDevice } from '../src/access/deviceSession.js'
+import { LibrarySession } from '../src/access/librarySession.js'
+import { Shelf } from '../src/reader/shelf.js'
 
 function temporaryStorage(t, name) {
   const original = Object.getOwnPropertyDescriptor(globalThis, name)
@@ -103,4 +106,83 @@ test('failed or interrupted persistence never creates a login or breaks in-memor
   await pending
   assert.equal(await restore(), null)
   assert.equal(hasSession(), false)
+})
+
+test('a remembered library is bound to the owner, vault, browser logout and a fixed 30-day deadline', async t => {
+  const { key, save, drive } = await fixture(t)
+  const user = { permissionId: 'owner', displayName: 'Private name', hint: 'verified-subject' }
+  const until = Date.now() + deviceLifetime
+  const record = structuredClone(await sealDevice(key, 'vault-id', '', user, until, await save()))
+  const restore = () => openDevice(record, 'vault-id', '', user.permissionId)
+  forgetSession()
+  assert.equal(hasSession(), false)
+  assert.equal(record.key.extractable, false)
+  assert.doesNotMatch(JSON.stringify(record), /private-grant|Private name|verified-subject/)
+  const device = await restore()
+  assert.deepEqual(device.user, user)
+  const restored = await readSession('', () => key, device.grants)
+  assert.equal(restored.drive.token, drive.token)
+  assert.equal(restored.drive.permissionId, undefined)
+  assert.equal(restored.drive.expiresAt, drive.expiresAt)
+  assert.equal(await openDevice(record, 'vault-id', 'other-stamp', 'owner'), null)
+  assert.equal(await openDevice(record, 'another-vault', '', 'owner'), null)
+  assert.equal(await openDevice(record, 'vault-id', '', 'someone-else'), null)
+  const now = t.mock.method(Date, 'now', () => drive.expiresAt)
+  assert.equal(await readSession('', () => key, device.grants), null)
+  assert.equal((await restore()).until, until)
+  now.mock.mockImplementation(() => until)
+  assert.equal(await restore(), null)
+  now.mock.mockImplementation(() => until - 1000)
+  new Uint8Array(record.proof.data)[0] ^= 1
+  assert.equal(await restore(), null)
+})
+
+test('an opted-in reader becomes local on timeout and locks on device expiry', async t => {
+  const { drive } = await fixture(t)
+  const saved = []
+  const storage = { books: [], saveBook: async book => saved.push(book) }
+  const until = Date.now() + deviceLifetime
+  const locks = []
+  const session = new LibrarySession({ drive, storage, until, user: {} }, '', (...args) => locks.push(args))
+  t.after(() => session.close())
+  const shelf = new Shelf(session)
+  session.addEventListener('change', shelf.sessionChanged)
+  const reader = { id: 'book', file: new Blob(['book']) }
+  shelf.set({ reader, books: [{ id: 'book', fields: {} }] })
+  const now = t.mock.method(Date, 'now', () => drive.expiresAt)
+  session.check()
+  assert.equal(locks.length, 0)
+  assert.equal(drive.token, null)
+  assert.equal(shelf.state.connected, false)
+  assert.equal(shelf.state.reader, reader)
+  shelf.change('book', { 'memo:1': 'pending' })
+  assert.equal(saved.at(-1).fields['memo:1'].value, 'pending')
+  assert.deepEqual(shelf.dirty(), ['book'])
+  await shelf.sync()
+  assert.equal(shelf.state.syncing, false)
+  now.mock.mockImplementation(() => until)
+  session.check()
+  assert.match(locks[0][0], /만료/)
+  assert.equal(locks[0][1], true)
+})
+
+test('default tab expiration still locks and an explicit Google rejection invalidates remembered access', async t => {
+  const { drive } = await fixture(t)
+  const locks = []
+  const lock = (...args) => locks.push(args)
+  const ordinary = new LibrarySession({ drive, user: {} }, '', lock)
+  drive.expiresAt = Date.now()
+  ordinary.check()
+  assert.match(locks[0][0], /만료/)
+  ordinary.close()
+
+  const trusted = new LibrarySession({
+    drive: new Drive('short-lived-token', 3600), user: {}, until: Date.now() + deviceLifetime,
+    storage: { remember: async () => {} },
+  }, '', lock)
+  t.after(() => trusted.close())
+  await trusted.start()
+  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 401 }))
+  await assert.rejects(trusted.drive.list(), /만료/)
+  assert.equal(locks[1][1], true)
 })

@@ -1,7 +1,7 @@
 // Google web client IDs are public. Do not include an OAuth client secret or
 // an owner's email address here. The actual data resides behind Drive's ACL.
 export const clientId = '817351193565-5tog0smevikebmgcfcok6ntrq90u15ga.apps.googleusercontent.com'
-const ownerDigest = 'bd46c8eb23414da86dd521f52f86104b93c1fbfa3fa71fc7e89cd5a200f36ff9'
+export const ownerDigest = 'bd46c8eb23414da86dd521f52f86104b93c1fbfa3fa71fc7e89cd5a200f36ff9'
 
 export async function digest(bytes) {
   const hash = await crypto.subtle.digest('SHA-256', bytes)

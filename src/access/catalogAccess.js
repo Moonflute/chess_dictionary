@@ -19,14 +19,26 @@ export async function unpack(file) {
   }
 }
 
-export async function loadCatalog(drive) {
-  const file = await drive.privateFile(catalogHash)
+const cacheId = 'catalog:' + catalogHash
+
+export async function loadCatalog(drive, storage) {
+  const file = await drive?.privateFile(catalogHash)
+  if (drive && !file) return null
+  // An encrypted cache is optional. Check the pack digest on every use.
+  try {
+    const cached = await storage?.getCatalog?.(cacheId)
+    if (cached) return await unpack(cached)
+  } catch { /* Fetch a fresh copy if possible. */ }
   if (!file) return null
-  return unpack(await (await drive.download(file.id)).blob())
+  const bytes = await (await drive.download(file.id)).blob()
+  const catalog = await unpack(bytes)
+  await storage?.saveCatalog?.(cacheId, bytes).catch(() => {})
+  return catalog
 }
 
-export async function installCatalog(drive, file) {
+export async function installCatalog(drive, file, storage) {
   const catalog = await unpack(file)
   await drive.savePrivate(catalogHash, file)
+  await storage?.saveCatalog?.(cacheId, file).catch(() => {})
   return catalog
 }

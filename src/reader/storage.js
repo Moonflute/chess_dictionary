@@ -1,4 +1,6 @@
 import { localKey, openFile, openRecord, sealFile, sealRecord } from '../access/sealed.js'
+import { openDevice, sealDevice } from '../access/deviceSession.js'
+import { logoutStamp } from '../access/tabSession.js'
 import { progressKey } from '../practice.js'
 
 // Keep large PDF blobs out of the frequent progress transactions.
@@ -29,9 +31,9 @@ const read = (store, id) => run(store, 'readonly', get => get(store).get(id))
 const getSetting = key => read('settings', key)
 export const putSetting = (key, value) => run('settings', 'readwrite', get => get('settings').put(value, key))
 
-// This browser-only, non-exportable key wraps short-lived tab credentials.
-// The separate key for books and notes still comes exclusively from Drive.
+// This non-exportable key only wraps short-lived Google credentials.
 const tabKey = 'loginWrappingKey'
+const deviceKey = 'trustedDevice'
 export async function loginKey(create = false) {
   const existing = await getSetting(tabKey)
   if (existing || !create) return existing
@@ -46,7 +48,23 @@ export async function loginKey(create = false) {
   }
 }
 
-export const removeLoginKey = () => run('settings','readwrite',get=>get('settings').delete(tabKey))
+export const removeLoginKey = () => run('settings', 'readwrite', get => {
+  get('settings').delete(tabKey)
+  get('settings').delete(deviceKey)
+})
+
+export async function rememberedDevice(stamp) {
+  const record = await getSetting(deviceKey)
+  if (!record) return null
+  const saved = await openDevice(record, await getSetting('vaultKeyId'), stamp, await getSetting('owner'))
+  if (stamp !== logoutStamp()) return null
+  if (!saved) await run('settings', 'readwrite', get => get('settings').delete(deviceKey))
+  return saved
+}
+
+export function openLocalLibrary(saved) {
+  return loadLibrary(saved.key, saved.keyId)
+}
 
 async function writeBook(key, book, file) {
   const record = await sealRecord(key, 'book:' + book.id, book)
@@ -72,9 +90,16 @@ async function initializeStorage(drive, user) {
   const { key, keyId } = await localKey(drive, storedId)
   if (!storedId) await putSetting('vaultKeyId', keyId)
   await putSetting('owner', user.permissionId)
+  return loadLibrary(key, keyId)
+}
+
+async function loadLibrary(key, keyId) {
   const device = await getSetting('device') || crypto.randomUUID()
   await putSetting('device', device)
   const config = await getSetting('config')
+  const index = await getSetting('folderIndex')
+  const folders = index && await openRecord(key, 'folders', index).catch(() => null)
+  const labels = await getSetting('shelfLabels')
   const ids = await run('books', 'readonly', get => get('books').getAllKeys())
   const books = []
   for (const id of ids) {
@@ -105,7 +130,28 @@ async function initializeStorage(drive, user) {
     return result
   }
   return {
-    books, device, apiKey: config?.apiKey, practice,
+    books, device, apiKey: config?.apiKey, practice, folders,
+    fileIds: await run('files', 'readonly', get => get('files').getAllKeys()),
+    labels: labels && await openRecord(key, 'labels', labels),
+    saveLabels: value => enqueue(async () => putSetting('shelfLabels', await sealRecord(key, 'labels', value))),
+    async remember(stamp, user, until, grants) {
+      const record = await sealDevice(key, keyId, stamp, user, until, grants)
+      if (stamp !== logoutStamp()) return
+      await putSetting(deviceKey, record)
+    },
+    // A reconnection must prove access to this same vault before any pending
+    // edit can be uploaded. Keep the existing in-memory reader and write queue.
+    async verifyDrive(drive) {
+      const remote = await localKey(drive, keyId)
+      const check = await sealRecord(key, 'vault-check', true)
+      await openRecord(remote.key, 'vault-check', check)
+    },
+    saveFolders: value => enqueue(async () => putSetting('folderIndex', await sealRecord(key, 'folders', value))),
+    saveCatalog: async (id, file) => putSetting(id, await sealFile(key, id, file)),
+    async getCatalog(id) {
+      const file = await getSetting(id)
+      return file && openFile(key, id, file)
+    },
     flush: () => pending,
     savePractice: raw => enqueue(async () => putSetting('practice', await sealRecord(key, 'practice', raw))),
     saveBook: (book, file) => enqueue(() => writeBook(key, book, file)),

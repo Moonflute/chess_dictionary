@@ -193,7 +193,7 @@ dialog.study-modal { width: min(460px,94vw); padding: 0; max-height: 90dvh; colo
 .study-modal ol { padding-left: 19px; margin: 6px 0; font-size: 13px; font-weight: 400; line-height: 1.65 }
 .study-modal a { display: inline-block; color: var(--forest); text-decoration: underline; text-underline-offset: 3px }
 .inline-link { font-size: 14px; margin-top: 10px }
-.folder-dialog .folder-nested, .folder-consent, .folder-title, .folder-preview li {
+.folder-dialog .folder-nested, .folder-consent, .folder-title {
   display: flex; gap: 9px; align-items: center; font-size: 14px;
 }
 .folder-nested input { width: 18px; height: 18px; accent-color: var(--forest); margin: 0 }
@@ -203,10 +203,9 @@ dialog.study-modal { width: min(460px,94vw); padding: 0; max-height: 90dvh; colo
 }
 .folder-consent svg { margin-top: 2px }
 .folder-title { padding-top: 10px; font-size: 16px; color: var(--forest) }
-.folder-preview { padding: 0; margin: 12px 0; max-height: 28dvh; overflow-y: auto }
-.folder-preview li, .saved-folders button { padding: 10px 0; border-bottom: 1px solid var(--line); line-height: 1.5 }
+.saved-folders button { padding: 10px 0; border-bottom: 1px solid var(--line); line-height: 1.5 }
 .saved-folders button { justify-content: start; width: 100%; font-size: 14px; color: var(--forest); text-align: left }
-.saved-folders small, .folder-preview small { margin-left: auto; white-space: nowrap; color: var(--sub) }
+.saved-folders small { margin-left: auto; white-space: nowrap; color: var(--sub) }
 .saved-folders button:hover { background: var(--linen) }
 body:has(.study-modal[open]) { overflow: hidden }
 .dictionary-header { position: static }
@@ -298,4 +297,71 @@ body:has(.study-modal[open]) { overflow: hidden }
   .study-settings .drive-button { width: 36px; min-width: 36px; height: 36px; border: none; padding: 0 }
   .study-settings .drive-button span { display: none }
   .study-settings .study-tool { margin-right: 0; padding: 0 5px; min-width: 32px }
+}
+
+/* Library organization and the reusable, touch-sized selection list. */
+.bulk-entry, .series-tools, .series-group summary, .original-title, .selection-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.bulk-entry {
+  padding: 14px; width: 100%; text-align: left; border-radius: 10px; background: #e7f0e9; color: var(--forest);
+  font-size: 15px; font-weight: 700; margin: 12px 0 20px;
+}
+.bulk-entry span { flex: 1 }
+.bulk-entry small, .series-group small, .book-selection small {
+  display: block; color: var(--sub); font-weight: 400; font-size: 12px; margin-top: 4px;
+}
+.bulk-entry b { font-size: 12px; white-space: nowrap }
+dialog.selection-dialog { width: min(530px, 94vw) }
+.book-selection { margin-top: 14px }
+.book-selection .shelf-search { width: 100%; padding-inline: 12px; border-radius: 8px }
+.book-selection .shelf-search input[type=search] { margin: 0; padding: 0; border: 0; background: transparent }
+.selection-head { font-size: 13px; color: var(--forest); border-bottom: 1px solid #bfcfbf }
+.book-selection label {
+  display: flex; align-items: center; gap: 11px; cursor: pointer; padding: 10px 0; margin: 0;
+  font-size: 14px; min-height: 44px; line-height: 1.45;
+}
+.book-selection input[type=checkbox] { margin: 0; width: 18px; height: 18px; accent-color: var(--forest); flex: none }
+.selection-scroll { max-height: min(37dvh, 360px); overflow-y: auto; overscroll-behavior: contain }
+.selection-scroll label { border-bottom: 1px solid var(--line); font-weight: 500; padding-right: 4px }
+.selection-scroll label.saved { color: var(--sub); cursor: default }
+.selection-scroll span { min-width: 0; flex: 1 }
+.selection-scroll label > small { margin: 0; text-align: right; max-width: 32% }
+.batch-progress progress { width: 100%; margin-top: 14px; height: 9px; accent-color: var(--forest) }
+.batch-result { background: #e7f0e9; color: var(--forest); padding: 12px 15px; margin-top: 15px; font-size: 14px; border-radius: 9px }
+.batch-result details { margin-top: 4px; max-height: 140px; overflow-y: auto }
+.batch-result details p { font-size: 13px; color: #873b20; margin: 3px 0 }
+.original-title { color: var(--sub); font-size: 12px; margin-top: 6px; line-height: 1.5 }
+.original-title button, .series-edit { color: var(--forest); white-space: nowrap; font-weight: 650; min-height: 32px }
+.series-fields { display: grid; grid-template-columns: minmax(0,1fr) 88px; gap: 12px }
+.series-tools { margin-bottom: 12px; font-size: 14px; color: var(--sub) }
+.series-tools button { min-height: 36px; font-size: 13px }
+.series-group { border-radius: 12px; border: 1px solid var(--line); background: var(--sheet); margin-bottom: 12px }
+.series-group summary { cursor: pointer; padding: 16px; color: var(--forest); list-style: none }
+.series-group summary::-webkit-details-marker { display: none }
+.series-icon { height: 44px; width: 44px; background: #e7f0e9; border-radius: 9px; display: grid; place-items: center }
+.series-group summary span:nth-child(2) { flex: 1; min-width: 0 }
+.series-group[open] summary > svg { transform: rotate(180deg) }
+.series-edit { margin: 0 16px 6px auto; gap: 6px; font-size: 13px; display: flex }
+.series-group .list { margin: 0 16px; border-top: 1px solid var(--line) }
+.series-group article:last-child { border: none }
+.book-detail em { font-size: 12px; color: var(--forest); font-style: normal; margin-right: 6px }
+.list .book-detail { min-width: 0; max-width: none }
+.list .book-detail > strong { padding-right: 0 }
+@media (max-width: 640px) {
+  .layout-buttons { flex-shrink: 0 }
+  .shelf-controls .shelf-search { min-width: 0; flex: 1; width: auto; max-width: 175px }
+  .dropdown select { width: 96px }
+  .list .open-book { gap: 12px; padding-right: 31px }
+  .list .book-cover { width: 53px }
+  .list .book-detail div { flex-wrap: wrap }
+  .series-group .list .book-detail strong { white-space: normal; line-height: 1.5 }
+  .selection-dialog .modal-actions { justify-content: space-between; gap: 6px }
+  .selection-dialog .modal-actions button { padding-inline: 11px }
+}
+@media (max-width: 380px) {
+  .shelf-controls .dropdown select { font-size: 14px; width: 82px }
+  .shelf-controls .shelf-search input::placeholder { color: transparent }
+  .shelf-controls .shelf-search { gap: 3px }
+  .shelf-controls .layout-buttons { padding-left: 3px }
 }

@@ -1,5 +1,5 @@
-// The key for books and notes is non-extractable and lives only in memory.
-// IndexedDB never stores this key. Tab credentials use a separate key.
+// The library key is non-extractable. Keeping it across visits requires the
+// owner's explicit device opt-in. Google grants use a separate wrapping key.
 const random = size => crypto.getRandomValues(new Uint8Array(size))
 const encode = value => new TextEncoder().encode(value)
 const chunkSize = 1024 * 1024
