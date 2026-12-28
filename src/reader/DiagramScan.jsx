@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScanLine, RotateCcw, ScanEye, LayoutGrid } from 'lucide-react'
 import { SQUARES } from 'chess.js'
 import { paint } from './pdf'
-import { locatePage, newDetector, pageBox, sample } from './diagrams'
+import { locatePage, newDetector, pageBox } from './diagrams'
 import { Modal } from './controls'
 import Setup from './Setup'
 import { setupFen, setupPieces } from './study'
 import { bookSamples, matchingBoard, rememberDiagram, savedBoards } from './diagramMemory'
-import { classifier, scanCandidates, grayscale, piecesFrom, refine } from '../learning/recognition'
+import { classifier, scanCandidates, grayscale, piecesFrom, readDiagram } from '../learning/recognition'
 import weights from '../learning/pieces.bin?url'
 
 const empty = []
@@ -20,13 +20,14 @@ function BoardCrop({ source, box, side = 640 }) {
   useEffect(() => {
     const ctx = canvas.current.getContext('2d')
     ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(source.current,box.x,box.y,box.size,box.size,0,0,side,side)
+    ctx.drawImage(source.current,box.x,box.y,box.size,box.height || box.size,0,0,side,side)
   }, [source, box, side])
   return <canvas ref={canvas} width={side} height={side} aria-label="선택한 체스판 원본" />
 }
 
 function relativeBox(canvas,box) {
-  return { x:box.x/canvas.width, y:box.y/canvas.height, size:box.size/canvas.width, height:box.size/canvas.height }
+  return { x:box.x/canvas.width, y:box.y/canvas.height, size:box.size/canvas.width,
+    height:(box.height || box.size)/canvas.height }
 }
 
 function Results({ options, source, box, reverse, close, apply, retry, chooseBoard, rescan, forget }) {
@@ -81,6 +82,7 @@ export default function DiagramScan({ doc, page, regions = empty, index, book, c
   const image = useRef(null)
   const start = useRef(null)
   const detector = useRef(null)
+  const scanned = useRef(null)
   const [size, setSize] = useState(null)
   const [choosing, setChoosing] = useState(regions.length > 1 && index === undefined)
   const [box, select] = useState(null)
@@ -90,6 +92,7 @@ export default function DiagramScan({ doc, page, regions = empty, index, book, c
   const [busy, setBusy] = useState(false)
   const [memory] = useState(() => ({ saved:savedBoards(book,page), samples:bookSamples(book) }))
   const read = useCallback(async (region,force = false) => {
+    scanned.current = null
     setBusy(true)
     select(region)
     setChoosing(false)
@@ -112,12 +115,13 @@ export default function DiagramScan({ doc, page, regions = empty, index, book, c
       if (!canvas) return
       const { width, height } = canvas
       const full = grayscale(canvas.getContext('2d').getImageData(0,0,width,height))
-      const crop = refine(full,width,height,region)
-      select(crop)
-      const gray = sample(canvas,320,320,crop)
-      if (detector.current) detector.current.postMessage({ gray, weights:model, samples:memory.samples }, [gray.buffer,model])
+      if (detector.current) detector.current.postMessage({ gray:full, width, height, region,
+        weights:model, samples:memory.samples }, [full.buffer,model])
       else {
-        setOptions(scanCandidates(gray,classifier(model),memory.samples))
+        const { box, tiles } = readDiagram(full,width,height,region)
+        scanned.current = tiles
+        select(box)
+        setOptions(scanCandidates(tiles,classifier(model),memory.samples))
         setBusy(false)
       }
     } catch {
@@ -142,8 +146,10 @@ export default function DiagramScan({ doc, page, regions = empty, index, book, c
         detector.current = worker
         worker.onmessage = ({ data }) => {
           if (cancelled) return
-          if (Array.isArray(data)) {
-            setOptions(data)
+          if (data?.options) {
+            scanned.current = data.tiles
+            select(data.box)
+            setOptions(data.options)
             setBusy(false)
           } else if (!start.current) {
             if (data) select(old => old || pageBox(data,canvas))
@@ -178,8 +184,10 @@ export default function DiagramScan({ doc, page, regions = empty, index, book, c
   const picking = choosing && !!size
   function confirm(fen,orientation) {
     const canvas = image.current
-    const changes = rememberDiagram(book,page,relativeBox(canvas,box),fen,orientation,
-      sample(canvas,320,320,box),options[0]?.cells || [])
+    // Reuse the exact same aligned squares for book-specific corrections.
+    const tiles = scanned.current || readDiagram(grayscale(canvas.getContext('2d')
+      .getImageData(0,0,canvas.width,canvas.height)),canvas.width,canvas.height,box).tiles
+    const changes = rememberDiagram(book,page,relativeBox(canvas,box),fen,orientation,tiles,options[0]?.cells || [])
     apply(fen,orientation,changes)
   }
   return <Modal className="scan-modal" title={options ? (options[0]?.saved ? '저장한 배치 확인' : '인식 결과 확인') : page + (choosing ? '쪽 체스판 선택' : '쪽 체스판 인식')} close={close}>
@@ -199,7 +207,8 @@ export default function DiagramScan({ doc, page, regions = empty, index, book, c
         }} onPointerMove={drag} onPointerUp={e => { drag(e); start.current=null }}
         onPointerCancel={() => { start.current=null }}>
         <canvas ref={image} />
-        {box && <div style={{ left:100*box.x/size.w+'%', top:100*box.y/size.h+'%', width:100*box.size/size.w+'%' }} />}
+        {box && <div style={{ left:100*box.x/size.w+'%', top:100*box.y/size.h+'%', width:100*box.size/size.w+'%',
+          height:100*(box.height || box.size)/size.h+'%' }} />}
       </div>
       <div className="scan-options">
         <label><input type="checkbox" checked={reverse} onChange={e => flip(e.target.checked)} />흑이 아래쪽</label>

@@ -132,11 +132,16 @@ export default function Reader({ shelf, showDrive, exit }) {
     const query = matchMedia(mobileQuery)
     const change = () => setVertical(query.matches)
     const sync = () => setFull(!!document.fullscreenElement)
+    const escape = e => {
+      if (e.key === 'Escape' && !document.fullscreenElement && !document.querySelector('dialog[open]')) setFull(false)
+    }
     query.addEventListener('change', change)
     document.addEventListener('fullscreenchange', sync)
+    document.addEventListener('keydown', escape)
     return () => {
       query.removeEventListener('change', change)
       document.removeEventListener('fullscreenchange', sync)
+      document.removeEventListener('keydown', escape)
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
     }
   }, [])

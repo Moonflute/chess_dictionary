@@ -265,11 +265,58 @@
   .found-board span:first-of-type { display: none }
   .found-board span:last-child { display: inline }
 }
-@container pdf (max-width: 430px) {
-  .page-actions:has(.found-board) .study-tool:nth-last-child(-n+2) { font-size: 0; gap: 0; min-width: 37px }
+@media (min-width: 881px) and (min-height: 541px), (min-width: 881px) and (pointer: fine) {
+  @container pdf (max-width: 430px) {
+    .page-actions:has(.found-board) .study-tool:nth-last-child(-n+3) { font-size: 0; gap: 0; min-width: 37px }
+  }
+  @container pdf (max-width: 352px) {
+    .page-actions:has(.found-board) .study-tool:first-child { font-size: 0; gap: 0; min-width: 34px }
+  }
 }
-@container pdf (max-width: 352px) {
-  .page-actions:has(.found-board) .study-tool:first-child { font-size: 0; gap: 0; min-width: 34px }
+
+/* Keep navigation and tools on a single rail on phones. Ink replaces the
+   rail while active. The PDF and the board stay mounted in focus mode. */
+.page-actions [data-focus], .leave-focus { display: none }
+@media (max-width: 880px), (max-height: 540px) and (pointer: coarse) {
+  .reader-heading { padding: 0 4px }
+  .reader-heading h1 { font-size: 13px; padding-left: 4px }
+  .reader-heading .compact { min-height: 38px }
+  .pdf-pane { position: relative }
+  .pdf-top { display: flex; align-items: center; min-width: 0 }
+  .pdf-tools { flex: none; padding: 0 2px; border: 0 }
+  .pdf-tools::after { content: ''; width: 1px; height: 21px; background: var(--line) }
+  .pdf-tools .study-tool { min-width: 32px; padding: 0; min-height: 40px }
+  .pdf-tools form { gap: 3px; font-size: 12px }
+  .pdf-tools input { width: 38px; height: 28px; font-size: 14px; font-weight: 600 }
+  .pdf-tools input:focus { font-size: 16px }
+  .pdf-tools .zoom-tools, .pdf-top:has(.ink-tools) .pdf-tools { display: none }
+  .pdf-top .ink-tools, .pdf-top .page-actions { flex: 1; gap: 0; padding: 0 2px; min-height: 40px }
+  .pdf-top .page-actions .study-tool, .pdf-top .page-actions .found-board {
+    display: inline-flex; flex: 1; flex-direction: column; justify-content: center;
+    min-width: 0; padding: 0; gap: 2px; font-size: 10.5px; line-height: 1.15; min-height: 38px;
+  }
+  .pdf-top .page-actions [data-wide] { display: none }
+  .pdf-top .page-actions svg { width: 16px; height: 16px }
+  .pdf-top .scan-alert { flex: 1; display: flex }
+  .pdf-top .scan-alert:empty, .pdf-top .found-board span { display: none }
+  .pdf-top .found-board::after { content: attr(data-short) }
+  .pdf-top .page-actions .found-board { min-height: 36px }
+  .immersive .pdf-top { display: none }
+  .immersive .pdf-pane { grid-template-rows: minmax(0,1fr) }
+  .leave-focus {
+    display: grid; place-items: center; position: absolute; top: 7px; right: 8px; z-index: 2;
+    width: 38px; height: 38px; border-radius: 50%; color: var(--forest); background: #fffefaed;
+    border: 1px solid #23433736; box-shadow: 0 2px 6px #142d241a;
+  }
+  @container pdf (max-width: 354px) {
+    .pdf-tools form span { display: none }
+    .pdf-top .pdf-tools .study-tool { min-width: 29px }
+    .pdf-top .page-actions .study-tool, .pdf-top .page-actions .found-board { font-size: 10px }
+  }
+  @container pdf (max-width: 300px) {
+    .pdf-top .page-actions .study-tool { font-size: 0; gap: 0 }
+    .pdf-top .page-actions .found-board { font-size: 9px }
+  }
 }
 .move-picker select, .playback select {
   display: block; height: 38px; border-radius: 7px; border: 1px solid #cad7cd; color: var(--forest);

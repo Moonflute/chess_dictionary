@@ -1,4 +1,5 @@
 import { correctedCells } from './printStyle.js'
+import { fitFrame, framedBoards, rectify, suppressDots } from './scanFrame.js'
 
 // A light 3x3 blur suppresses the diagonal strokes of printed squares. Only
 // filter the thumbnail, never the full resolution crop used to read pieces.
@@ -16,6 +17,8 @@ function smooth(source,w,h) {
 // Use the seven alternating internal corners of each rank and file. Compute
 // horizontal sums once per scale so a page with many diagrams needs one pass.
 function grids(source, w, h, automatic) {
+  const found = framedBoards(source,w,h)
+  if (found.length && (!automatic || found.length>=12)) return found
   const gray = smooth(source,w,h)
   const short = Math.min(w,h)
   const peaks = new Map()
@@ -69,10 +72,9 @@ function grids(source, w, h, automatic) {
     }
     return Math.abs(total)/98
   }
-  const found = []
   const overlaps = box => found.some(other => {
     const dx = Math.min(box.x+box.size,other.x+other.size)-Math.max(box.x,other.x)
-    const dy = Math.min(box.y+box.size,other.y+other.size)-Math.max(box.y,other.y)
+    const dy = Math.min(box.y+box.size,other.y+(other.height || other.size))-Math.max(box.y,other.y)
     return dx>0 && dy>0 && dx*dy > .25*Math.min(box.size,other.size)**2
   })
   for (let best of [...peaks.values()].sort((a,b) => b.quality-a.quality)) {
@@ -192,6 +194,14 @@ export function grayscale(image) {
   const gray = new Uint8Array(pixels.length/4)
   for (let i=0; i<gray.length; i++) gray[i] = (pixels[i*4]*3 + pixels[i*4+1]*6 + pixels[i*4+2])/10
   return gray
+}
+
+export function readDiagram(gray, width, height, region) {
+  const frame = fitFrame(gray,width,height,region)
+  const box = frame || refine(gray,width,height,region)
+  const tiles = rectify(gray,width,height,box)
+  if (frame) suppressDots(tiles)
+  return { box, tiles }
 }
 
 // Quantized dense classifier trained on synthetic glyphs only. The model

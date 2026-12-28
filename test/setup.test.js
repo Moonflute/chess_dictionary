@@ -6,7 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { defaultPieces } from 'react-chessboard'
 import { Resvg } from '@resvg/resvg-js'
 import { SQUARES } from 'chess.js'
-import { classifier, grayscale, piecesFrom, scanCandidates } from '../src/learning/recognition.js'
+import { classifier, grayscale, locateBoards, piecesFrom, readDiagram, scanCandidates } from '../src/learning/recognition.js'
+import { fitFrame, suppressDots } from '../src/learning/scanFrame.js'
 import { checkSetup, placePiece, setupFen, setupPieces, moveBoard, replayBoard, startingBoard } from '../src/reader/study.js'
 
 test('blank drafts, drag, king relocation, erasure and black to play', () => {
@@ -48,7 +49,7 @@ function printed(pieces, spacing, slope) {
     }
     for (let dy=0;dy<40;dy++) for (let dx=0;dx<40;dx++) {
       const offset = (40*y+dy)*320 + x*40+dx
-      if ((x+y)%2 && (dx+slope*dy+80*spacing)%spacing<2) gray[offset]=15
+      if (spacing && (x+y)%2 && (dx+slope*dy+80*spacing)%spacing<2) gray[offset]=15
       if (!pixels || dx<2 || dy<2 || dx>=38 || dy>=38) continue
       const p = 4*((dy-2)*36+dx-2)
       gray[offset] = Math.min(255, Math.round(pixels[p] + gray[offset]*(1-pixels[p+3]/255)))
@@ -81,4 +82,62 @@ test('candidate boards are unique, capped at three and mark conflicting cells fo
   assert.ok(choices.every(r => piecesFrom(r.cells,false).unsure.includes('c7')))
   assert.deepEqual(scanCandidates(gray,() => ({ symbol:'Q', score:.99 })),[])
   assert.equal(scanCandidates(gray,model).length,1)
+})
+
+// A synthetic scan with a page rule, uneven margins, a compressed vertical
+// axis, and a stippled background. No PDF or book images are needed.
+function scannedPage(pieces, skew, tilt) {
+  const glyphs = printed(pieces)
+  const w = 500, h = 540
+  const page = new Uint8Array(w*h).fill(254)
+  let seed = 417
+  for (let y=0; y<h; y++) for (let x=0; x<w; x++) {
+    if (y===29) page[y*w+x]=10
+    const u = (x-32-skew*(y-78))/(1-skew*tilt)/400
+    const v = (y-78-tilt*(x-32))/(1-skew*tilt)/378
+    if (Math.min(u,v)<0 || Math.max(u,v)>=1) continue
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0
+    const i = Math.floor(320*u), j = Math.floor(320*v)
+    const dark = (Math.floor(i/40)+Math.floor(j/40))%2
+    const ink = glyphs[j*320+i]
+    const frame = Math.min(u,v,1-u,1-v)<.0075
+    page[y*w+x] = frame ? 14 : dark && ink===250 && seed/2**32<.18 ? 38 : ink
+  }
+  return { page,w,h }
+}
+
+test('find and rectify a tilted halftone board, including an oversized manual selection', () => {
+  const pieces=setupPieces('r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4')
+  const { page,w,h }=scannedPage(pieces,.037,-.025)
+  const mini=new Float32Array(w*h/16)
+  for (let y=0; y<h; y++) for (let x=0; x<w; x++) {
+    const i=(y>>2)*w/4+(x>>2)
+    mini[i]+=page[y*w+x]/16
+  }
+  const found=locateBoards(Uint8Array.from(mini),w/4,h/4)
+  assert.equal(found.length,1)
+  const hit=found[0]
+  assert.ok(Math.abs(hit.x*4-32)<5 && Math.abs(hit.y*4-68)<5)
+  const auto={ x:hit.x*4,y:hit.y*4,size:hit.size*4,height:hit.height*4 }
+  for (const seed of [auto,{ x:13,y:18,size:480 }]) {
+    const { box,tiles }=readDiagram(page,w,h,seed)
+    assert.ok(Math.abs(box.corners[0].x-33)<2 && Math.abs(box.corners[0].y-79)<2)
+    assert.ok(Math.abs(box.corners[2].x-445)<2 && Math.abs(box.corners[2].y-445)<2)
+    const [first]=scanCandidates(tiles,model)
+    assert.deepEqual(piecesFrom(first.cells,false).pieces,pieces)
+  }
+})
+
+test('a plain rectangular border is not a diagram and fine continuous marks survive dot removal', () => {
+  const page=new Uint8Array(120*120).fill(251)
+  for (let y=10; y<=110; y++) for (let x=10; x<=110; x++) {
+    if (x===10 || x===110 || y===10 || y===110) page[y*120+x]=12
+  }
+  assert.equal(fitFrame(page,120,120,{ x:10,y:10,size:100 }),null)
+  assert.deepEqual(locateBoards(page,120,120),[])
+  const tiles = new Uint8Array(320*320).fill(250)
+  for (let y=7; y<32; y++) for (let x=17; x<=21; x++) tiles[y*320+x]=208
+  const before=tiles.slice()
+  suppressDots(tiles)
+  assert.deepEqual(tiles,before)
 })

@@ -206,13 +206,16 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
     navigate(n, 0)
   }
   return <div className="pdf-pane">
+    {full && <button className="leave-focus" aria-label="집중 모드 종료" onClick={fullscreen}>
+      <Shrink size={18} aria-hidden="true" />
+    </button>}
     <div className="pdf-top"><div className="pdf-tools">
       <div>
         <Tool label="이전 페이지" icon={ChevronLeft} disabled={page === 1} onClick={() => jump(page - 1)} />
         <PageNumber key={page} page={page} count={doc.numPages} jump={jump} />
         <Tool label="다음 페이지" icon={ChevronRight} disabled={page === doc.numPages} onClick={() => jump(page + 1)} />
       </div>
-      <div>
+      <div className="zoom-tools">
         <Tool label="축소" icon={Minus} disabled={width / available <= .5} onClick={() => scaleBy(width / available - .2)} />
         <button className="zoom-label" onClick={() => scaleBy(1)} title="너비에 맞추기">{Math.round(width / available * 100)}%</button>
         <Tool label="확대" icon={Plus} disabled={width / available >= 4} onClick={() => scaleBy(width / available + .2)} />
@@ -228,7 +231,8 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
       <Tool label="본문 기보" icon={ListTree} aria-pressed={!!text?.lines.length}
         onClick={()=>pick({ page })}>기보</Tool>
       <div className="scan-alert" aria-live="polite">
-        {count > 0 && <button className="found-board" onClick={() => scan(doc,page,regions,count === 1 ? 0 : undefined)}
+        {count > 0 && <button className="found-board" data-short={saved ? '저장됨' : '판 ' + count + '개'}
+          onClick={() => scan(doc,page,regions,count === 1 ? 0 : undefined)}
           aria-label={saved ? '저장한 판 불러오기' : count === 1 ? '체스판 발견 · 불러오기' : '체스판 ' + count + '개 중 선택'}>
           <ChessPawn size={17} aria-hidden="true" />
           <span>{saved ? '저장한 판 불러오기' : count === 1 ? '체스판 발견 · 불러오기' : '체스판 ' + count + '개 · 선택'}</span>
@@ -236,9 +240,13 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
         </button>}
       </div>
       <Tool label="여백 자르기" aria-pressed={!!trim} icon={Crop} onClick={() => saveView({ trim: !trim })}>여백</Tool>
-      <Tool label={full ? '전체화면 종료' : '전체화면'} icon={full ? Shrink : Expand} onClick={fullscreen}>{full ? '종료' : '전체화면'}</Tool>
+      <Tool data-wide="" label={full ? '전체화면 종료' : '전체화면'} icon={full ? Shrink : Expand} onClick={fullscreen}>{full ? '종료' : '전체화면'}</Tool>
+      <Tool data-focus="" label="집중 모드" icon={Expand} onClick={fullscreen}>집중</Tool>
     </div>}</div>
     <div className="pdf-scroll" ref={area} tabIndex={0} role="region" aria-label="PDF 본문" onScroll={scroll}
+      onDoubleClick={e => {
+        if (!tool && !e.target.closest('button') && !pinch.current) scaleBy(1)
+      }}
       onTouchStart={e => {
         if (!tool && e.touches.length === 2) pinch.current = { d: distance(e.touches), z: width / available }
       }}
@@ -262,7 +270,8 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
                 detect={autoDetect && !tool && p.number === page && !found[page]} onDetected={onDetected} />
               {p.number === page && regions.map((box,i) =>
                 <button className="diagram-target" key={i} aria-label={i+1 + '번 체스판 불러오기'}
-                  style={{ left:box.x*100+'%', top:box.y*100+'%', width:box.size*100+'%' }}
+                  style={{ left:box.x*100+'%', top:box.y*100+'%', width:box.size*100+'%',
+                    height:box.height && box.height*100+'%' }}
                   onClick={() => scan(doc,page,regions,i)} />)}
               {p.number===page && !tool && text?.links.map(({ id,san,x,y,w,h },i)=>
                 <button className="pdf-move" key={i} aria-label={'본문 '+san+' 재생'} aria-current={activeToken===id ? 'step' : undefined}

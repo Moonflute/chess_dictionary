@@ -1,13 +1,12 @@
 import { grayscale } from '../learning/recognition'
 
-export function sample(source, width, height, box) {
+function sample(source, width, height) {
   const target = document.createElement('canvas')
   target.width = width
   target.height = height
   const ctx = target.getContext('2d')
   ctx.imageSmoothingQuality = 'high'
-  if (box) ctx.drawImage(source,box.x,box.y,box.size,box.size,0,0,width,height)
-  else ctx.drawImage(source,0,0,width,height)
+  ctx.drawImage(source,0,0,width,height)
   return grayscale(ctx.getImageData(0,0,width,height))
 }
 
@@ -23,8 +22,9 @@ export function locatePage(worker, canvas, multiple = false) {
   worker.postMessage({ gray, width, height, multiple }, [gray.buffer])
 }
 
-export function pageBox({ x,y,size }, canvas) {
-  return { x:x*canvas.width, y:y*canvas.height, size:size*canvas.width }
+export function pageBox({ x,y,size,height }, canvas) {
+  return { x:x*canvas.width, y:y*canvas.height, size:size*canvas.width,
+    height:height ? height*canvas.height : size*canvas.width }
 }
 
 // Use the existing PDF canvas only after the page settles. A fast page turn
