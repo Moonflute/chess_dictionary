@@ -117,7 +117,7 @@ export default function Library({ shelf, showDrive }) {
     try { localStorage.setItem('chess-shelf-layout', next) } catch { /* Session only. */ }
   }
   const [importing, showImport] = useState(false)
-  const [downloadIds, showDownloads] = useState(null)
+  const [download, showDownloads] = useState(null)
   const [menu, showMenu] = useState(null)
   const [query, search] = useState('')
   const [filter, setFilter] = useState('all')
@@ -141,6 +141,40 @@ export default function Library({ shelf, showDrive }) {
   }
   const pick = () => input.current.click()
   const handling = busy || loading
+  const { newBookIds, syncing } = shelf.state
+  const readyForNewBooks = connected && !connecting && !checkingFolders && !syncing &&
+    !handling && !drag && !download && !menu && !importing && !needPdf
+  useEffect(() => {
+    if (!readyForNewBooks || !newBookIds.length) return
+    // A scan can finish while the owner is editing a series, reading help,
+    // or using another app. Never stack a prompt over another dialog.
+    const observer = new MutationObserver(present)
+    function present() {
+      if (document.hidden) return
+      if (document.querySelector('dialog[open]')) {
+        observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] })
+        return
+      }
+      observer.disconnect()
+      const discovered = new Set(newBookIds)
+      const available = shelf.downloadRows().filter(row => !row.cached && discovered.has(row.fileId))
+      if (!available.length) return shelf.reviewedBooks(discovered)
+      showDownloads({ ids: new Set(available.map(row => row.fileId)), discovered })
+    }
+    const timer = setTimeout(present, 0)
+    document.addEventListener('visibilitychange', present)
+    return () => {
+      clearTimeout(timer)
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', present)
+    }
+  }, [readyForNewBooks, newBookIds, shelf])
+
+  function closeDownloads() {
+    if (download.discovered) shelf.reviewedBooks(download.discovered)
+    showDownloads(null)
+  }
+
   const pending = pendingDownloads(shelf.downloadRows(), filtered)
   const size = downloadSize(pending)
   const needAccess = folders.length > 0 && !shelf.drive?.folderReader
@@ -227,7 +261,7 @@ export default function Library({ shelf, showDrive }) {
       </div>
       {pending.length > 0 && <div className="shelf-downloads">
         <button disabled={!!handling || connecting} aria-haspopup="dialog"
-          onClick={() => showDownloads(new Set(pending.map(row => row.fileId)))}>
+          onClick={() => showDownloads({ ids: new Set(pending.map(row => row.fileId)) })}>
           <span>미다운로드 <b>{pending.length}권</b>{size && <small> · {size}</small>}</span>
           <strong><Download size={16} />일괄 다운로드</strong>
         </button>
@@ -245,7 +279,7 @@ export default function Library({ shelf, showDrive }) {
     {(busy || message) && <div className="study-notice" role="status">{busy || message}
       {!busy && <Tool label="알림 닫기" icon={X} onClick={() => shelf.set({ message: '' })} />}</div>}
     {menu && <BookOptions shelf={shelf} book={menu} close={() => showMenu(null)} />}
-    {downloadIds && <BulkImport shelf={shelf} downloadIds={downloadIds} close={() => showDownloads(null)} />}
+    {download && <BulkImport shelf={shelf} downloadIds={download.ids} discovered={!!download.discovered} close={closeDownloads} />}
     {importing && <DriveImport shelf={shelf} close={() => showImport(false)} settings={showDrive}
       added={() => { setFilter('all'); search(''); showImport(false) }} />}
     {needPdf && <OpenLinkedPdf shelf={shelf} book={needPdf} />}

@@ -1,7 +1,7 @@
 import { clientId } from '../access/owner.js'
 import { installCatalog, loadCatalog } from '../access/catalogAccess.js'
 import { pickPdf } from './drive.js'
-import { discoverBooks, newLinks, readFolders, saveFolder } from './folders.js'
+import { discoverBooks, folderAdditions, newLinks, readFolders, saveFolder } from './folders.js'
 import { synchronize } from './sync.js'
 import { samples } from './samples.js'
 import { locationOf, pageChange, patchFields, startingBoard, valueOf } from './study.js'
@@ -29,7 +29,7 @@ export class Shelf {
       labels, labelsDirty: storage.labels?.dirty || false,
       catalog: null, catalogBusy: '', catalogError: '',
       books: [...storage.books.map(book => withLabels(book, labels)), ...samples.filter(s => !storage.books.some(b => b.id === s.id))],
-      folders: storage.folders || [], checkingFolders: false, folderError: '',
+      folders: storage.folders || [], newBookIds: storage.newBookIds || [], checkingFolders: false, folderError: '',
       connected: !!drive?.token, connecting: false, until: session.until || 0,
       config: { clientId, apiKey: storage.apiKey || '' },
       account: user.displayName || 'Google Drive', message: '', error: session.warning || '', busy: '', syncing: false,
@@ -43,9 +43,9 @@ export class Shelf {
     return () => this.listeners.delete(fn)
   }
   set = patch => {
-    if (patch.folders && (patch.folders.length !== this.state.folders.length ||
-        patch.folders.some((folder, i) => folder !== this.state.folders[i]))) {
-      this.storage.saveFolders?.(patch.folders).catch(() => {})
+    if (patch.newBookIds || patch.folders) {
+      this.storage.saveFolders?.(patch.folders || this.state.folders, patch.newBookIds || this.state.newBookIds)
+        .catch(() => {})
     }
     this.state = { ...this.state, ...patch }
     this.listeners.forEach(fn => fn())
@@ -214,6 +214,23 @@ export class Shelf {
     return downloadRows(this.state, this.cached, folder)
   }
 
+  // Only automatic updates offer downloads. Manual folder registration has
+  // its own preview, including the option to keep an index without PDFs.
+  updateFolderIndex(folders, knownBooks = this.state.books) {
+    const previous = this.state.folders
+    if (folders.length === previous.length && folders.every((f, i) => f === previous[i])) return
+    const added = folderAdditions(knownBooks, previous, folders)
+    const pending = new Set([...this.state.newBookIds, ...added.map(file => file.fileId)])
+    const available = downloadRows({ ...this.state, folders }, this.cached)
+    const newBookIds = available.filter(row => !row.cached && pending.has(row.fileId)).map(row => row.fileId)
+    this.set({ folders, newBookIds })
+  }
+
+  reviewedBooks(ids) {
+    const newBookIds = this.state.newBookIds.filter(id => !ids.has(id))
+    if (newBookIds.length !== this.state.newBookIds.length) this.set({ newBookIds })
+  }
+
   // Save a verified original without changing the reading position. The
   // same ownership, directory and content checks protect single and batch opens.
   async fetchBook({ fileId, name, hash, parent, bytes }, { signal, direct = false, report } = {}) {
@@ -305,19 +322,16 @@ export class Shelf {
     this.set({ checkingFolders: true, folderError: '' })
     try {
       const reader = connect ? await drive.connectFolder() : drive.folderReader
-      let added = 0
       const failed = []
       for (const saved of this.state.folders) {
         if (!drive.token || !reader.token) break
         try {
           const updated = await discoverBooks(drive, reader, saved)
           if (updated === saved || !drive.token || !this.state.folders.includes(saved)) continue
-          added += newLinks(this.library(), [updated]).length
-          this.set({ folders: this.state.folders.map(f => f === saved ? updated : f) })
+          this.updateFolderIndex(this.state.folders.map(f => f === saved ? updated : f))
         } catch { failed.push(saved.name) }
       }
       if (this.drive !== drive) return
-      if (added) this.set({ message: 'Drive에서 새 책 ' + added + '권을 서재에 추가했습니다.' })
       if (failed.length) this.set({ folderError: failed.join(', ') + ' 폴더를 확인하지 못했어요. 기존 목록은 유지됩니다.' })
     } catch (error) {
       if (this.drive === drive) this.set({ folderError: error.message })
@@ -329,12 +343,13 @@ export class Shelf {
     if (!drive?.token || this.state.syncing || !navigator.onLine) return
     this.set({ syncing: true, syncError: '' })
     try {
+      const knownBooks = this.state.books
       const folder = await synchronize(drive, this.device, this)
       if (this.drive !== drive) return
       const current = this.state.folders
       const folders = await readFolders(drive, current)
       if (this.drive !== drive) return
-      if (current === this.state.folders) this.set({ folders })
+      if (current === this.state.folders) this.updateFolderIndex(folders, knownBooks)
       this.set({ folder, synced: Date.now() })
       if (this.checkOnSync) {
         this.checkOnSync = false

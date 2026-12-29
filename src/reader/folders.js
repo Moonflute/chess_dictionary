@@ -68,6 +68,16 @@ export function newLinks(books, folders) {
   return links
 }
 
+// Compare against the last index on this device. A different device may
+// already have written the new entries to Drive before our own scan runs.
+// The first index of a newly connected folder is the baseline, not a batch
+// of new arrivals.
+export function folderAdditions(books, previous, next) {
+  const roots = new Set(previous.map(folder => folder.root))
+  const existing = [...books, ...previous.flatMap(folder => folder.files)]
+  return newLinks(existing, next.filter(folder => roots.has(folder.root)))
+}
+
 function validFolder(folder, root) {
   return validId(root) && folder?.root === root && typeof folder.name === 'string' &&
     Array.isArray(folder.files) && folder.files.every(file =>

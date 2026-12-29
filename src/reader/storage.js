@@ -98,7 +98,11 @@ async function loadLibrary(key, keyId) {
   await putSetting('device', device)
   const config = await getSetting('config')
   const index = await getSetting('folderIndex')
-  const folders = index && await openRecord(key, 'folders', index).catch(() => null)
+  const snapshot = index && await openRecord(key, 'folders', index).catch(() => null)
+  // Older installations stored just the array. Keep new prompts in the
+  // same encrypted transaction as the index that caused them.
+  const folders = Array.isArray(snapshot) ? snapshot : snapshot?.folders
+  const newBookIds = snapshot?.newBookIds || []
   const labels = await getSetting('shelfLabels')
   const ids = await run('books', 'readonly', get => get('books').getAllKeys())
   const books = []
@@ -130,7 +134,7 @@ async function loadLibrary(key, keyId) {
     return result
   }
   return {
-    books, device, apiKey: config?.apiKey, practice, folders,
+    books, device, apiKey: config?.apiKey, practice, folders, newBookIds,
     fileIds: await run('files', 'readonly', get => get('files').getAllKeys()),
     labels: labels && await openRecord(key, 'labels', labels),
     saveLabels: value => enqueue(async () => putSetting('shelfLabels', await sealRecord(key, 'labels', value))),
@@ -146,7 +150,8 @@ async function loadLibrary(key, keyId) {
       const check = await sealRecord(key, 'vault-check', true)
       await openRecord(remote.key, 'vault-check', check)
     },
-    saveFolders: value => enqueue(async () => putSetting('folderIndex', await sealRecord(key, 'folders', value))),
+    saveFolders: (folders, newBookIds) => enqueue(async () =>
+      putSetting('folderIndex', await sealRecord(key, 'folders', { folders, newBookIds }))),
     saveCatalog: async (id, file) => putSetting(id, await sealFile(key, id, file)),
     async getCatalog(id) {
       const file = await getSetting(id)

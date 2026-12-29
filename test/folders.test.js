@@ -207,3 +207,67 @@ test('a delayed scan cannot overwrite a newer folder setting on another device',
   assert.equal(await discoverBooks(drive, reader, saved), saved)
   assert.equal(writes.length, 0)
 })
+
+test('a scan preserves pending review on this device and never redownloads or prompts after deferral', async () => {
+  const { shelf, drive } = discoveryFixtures()
+  const storage = shelf.storage
+  storage.saveFolders = async (folders, newBookIds) => Object.assign(storage, { folders, newBookIds })
+  await shelf.checkFolders()
+  assert.deepEqual(shelf.state.newBookIds, ['first'])
+  const reopened = new Shelf({ drive, storage, user: {} })
+  assert.deepEqual(reopened.state.newBookIds, ['first'])
+  reopened.reviewedBooks(new Set(['first']))
+  const deferred = new Shelf({ drive, storage, user: {} })
+  await deferred.checkFolders()
+  assert.deepEqual(deferred.state.newBookIds, [])
+  assert.deepEqual(deferred.downloadRows().filter(row => !row.cached).map(row => row.fileId), ['previous', 'first'])
+})
+
+test('only new, visible, uncached titles in previously connected folders can trigger a review', () => {
+  const { shelf, saved } = discoveryFixtures()
+  const link = (fileId, hash) => ({ fileId, hash, name: fileId, parent: root, bytes: 123 })
+  const old = link('old', 'a'.repeat(64))
+  const baseline = { ...saved, files: [...saved.files, old] }
+  shelf.set({ folders: [] })
+  shelf.updateFolderIndex([baseline])
+  assert.deepEqual(shelf.state.newBookIds, [])
+  shelf.cached.add('c'.repeat(64))
+  shelf.set({ books: [...shelf.state.books, { id: 'd'.repeat(64), fileId: 'hidden',
+    fields: { hidden: { value: true, at: 1 } } }] })
+  const updated = { ...baseline, files: [...baseline.files, link('new', 'b'.repeat(64)),
+    link('copy', old.hash), link('cached', 'c'.repeat(64)), link('hidden', 'd'.repeat(64)),
+    link('another-copy', 'b'.repeat(64))] }
+  const second = { ...saved, root: 'another', files: [link('unseen-folder')] }
+  shelf.updateFolderIndex([updated, second])
+  assert.deepEqual(shelf.state.newBookIds, ['new'])
+  const presented = new Set(shelf.state.newBookIds)
+  shelf.updateFolderIndex([updated, { ...second, files: [...second.files, link('late')] }])
+  shelf.reviewedBooks(presented)
+  assert.deepEqual(shelf.state.newBookIds, ['late'])
+})
+
+test('a new folder entry with a reading record synchronized from another device is offered locally', async t => {
+  const { shelf, drive, saved } = discoveryFixtures()
+  const id = pdf.sha256Checksum
+  const file = { fileId: pdf.id, name: 'Book', parent: root, hash: id, bytes: 1500 }
+  const record = { schema: 1, id, fileId: pdf.id, name: 'Book', count: 10, fields: {} }
+  drive.list = async () => [{ id: 'record', version: '1', appProperties: { kind: 'record', book: id, device: 'other' } }]
+  drive.folders = async () => ({ root })
+  drive.versions = new Map()
+  drive.privateFiles = async () => [{ id: 'file', version: '2', appProperties: { root } }]
+  drive.download = async key => Response.json(key === 'record' ? record : { ...saved, files: [...saved.files, file] })
+  shelf.storage.saveBook = async () => {}
+  const descriptor = Object.getOwnPropertyDescriptor(navigator, 'onLine')
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+  t.after(() => {
+    if (descriptor) Object.defineProperty(navigator, 'onLine', descriptor)
+    else delete navigator.onLine
+  })
+  await shelf.sync()
+  assert.equal(shelf.state.syncError, '')
+  assert.equal(shelf.find(id).fileId, pdf.id)
+  assert.deepEqual(shelf.state.newBookIds, [pdf.id])
+  shelf.reviewedBooks(new Set([pdf.id]))
+  await shelf.sync()
+  assert.deepEqual(shelf.state.newBookIds, [])
+})
