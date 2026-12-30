@@ -54,6 +54,8 @@
   --mark: #1e493b; --board-edge: #6c8272; --recent: #eaca5880;
   --light: #f3ebd4; --dark: #769685;
 }
+.board-layout .side-label { display: none }
+.board-layout { display: contents }
 [data-theme="wood"] .study-board { --light: #f2d6ac; --dark: #b77d50; --board-edge: #754525; --mark: #522b12 }
 .board-toolbar { height: 52px; justify-content: space-between }
 .board-toolbar strong { margin-right: auto; display: flex; align-items: center; gap: 8px }
@@ -412,7 +414,7 @@
   .reader-panels:not(.vertical) > .study-board {
     display: flex; flex-direction: column; justify-content: safe center; padding: 4px 6px; gap: 6px; overflow-y: auto;
   }
-  .reader-panels:not(.vertical) > .study-board > .board-size { width: 100%; aspect-ratio: 1; min-height: min(120px,50%) }
+  .reader-panels:not(.vertical) :is(.study-board,.board-layout) > .board-size { width: 100%; aspect-ratio: 1; min-height: min(120px,50%) }
   .reader-panels:not(.vertical) .board-toolbar { align-self: stretch }
   .reader-panels:not(.vertical) .board-actions { align-self: stretch }
 }
@@ -465,4 +467,47 @@
   }
   .reader-panels.vertical .move-strip { height: 30px; margin-block: 0 }
   .reader-panels.vertical .palette { margin-block: 1px }
+}
+
+/* Measure the resizable panel, not the square inside it. The landscape
+   stack above already has all its controls beside the board. */
+@media (orientation: portrait), (max-width: 540px) {
+  .reader-panels.vertical > .live-board { container: play / size }
+}
+.reader-panels:not(.vertical) > .live-board { container: play / size }
+@container play (min-width: 296px) and (min-height: 270px) and (min-aspect-ratio: 19/20) {
+  .board-layout {
+    --footer: 42px;
+    --inset: 6px;
+    /* Reserve a 44px touch target and a gutter on each side. */
+    --square: min(100cqh - 2 * var(--footer) - var(--inset), 100% - 2 * (44px + var(--inset)));
+    grid-area: 1 / 1 / -1 / -1; height: 100%;
+    display: grid; grid-auto-flow: column; justify-content: center;
+    grid-template-columns: minmax(0,76px) var(--square) minmax(0,76px);
+    grid-template-rows: repeat(4,minmax(0,1fr)) repeat(2,var(--footer));
+    column-gap: var(--inset); padding-top: var(--inset); min-width: 0; min-height: 0;
+  }
+  /* The turn indicator and study tools fill the left column, the board
+     tools and empty-position shortcut fill the right. Keep one tab order. */
+  .board-layout :is(.board-toolbar,.move-row) { display: contents }
+  .board-layout .board-size { grid-area: 1 / 2 / 5 / 3 }
+  .board-layout .move-strip {
+    grid-area: 5 / 1 / 6 / -1; margin: 0; height: 100%; border-bottom: 1px solid var(--line);
+  }
+  .board-layout .board-actions { grid-area: 6 / 1 / 7 / -1; height: 100% }
+  .board-layout :is(.board-toolbar,.move-row) > :is(.study-tool,strong) {
+    place-self: center; flex-direction: column; gap: 3px; padding: 0; margin: 0;
+    width: 100%; max-width: 60px; min-height: 44px; height: 100%; max-height: 60px;
+    justify-content: center; font-size: 11px; line-height: 1.15; text-align: center; white-space: normal;
+  }
+  .board-layout .board-toolbar strong .stone { display: block }
+  .board-layout :is(.board-toolbar,.move-row) .study-tool span { display: inline }
+  .board-layout :is(.board-toolbar,.move-row) .study-tool .top-label { display: none }
+  .board-layout .drawing-tools .ink-colors {
+    grid-area: 1 / 1 / 5 / 2; flex-direction: column; justify-content: space-evenly;
+    align-self: center; height: 100%; max-height: 250px; margin: 0; gap: 0;
+  }
+  .board-layout .drawing-tools .ink-colors button { width: 26px; height: 26px }
+  .board-layout .drawing-tools > button { grid-column: 3; grid-row: 2 }
+  .board-layout .drawing-tools > button:last-child { grid-row: 3 }
 }
