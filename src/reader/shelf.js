@@ -278,7 +278,7 @@ export class Shelf {
       if (book.sample) {
         file = this.state.catalog.sampleFile(id)
       } else {
-        file = book.linked ? null : await this.file(id)
+        file = book.linked ? null : await this.storage.getFile(id, { forReading: true })
         if (!file) {
           const parent = this.state.folders.flatMap(f => f.files).find(f => f.fileId === book.fileId)?.parent || book.parent
           if (!this.drive || (parent && !this.drive.folderReader)) return this.set({ needPdf: { ...book, targetPage } })

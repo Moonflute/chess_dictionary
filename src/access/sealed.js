@@ -50,10 +50,32 @@ export async function sealFile(key, id, file) {
   return { chunks }
 }
 
+async function openChunk(key, id, chunks, index) {
+  const { iv, blob } = chunks[index]
+  const data = await blob.arrayBuffer()
+  return open(key, 'pdf:' + id + ':' + index + '/' + chunks.length, { iv, data })
+}
+
+// IndexedDB returns Blob handles. Reading metadata must not materialize every
+// encrypted page. The existing records use Web Crypto's default 16-byte GCM tag.
+export function fileSource(key, id, { chunks }) {
+  const tag = 16
+  const last = chunks.length - 1
+  const tail = chunks[last]?.blob.size - tag
+  if (!(tail > 0 && tail <= chunkSize) || chunks.some(({ blob }, i) => i < last && blob.size !== chunkSize + tag)) {
+    throw Error('기기에 저장된 PDF의 크기를 확인할 수 없습니다.')
+  }
+  return {
+    size: last * chunkSize + tail,
+    chunkSize,
+    readChunk: index => openChunk(key, id, chunks, index),
+  }
+}
+
 export async function openFile(key, id, { chunks }) {
   const parts = []
-  for (const [i, { iv, blob }] of chunks.entries()) {
-    const bytes = await open(key, 'pdf:' + id + ':' + i + '/' + chunks.length, { iv, data: await blob.arrayBuffer() })
+  for (let i = 0; i < chunks.length; i++) {
+    const bytes = await openChunk(key, id, chunks, i)
     parts.push(new Blob([bytes]))
   }
   return new Blob(parts, { type: 'application/pdf' })

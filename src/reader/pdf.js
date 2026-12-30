@@ -2,34 +2,60 @@ import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
 import { getDocument, GlobalWorkerOptions, PDFDataRangeTransport } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
+import { pdfSource } from './pdfSource.js'
 
 GlobalWorkerOptions.workerSrc = worker
 const assets = new URL(import.meta.env.BASE_URL + 'pdfjs/', location.origin).href
 
-// Read ranges from the local Blob so reopening a scanned book does not
-// require another full-size ArrayBuffer on the main thread.
-const chunk = 512 * 1024
 class BookRanges extends PDFDataRangeTransport {
-  constructor(file, start) {
-    super(file.size, start, true)
-    this.file = file
+  constructor(source, controller, fail) {
+    super(source.size, source.start, true)
+    this.read = source.read
+    this.controller = controller
+    this.fail = fail
   }
   async requestDataRange(begin, end) {
-    const buffer = await this.file.slice(begin, end).arrayBuffer().catch(() => null)
-    if (this.file) this.onDataRange(begin, new Uint8Array(buffer))
+    const { signal } = this.controller
+    try {
+      const bytes = await this.read(begin, end)
+      if (!signal.aborted) this.onDataRange(begin, bytes)
+    } catch (error) {
+      if (!signal.aborted) this.fail(error)
+    }
   }
-  abort() { this.file = null }
+  abort() { this.controller.abort() }
 }
 
-export async function loadPdf(file) {
-  const start = new Uint8Array(await file.slice(0, chunk).arrayBuffer())
-  const source = file.size <= chunk ? { data: start } : {
-    range: new BookRanges(file, start), rangeChunkSize: chunk, disableStream: true, disableAutoFetch: true,
+export function loadPdf(file, onReadError) {
+  const controller = new AbortController()
+  let task, closing
+  function destroy() {
+    controller.abort()
+    if (task) closing ??= task.destroy()
+    return closing
   }
-  return getDocument({
-    ...source, cMapUrl: assets + 'cmaps/', cMapPacked: true, standardFontDataUrl: assets + 'standard_fonts/',
-    wasmUrl: assets + 'wasm/', iccUrl: assets + 'iccs/', enableXfa: false,
+  const promise = new Promise((resolve, reject) => {
+    // Range transport has no error channel. Stop the worker on a failed
+    // read even after the first page, rather than leaving it waiting for bytes.
+    function fail(error) {
+      reject(error)
+      onReadError?.(error)
+      destroy()?.catch(() => {})
+    }
+    pdfSource(file, controller.signal).then(source => {
+      controller.signal.throwIfAborted()
+      const input = source.data ? { data: source.data } : {
+        range: new BookRanges(source, controller, fail), rangeChunkSize: source.rangeChunkSize,
+        disableStream: true, disableAutoFetch: true,
+      }
+      task = getDocument({
+        ...input, cMapUrl: assets + 'cmaps/', cMapPacked: true, standardFontDataUrl: assets + 'standard_fonts/',
+        wasmUrl: assets + 'wasm/', iccUrl: assets + 'iccs/', enableXfa: false,
+      })
+      return task.promise
+    }).then(resolve, reject)
   })
+  return { promise, destroy }
 }
 
 export function paint(page, canvas, width, density) {
@@ -44,12 +70,13 @@ export function paint(page, canvas, width, density) {
 }
 
 export async function inspectPdf(file) {
+  const chunk = 512 * 1024
   const hash = sha256.create()
   for (let start = 0; start < file.size; start += chunk) {
     hash.update(new Uint8Array(await file.slice(start, start + chunk).arrayBuffer()))
   }
   const id = bytesToHex(hash.digest())
-  const task = await loadPdf(file)
+  const task = loadPdf(file)
   try {
     const doc = await task.promise
     const page = await doc.getPage(1)

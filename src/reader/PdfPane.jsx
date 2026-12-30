@@ -6,6 +6,7 @@ import { watchPage } from './diagrams'
 import { pageRegions, savedBoards } from './diagramMemory'
 import { colors } from '../learning/records'
 import { loadPdf, paint } from './pdf'
+import { rememberPage } from './pageCache'
 import { Tool } from './controls'
 import { boardAt, locationOf } from './study'
 import { readTextPage } from './pageText'
@@ -15,12 +16,13 @@ import { MovePicker } from './BookMoves'
 const clamp = (x, low, high) => Math.min(high, Math.max(low, x))
 
 // Only paint pages near the viewport. Replace the old canvas once the new one is ready.
-function Paper({ doc, number, width, measure, detect, onDetected }) {
+function Paper({ doc, number, width, measure, detect, onDetected, snapshot, cache, bookId, dimensions }) {
   const ref = useRef(null)
   const [ready, setReady] = useState(false)
   const [failed, fail] = useState(false)
   const [attempt, retry] = useState(0)
   useEffect(() => {
+    if (!doc) return
     let cancelled = false, render, page
     const container = ref.current
     const timer = setTimeout(async () => {
@@ -48,10 +50,16 @@ function Paper({ doc, number, width, measure, detect, onDetected }) {
     }
   }, [doc, number, width, measure, attempt])
   useEffect(() => {
+    if (!ready || !cache || !dimensions) return
+    return rememberPage(ref.current.firstChild, src => cache.save(bookId, { page: number, ...dimensions, src }))
+  }, [ready, cache, bookId, number, dimensions])
+  useEffect(() => {
     if (detect && ready) return watchPage(ref.current, boxes => onDetected(number, boxes))
   }, [detect, ready, number, onDetected])
   return <>
     <div className="paper-image" ref={ref} />
+    {!ready && snapshot && <img className="paper-preview" alt={number + '쪽 미리보기'} src={snapshot.src} />}
+    {!doc && !snapshot && <div className="pane-status" role="status">PDF 여는 중…</div>}
     {failed && <button className="pdf-retry" onClick={() => { fail(false); retry(attempt + 1) }}>
       <RotateCw size={16} />{number}쪽 다시 읽기
     </button>}
@@ -73,8 +81,11 @@ function PageNumber({ page, count, jump }) {
   </form>
 }
 
-function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, autoDetect, boardEnabled, full, fullscreen, preview, setPreview }) {
+function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, autoDetect, boardEnabled, full, fullscreen, preview, setPreview, snapshot, cache }) {
   const { page, offset } = locationOf(book)
+  const numPages = doc?.numPages || book.count
+  const [ratios, setRatios] = useState(null)
+  const painted = !!ratios?.[page]
   const area = useRef(null)
   const pinch = useRef(null)
   const anchor = useRef(null)
@@ -83,7 +94,7 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
   const [tool, setTool] = useState('')
   const [found, setFound] = useState({})
   const onDetected = useCallback((number,boxes) => setFound(old => ({ ...old, [number]: boxes })), [])
-  const regions = tool || !boardEnabled ? [] : pageRegions(savedBoards(book,page),autoDetect ? found[page] : [])
+  const regions = !doc || tool || !boardEnabled ? [] : pageRegions(savedBoards(book,page),autoDetect ? found[page] : [])
   const count = regions.length
   const saved = count === 1 && regions[0].key
   // Keep a few recent pages in memory so revisiting a scan doesn't require
@@ -106,14 +117,14 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
     })
   },[page])
   useEffect(()=>{
-    if (!boardEnabled || text) return
+    if (!painted || !boardEnabled || text) return
     let stopped = false
     const timer = setTimeout(async ()=>{
       const result = await readTextPage(doc,page).catch(()=>({ lines:[],links:[],text:'',origin:'pdf' }))
       if (!stopped) rememberText(result)
     },180)
     return ()=>{ stopped = true; clearTimeout(timer) }
-  },[boardEnabled,doc,page,rememberText,text])
+  },[painted,boardEnabled,doc,page,rememberText,text])
   useEffect(()=>{
     if (!missing) return
     let stopped=false
@@ -158,25 +169,25 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
       : { past: past.slice(0,-1), future: [change, ...future] })
   }
   const [box, resize] = useState({ width: 0, height: 0 })
-  const [ratios, setRatios] = useState({})
   const [measure] = useState(() => (n, ratio, crop) => setRatios(old =>
-    old[n] ? old : { ...old, [n]: { ratio, crop } }))
+    old?.[n] ? old : { ...old, [n]: { ratio, crop } }))
   const gap = 12
   const available = Math.max(1, box.width - gap * 2)
-  const active = ratios[page]
+  const active = ratios?.[page] || (snapshot?.page === page && snapshot)
   const ratio = active ? active.ratio * (trim ? active.crop.h / active.crop.w : 1) : firstRatio
   const width = Math.max(1, Math.floor(fit ? Math.min(available, (box.height - 2 * gap) / ratio) : available * zoom))
   const { pages, height } = useMemo(() => {
     const pages = []
     let height = 0
-    for (let i = 1; i <= doc.numPages; i++) {
-      const crop = trim && ratios[i]?.crop
-      const h = Math.round(width * (ratios[i]?.ratio || firstRatio) * (crop ? crop.h/crop.w : 1))
+    for (let i = 1; i <= numPages; i++) {
+      const dimensions = ratios?.[i] || (snapshot?.page === i && snapshot)
+      const crop = trim && dimensions?.crop
+      const h = Math.round(width * (dimensions?.ratio || firstRatio) * (crop ? crop.h/crop.w : 1))
       pages.push({ number: i, top: height, h, crop })
       height += h + gap
     }
     return { pages, height }
-  }, [doc.numPages, width, ratios, firstRatio, trim])
+  }, [numPages, width, ratios, firstRatio, trim, snapshot])
   // Allow the last page to stay at the top even when folding the board makes
   // the viewport taller than one whole page. A resize must not turn the page.
   const scrollHeight = Math.max(height + gap, pages.at(-1).top + box.height)
@@ -233,8 +244,8 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
     <div className="pdf-top"><div className="pdf-tools">
       <div>
         <Tool label="이전 페이지" icon={ChevronLeft} disabled={page === 1} onClick={() => jump(page - 1)} />
-        <PageNumber key={page} page={page} count={doc.numPages} jump={jump} />
-        <Tool label="다음 페이지" icon={ChevronRight} disabled={page === doc.numPages} onClick={() => jump(page + 1)} />
+        <PageNumber key={page} page={page} count={numPages} jump={jump} />
+        <Tool label="다음 페이지" icon={ChevronRight} disabled={page === numPages} onClick={() => jump(page + 1)} />
       </div>
       <div className="zoom-tools">
         <Tool label="축소" icon={Minus} disabled={width / available <= .5} onClick={() => scaleBy(width / available - .2)} />
@@ -248,8 +259,8 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
       undo={history.past.length ? () => step(false) : null} redo={history.future.length ? () => step(true) : null}
       close={() => setTool('')} /> : <div className="page-actions">
       <Tool label="필기" icon={Highlighter} onClick={() => { setTool('highlight'); setColor(colors[0]) }}>필기</Tool>
-      {boardEnabled && <Tool label="체스판 인식" icon={ScanLine} onClick={() => scan(doc, page)}>판 인식</Tool>}
-      {boardEnabled && <Tool label="본문 기보" icon={ListTree} aria-pressed={!!text?.lines.length}
+      {boardEnabled && <Tool label="체스판 인식" icon={ScanLine} disabled={!doc} onClick={() => scan(doc, page)}>판 인식</Tool>}
+      {boardEnabled && <Tool label="본문 기보" icon={ListTree} disabled={!doc} aria-pressed={!!text?.lines.length}
         onClick={()=>pick({ page })}>기보</Tool>}
       <div className="scan-alert" aria-live="polite">
         {count > 0 && <button className="found-board" data-short={saved ? '저장됨' : '판 ' + count + '개'}
@@ -282,12 +293,15 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
         pinch.current = null
       }} onTouchCancel={() => { pinch.current = null }}>
       {box.width > 0 && <div className="pages" style={{ height: scrollHeight, width: width + gap * 2 }}>
-        {pages.filter(p => p.top + p.h > top - box.height * .7 && p.top < top + box.height * 1.7).map(p =>
+        {pages.filter(p => ratios ? p.top + p.h > top - box.height * .7 && p.top < top + box.height * 1.7
+          : p.number === page).map(p =>
           <div key={p.number} className="pdf-page" aria-label={p.number + '쪽'}
             style={{ top: p.top + gap, width, height: p.h }}>
             <div className="page-surface" style={p.crop ? { width: 100/p.crop.w + '%', height: 100/p.crop.h + '%',
               left: -100*p.crop.x/p.crop.w + '%', top: -100*p.crop.y/p.crop.h + '%' } : {}}>
               <Paper doc={doc} number={p.number} width={Math.round(width/(p.crop?.w || 1))} measure={measure}
+                snapshot={snapshot?.page === p.number ? snapshot : null} cache={p.number === page ? cache : null}
+                bookId={book.id} dimensions={ratios?.[p.number]}
                 detect={autoDetect && !tool && p.number === page && !found[page]} onDetected={onDetected} />
               {p.number === page && regions.map((box,i) =>
                 <button className="diagram-target" key={i} aria-label={i+1 + '번 체스판 불러오기'}
@@ -308,21 +322,29 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
   </div>
 }
 
-export default function PdfPane({ file, ...props }) {
+export default function PdfPane({ file, cache, ...props }) {
   const [pdf, setPdf] = useState(null)
   const [error, setError] = useState('')
+  const [openingPage] = useState(() => locationOf(props.book).page)
+  const [snapshot, setSnapshot] = useState(null)
+  const bookId = props.book.id
   useEffect(() => {
-    let task, cancelled = false
-    loadPdf(file).then(async loading => {
-      task = loading
-      if (cancelled) return task.destroy()
-      const doc = await task.promise
-      const first = await doc.getPage(1)
+    let cancelled = false
+    cache?.load(bookId, openingPage).then(image => {
+      if (!cancelled && image) setSnapshot(image)
+    })
+    const task = loadPdf(file, () => {
+      if (!cancelled) setError('저장된 PDF의 일부를 읽지 못했어요. 기기 저장 공간과 원본을 확인하세요.')
+    })
+    task.promise.then(async doc => {
+      if (cancelled) return
+      const first = await doc.getPage(openingPage)
       const view = first.getViewport({ scale: 1 })
       if (!cancelled) setPdf({ doc, firstRatio: view.height / view.width })
-    }).catch(() => { if (!cancelled) setError('PDF를 열 수 없습니다. 파일을 확인하세요.') })
-    return () => { cancelled = true; task?.destroy() }
-  }, [file])
-  if (!pdf) return <div className="pane-status" role="status">{error || 'PDF 여는 중…'}</div>
-  return <Pages key={props.viewKey} {...props} {...pdf} />
+    }).catch(() => { if (!cancelled) setError(old => old || 'PDF를 열 수 없습니다. 파일을 확인하세요.') })
+    return () => { cancelled = true; task.destroy() }
+  }, [file, openingPage, bookId, cache])
+  if ((!pdf && !snapshot) || error) return <div className="pane-status" role="status">{error || 'PDF 여는 중…'}</div>
+  return <Pages key={props.viewKey} {...props} doc={pdf?.doc} firstRatio={pdf?.firstRatio || snapshot.ratio}
+    snapshot={snapshot} cache={cache} />
 }

@@ -1,7 +1,8 @@
-import { localKey, openFile, openRecord, sealFile, sealRecord } from '../access/sealed.js'
+import { fileSource, localKey, openFile, openRecord, sealFile, sealRecord } from '../access/sealed.js'
 import { openDevice, sealDevice } from '../access/deviceSession.js'
 import { logoutStamp } from '../access/tabSession.js'
 import { progressKey } from '../practice.js'
+import { pageCache } from './pageCache.js'
 
 // Keep large PDF blobs out of the frequent progress transactions.
 let db
@@ -135,6 +136,7 @@ async function loadLibrary(key, keyId) {
   }
   return {
     books, device, apiKey: config?.apiKey, practice, folders, newBookIds,
+    pageCache: pageCache(key, getSetting, putSetting),
     fileIds: await run('files', 'readonly', get => get('files').getAllKeys()),
     labels: labels && await openRecord(key, 'labels', labels),
     saveLabels: value => enqueue(async () => putSetting('shelfLabels', await sealRecord(key, 'labels', value))),
@@ -160,10 +162,11 @@ async function loadLibrary(key, keyId) {
     flush: () => pending,
     savePractice: raw => enqueue(async () => putSetting('practice', await sealRecord(key, 'practice', raw))),
     saveBook: (book, file) => enqueue(() => writeBook(key, book, file)),
-    async getFile(id) {
+    async getFile(id, { forReading = false } = {}) {
       await pending
       const file = await read('files', id)
-      return file ? openFile(key, id, file) : null
+      if (!file) return null
+      return forReading ? fileSource(key, id, file) : openFile(key, id, file)
     },
   }
 }
