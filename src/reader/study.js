@@ -21,6 +21,16 @@ export function lineOf({ fen, moves, cursor }) {
   return { fen, moves, cursor }
 }
 
+// A repeated gesture toggles a mark, a different color replaces it.
+// Clearing is scoped to this position, including the side to move.
+export function editMarks(shapes, fen, move, color) {
+  if (!move) return shapes.filter(s => s.fen !== fen)
+  const same = s => s.fen === fen && s.move === move
+  const next = shapes.filter(s => !same(s))
+  if (!shapes.some(s => same(s) && s.color === color)) next.push({ fen, move, color })
+  return next
+}
+
 // Keep full continuations, not just the prefix preceding a fork.
 function switchLine(board, next) {
   const same = (a, b) => a.fen === b.fen && a.moves.join(' ') === b.moves.join(' ')

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Chess } from 'chess.js'
-import { boardSquares, legalTargets, squareAt } from '../src/boardMoves.js'
+import { boardSquares, knightTransform, legalTargets, squareAt } from '../src/boardMoves.js'
 import { replay } from '../src/position.js'
 
 test('all 64 pointer targets follow the view, including fractional and outside edges', () => {
@@ -19,6 +19,23 @@ test('all 64 pointer targets follow the view, including fractional and outside e
     assert.equal(hit(0, 0), side === 'white' ? 'a8' : 'h1')
     for (const [x, y] of [[-1, 5], [10, -1], [rect.width, 0], [10, rect.height]]) assert.equal(hit(x, y), null)
   }
+})
+
+test('knight arrows take their long leg first in both orientations', () => {
+  for (const side of ['white', 'black']) {
+    const squares = boardSquares(side)
+    const from = squares.indexOf('d4')
+    for (const square of ['b5','c6','e6','f5','f3','e2','c2','b3']) {
+      const to = squares.indexOf(square)
+      const dx = to % 8 - from % 8, dy = (to >> 3) - (from >> 3)
+      const transform = knightTransform(dx, dy)
+      const values = transform.match(/-?\d+/g).map(Number)
+      const [a,b,c,d] = values.length === 2 ? [values[0],0,0,values[1]] : values
+      assert.deepEqual([2*a+c, 2*b+d], [dx,dy])
+      assert.equal(Math.abs(a*dx + b*dy), 2)
+    }
+  }
+  for (const [x,y] of [[0,0],[0,2],[1,1],[-3,2]]) assert.equal(knightTransform(x,y), null)
 })
 
 test('legal board moves depend on the selected piece and turn, including off-book positions', () => {

@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { defaultPieces } from 'react-chessboard'
-import { boardSquares, legalTargets, squareAt } from './boardMoves'
+import { boardSquares, knightTransform, legalTargets, squareAt } from './boardMoves'
 import './Board.css'
 
 const labels = { p: '폰', r: '룩', n: '나이트', b: '비숍', q: '퀸', k: '킹' }
@@ -16,10 +16,16 @@ function Arrow({ squares, move, color }) {
   const dx = b % 8 - a % 8
   const dy = Math.floor(b / 8) - Math.floor(a / 8)
   const length = Math.hypot(dx, dy) * 100 - 9
+  const turn = color && knightTransform(dx, dy)
   return <svg className="preview" aria-hidden="true" viewBox="0 0 800 800">
-    <g transform={`translate(${a % 8 * 100 + 50} ${Math.floor(a / 8) * 100 + 50}) rotate(${Math.atan2(dy, dx) * 180 / Math.PI})`}>
-      {a === b ? <circle r="42" stroke={color} strokeWidth="10" fill="none" /> :
-        <path fill={color} d={`M18 -9H${length - 36}V-23L${length} 0l-36 23V9H18Z`} />}
+    <g transform={`translate(${a % 8 * 100 + 50} ${Math.floor(a / 8) * 100 + 50})`}>
+      {a === b ? <>
+        <rect x="-50" y="-50" width="100" height="100" fill={color} stroke="none" opacity=".4" />
+        <circle r="43" stroke={color} strokeWidth="8" fill="none" />
+      </> : turn ?
+        <path transform={turn} fill={color} d="M18 -9H209V55H224L200 91L176 55H191V9H18Z" /> :
+        <path transform={`rotate(${Math.atan2(dy, dx) * 180 / Math.PI})`} fill={color}
+          d={`M18 -9H${length - 36}V-23L${length} 0l-36 23V9H18Z`} />}
     </g>
   </svg>
 }
@@ -36,23 +42,26 @@ function Promotion({ moves, cancel, play }) {
   </dialog>
 }
 
-export default function Board({ game, last, orientation, preview, onPlay, onMessage, shapes = [], onShape }) {
+export default function Board({ game, last, orientation, preview, onPlay, onMessage, marks }) {
   const [selected, select] = useState(null)
   const [promotion, promote] = useState(null)
   const [drag, setDrag] = useState(null)
+  const [draft, setDraft] = useState(null)
   const [focus, setFocus] = useState(52)
   const pointer = useRef(null)
   const squares = boardSquares(orientation)
   const targets = useMemo(() => legalTargets(game, selected), [game, selected])
   const check = game.isCheck()
   const own = square => game.get(square)?.color === game.turn()
+  const drawing = marks?.active
 
   function cancel() {
     pointer.current = null
     select(null)
     setDrag(null)
+    setDraft(null)
     promote(null)
-    onMessage('')
+    onMessage?.('')
   }
 
   function place(to) {
@@ -64,23 +73,37 @@ export default function Board({ game, last, orientation, preview, onPlay, onMess
   }
 
   function press(e) {
-    if (e.button !== 0 || !e.isPrimary || pointer.current) return
+    const right = marks && e.button === 2
+    if ((!right && e.button !== 0) || !e.isPrimary || pointer.current) return
     const square = e.target.closest('[data-square]')?.dataset.square
-    if (!square || !onPlay || (!onShape && !selected && !own(square))) return
+    const ink = drawing || right ? marks.colorFor(e) : null
+    if (!square || !onPlay || (!ink && !selected && !own(square))) return
     e.preventDefault()
     onMessage('')
-    const from = !onShape && own(square) ? square : null
+    const from = !ink && own(square) ? square : null
     pointer.current = {
-      id: e.pointerId, square, from, toggle: selected === square, moving: false,
+      id: e.pointerId, square, from, ink, toggle: selected === square, moving: false,
       x: e.clientX, y: e.clientY, rect: e.currentTarget.getBoundingClientRect(),
     }
     e.currentTarget.setPointerCapture(e.pointerId)
-    if (from) select(from)
+    if (ink) {
+      select(null)
+      setDraft({ move: square + square, color: ink })
+    } else if (from) select(from)
   }
 
   function move(e) {
     const p = pointer.current
-    if (!p?.from || p.id !== e.pointerId) return
+    if (!p || p.id !== e.pointerId) return
+    if (p.ink) {
+      const to = squareAt(squares, p.rect, e.clientX, e.clientY)
+      if (p.over !== to) {
+        p.over = to
+        setDraft(to ? { move: p.square + to, color: p.ink } : null)
+      }
+      return
+    }
+    if (!p.from) return
     if (!p.moving && Math.hypot(e.clientX - p.x, e.clientY - p.y) < (e.pointerType === 'touch' ? 7 : 4)) return
     p.moving = true
     // The piece follows the pointer even between squares, without re-rendering the board.
@@ -99,8 +122,9 @@ export default function Board({ game, last, orientation, preview, onPlay, onMess
     pointer.current = null
     setDrag(null)
     const to = squareAt(squares, p.rect, e.clientX, e.clientY)
-    if (onShape) {
-      if (to) onShape(p.square + to)
+    if (p.ink) {
+      setDraft(null)
+      if (to) marks.draw(p.square + to, p.ink)
     } else if (!p.from) {
       if (to === p.square) place(to)
     } else if (to !== p.from) place(to)
@@ -112,7 +136,10 @@ export default function Board({ game, last, orientation, preview, onPlay, onMess
   }
 
   function keyboard(e) {
-    if (e.key === 'Escape') return cancel()
+    if (e.key === 'Escape') {
+      if (pointer.current) e.stopPropagation()
+      return cancel()
+    }
     const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 }[e.key]
     if (!delta) return
     e.preventDefault()
@@ -123,9 +150,9 @@ export default function Board({ game, last, orientation, preview, onPlay, onMess
   }
 
   return <>
-    <div className={onShape ? 'board drawing' : 'board'} role="group" aria-label="체스판" onPointerDown={press} onPointerMove={move}
+    <div className={drawing || draft ? 'board drawing' : 'board'} role="group" aria-label="체스판" onPointerDown={press} onPointerMove={move}
       onPointerUp={release} onPointerCancel={lost} onLostPointerCapture={lost} onKeyDown={keyboard}
-      onContextMenu={e => { e.preventDefault(); if (onMessage) cancel() }}>
+      onContextMenu={e => { e.preventDefault(); if (!marks && onMessage) cancel() }}>
       {squares.map((sq, i) => {
         const piece = game.get(sq)
         const target = targets.get(sq)?.[0]
@@ -145,7 +172,7 @@ export default function Board({ game, last, orientation, preview, onPlay, onMess
           onClick={e => {
             // Pointer gestures are already handled above. Keyboard and assistive clicks have no tap count.
             if (e.detail !== 0 || !onPlay) return
-            if (onShape) return onShape(sq + sq)
+            if (drawing) return marks.draw(sq + sq, marks.colorFor(e))
             onMessage('')
             if (own(sq)) select(active ? null : sq)
             else if (selected) place(sq)
@@ -157,7 +184,9 @@ export default function Board({ game, last, orientation, preview, onPlay, onMess
       })}
       {drag && selected && <div className="held"><Piece {...game.get(selected)} /></div>}
       {preview && !selected && <Arrow squares={squares} move={preview} />}
-      {shapes.map(({ move, color }) => <Arrow key={move} squares={squares} move={move} color={color} />)}
+      {marks?.shapes.map(({ move, color }) => move !== draft?.move &&
+        <Arrow key={move} squares={squares} move={move} color={color} />)}
+      {draft && <Arrow squares={squares} {...draft} />}
     </div>
     {promotion && <Promotion moves={promotion} cancel={cancel} play={onPlay} />}
   </>

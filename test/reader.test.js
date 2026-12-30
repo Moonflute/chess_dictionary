@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DEFAULT_POSITION } from 'chess.js'
 import {
-  boardAt, checkSetup, entriesFor, lineOf, locationOf, mergeFields, moveBoard,
+  boardAt, checkSetup, editMarks, entriesFor, lineOf, locationOf, mergeFields, moveBoard,
   numberedMove, pageChange, patchFields, piecesAt, replayBoard, setupFen, startingBoard, valueOf,
 } from '../src/reader/study.js'
 import { readRecord, synchronize } from '../src/reader/sync.js'
@@ -12,6 +12,28 @@ const play = (board, san) => moveBoard(board, { type: 'play', san })
 const save = board => moveBoard(board, { type: 'save' })
 const restore = board => moveBoard(board, { type: 'return' })
 const book = { id: 'a'.repeat(64), name: 'Book', count: 50, fields: {} }
+
+test('square highlights and arrows can be recolored, toggled and cleared for just one position', () => {
+  const red = '#ee647c', blue = '#4489ee'
+  const line = play(save(startingBoard), 'e4')
+  const position = replayBoard(line).fen()
+  const previous = editMarks([], DEFAULT_POSITION, 'g1f3', red)
+  const highlighted = editMarks(previous, position, 'e4e4', blue)
+  const both = editMarks(highlighted, position, 'g1f3', blue)
+  const changed = editMarks(both, position, 'g1f3', red)
+  assert.equal(both.at(-1).color, blue)
+  assert.equal(changed.length, 3)
+  assert.deepEqual(editMarks(changed, position, 'g1f3', red), highlighted)
+  assert.deepEqual(editMarks(changed, position), previous)
+  const board = { ...line, shapes: changed }
+  const fields = { 'board:1': { at: 123, value: board } }
+  const synced = readRecord({ ...book, schema: 1, fileId: 'pdf', fields }, book.id)
+  const flipped = moveBoard(boardAt(synced, 1), { type: 'flip' })
+  assert.deepEqual(flipped.shapes, changed)
+  assert.deepEqual(restore(flipped).shapes, changed)
+  assert.deepEqual(restore(flipped).moves, ['e4'])
+  assert.equal(restore(flipped).cursor, 0)
+})
 
 test('a black-to-move edited position retains its number through undo, promotion and redo', () => {
   const fen = '4k3/8/8/8/8/8/1p6/4K3 b - - 0 37'
