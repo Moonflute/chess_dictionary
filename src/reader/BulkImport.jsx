@@ -5,10 +5,10 @@ import { BookSelection } from './BookSelection'
 import { newLinks } from './folders'
 import { downloadSize, fileSize } from './bulk'
 
-export default function BulkImport({ shelf, result, back, close, save, busy, error, downloadIds, discovered }) {
+export default function BulkImport({ shelf, result, back, close, save, busy, error, downloadIds }) {
   // Freeze the proposed selection on open. New discoveries during a sync
   // must not silently expand a download the owner already reviewed.
-  const [selected, choose] = useState(() => new Set(downloadIds))
+  const [selected, choose] = useState(() => new Set(downloadIds?.size === 1 ? downloadIds : []))
   const [progress, update] = useState(null)
   const [summary, finish] = useState(null)
   const [problem, report] = useState('')
@@ -46,8 +46,7 @@ export default function BulkImport({ shelf, result, back, close, save, busy, err
   }
 
   const stop = () => controller.current?.abort()
-  const title = discovered ? 'Drive에서 찾은 새 책' : downloadIds ? 'PDF 일괄 다운로드'
-    : folder ? 'Drive에서 추가' : 'PDF 일괄 불러오기'
+  const title = folder ? 'Drive에서 추가' : '오프라인 저장'
   return <Modal title={title} className="selection-dialog" close={progress ? stop : close}>
     {folder && <div className="folder-title"><FolderOpen size={21} /><b>{folder.name}</b></div>}
     {progress ? <div className="batch-progress" role="status">
@@ -58,8 +57,7 @@ export default function BulkImport({ shelf, result, back, close, save, busy, err
       <p>완료된 책은 중단해도 남아요. 이 화면을 열어 두세요.</p>
       <button className="quiet-btn wide" onClick={stop}>불러오기 중단</button>
     </div> : <>
-      {discovered ? !summary && <p>연결한 폴더에서 <b>새 책 {pending.length}권</b>을 찾았어요. 지금 이 기기에 내려받을 책을 확인하세요.</p>
-        : downloadIds ? pending.length > 0 && <p>이 기기에 없는 PDF만 모았어요. 받지 않을 책은 체크를 해제하세요.</p> : folder ? <>
+      {downloadIds ? pending.length > 0 && <p>평소에는 Drive에서 바로 읽을 수 있어요. 인터넷 없이도 읽을 책만 이 기기에 저장하세요.</p> : folder ? <>
         <p>PDF {folder.files.length}개 중 <b>새 책 {fresh}권</b> · 중복 {folder.files.length - fresh}개</p>
         {result.excluded > 0 && <p>공유 중이거나 읽을 수 없는 항목 {result.excluded}개를 제외했어요.</p>}
       </> : <p>전체 {rows.length}권 중 <b>{rows.length - pending.length}권 저장됨</b> · 이미 받은 책은 건너뛰어요.</p>}
@@ -74,25 +72,23 @@ export default function BulkImport({ shelf, result, back, close, save, busy, err
         detail: row.cached ? '저장됨' : fileSize(row.bytes),
       }))} />}
       {folder && <p>{selection.length
-        ? '선택한 책만 서재에 저장해요. 폴더 자동 추가 설정은 바뀌지 않아요.'
-        : '선택 없이 ' + (known ? '목록을 갱신하면' : '서재에 추가하면') + ' 폴더 전체 목록과 새 책을 자동으로 불러와요. 원본은 처음 열 때 받아요.'}</p>}
+        ? '선택한 책만 서재에 추가하고 이 기기에 오프라인 저장해요. 폴더 연결 설정은 바뀌지 않아요.'
+        : '선택 없이 ' + (known ? '목록을 갱신하면' : '서재에 추가하면') + ' 폴더의 새 책이 자동으로 등록돼요. 책을 열 때 Drive에서 바로 읽어요.'}</p>}
       {needsReader && connected && <p>받으려면 같은 계정으로 Drive 읽기를 허용하세요.</p>}
       {size && <p className="batch-size">선택한 원본 용량 · {size}</p>}
-      {discovered && !summary && <p>건너뛴 책은 서재에 남아요. 나중에 ‘일괄 다운로드’로 받을 수 있어요.</p>}
       {(problem || error || (!connected && shelf.state.error)) && <p role="alert">{problem || error || shelf.state.error}</p>}
       {busy && <p role="status">{busy}</p>}
       <div className="modal-actions">
         {back ? <button className="quiet-btn" disabled={!!busy || connecting} onClick={back}><ArrowLeft size={16} />이전</button>
-          : discovered && !summary ? <button className="quiet-btn" onClick={close}>나중에</button>
-            : selection.length > 0 && <button className="quiet-btn" onClick={close}>취소</button>}
+          : selection.length > 0 && <button className="quiet-btn" onClick={close}>취소</button>}
         {!connected ? <button className="forest-btn" disabled={connecting} onClick={shelf.reconnect}>
           {connecting ? '연결 중…' : 'Drive 다시 연결'}
         </button> : selection.length ? <button className="forest-btn" onClick={download} disabled={!!busy}>
-          <Download size={17} />{selection.length === pending.length ? '전체' : '선택'} {selection.length}권 {downloadIds ? '다운로드' : '불러오기'}
+          <Download size={17} />{selection.length === pending.length ? '전체' : '선택'} {selection.length}권 오프라인 저장
         </button> : folder && !summary ? <button className="forest-btn" disabled={!!busy} onClick={save}>
           {known ? <Check size={18} /> : <BookPlus size={18} />}{known ? '목록 갱신' : '서재에 추가'}
         </button> : (!pending.length || summary) ? <button className="forest-btn" onClick={close}>완료</button>
-          : <button className="forest-btn" disabled>{downloadIds ? '책을 선택하세요' : '선택한 책 불러오기'}</button>}
+          : <button className="forest-btn" disabled>책을 선택하세요</button>}
       </div>
     </>}
   </Modal>

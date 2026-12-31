@@ -86,18 +86,15 @@
 .layout-buttons { gap: 1px; padding-left: 15px; border-left: 1px solid var(--line); height: 23px }
 .layout-buttons .study-tool { color: #737e75 }
 .layout-buttons [aria-pressed=true] { background: #e1eae3; color: var(--forest) }
-.shelf-downloads {
-  position: sticky; top: 0; z-index: 3; background: var(--linen);
-  margin: -7px 0 10px; padding: 5px 0;
-}
+.shelf-downloads { display: flex; align-items: center; justify-content: end; gap: 8px; margin: -6px 0 14px }
 .shelf-downloads button {
-  display: flex; justify-content: space-between; width: 100%; min-height: 44px;
-  padding: 6px 14px; gap: 8px; background: #e4eee7; color: var(--forest);
-  border-radius: 10px; font-size: 14px; text-align: left;
+  min-height: 40px; padding: 6px 14px; gap: 6px; background: #e4eee7; color: var(--forest);
+  border-radius: 9px; font-size: 14px; font-weight: 600;
 }
 .shelf-downloads button:hover { background: #d8e8dd }
-.shelf-downloads small { color: #496758; font-size: 13px; white-space: nowrap }
-.shelf-downloads strong { display: flex; align-items: center; gap: 6px; white-space: nowrap }
+.shelf-downloads button:has(b) { background: var(--sheet); border: 1px solid #cdd5cb }
+.shelf-downloads b { font-size: 12px; background: #e4eee7; border-radius: 10px; padding: 2px 7px }
+.forest-btn.remove-copies { background: #963e26 }
 .book-list { display: grid; gap: 32px clamp(20px, 2.25vw, 34px) }
 .book-list.grid { grid-template-columns: repeat(4,minmax(0,1fr)) }
 .book-list article { position: relative; min-width: 0 }
@@ -253,7 +250,6 @@ body:has(.study-modal[open]) { overflow: hidden }
   .study-bar nav { gap: 0 }
   .study-bar nav button { flex: auto; height: 46px }
   .study-header { position: sticky; background: var(--sheet); top: 0; z-index: 5 }
-  .shelf-downloads { top: 96px }
   .dictionary-header { position: static }
   .library-view { padding-top: 24px; min-height: calc(100dvh - 96px) }
   .shelf-heading { margin-bottom: 18px }
@@ -282,7 +278,7 @@ body:has(.study-modal[open]) { overflow: hidden }
   .reading-progress { width: 49%; font-size: 12px; gap: 7px }
   .shelf-controls { gap: 8px }
   .shelf-downloads button { font-size: 13px; padding-inline: 10px }
-  .shelf-downloads small { font-size: 12px }
+  .shelf-downloads { justify-content: space-between; flex-wrap: wrap }
   .shelf-search { width: min(35vw, 163px); padding-inline: 9px; gap: 5px; height: 36px }
   .shelf-search input { font-size: 13px }
   .layout-buttons { padding-left: 5px }

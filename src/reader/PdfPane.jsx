@@ -322,9 +322,25 @@ function Pages({ doc, firstRatio, book, navigate, update, view, saveView, scan, 
   </div>
 }
 
-export default function PdfPane({ file, cache, ...props }) {
+function onlineError(error) {
+  if (error.name === 'AbortError') return 'Drive 연결이 만료됐어요. 다시 연결해서 이어 읽으세요.'
+  if (error.name === 'Error' && error.message) return error.message
+  return 'Drive에서 PDF를 읽지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요.'
+}
+
+export default function PdfPane({ file, cache, retryOnline, ...props }) {
   const [pdf, setPdf] = useState(null)
   const [error, setError] = useState('')
+  const [retrying, setRetrying] = useState(false)
+  const retry = useRef(null)
+  async function reconnect() {
+    const task = new AbortController()
+    retry.current = task
+    setRetrying(true)
+    try { await retryOnline(task.signal) }
+    catch (error) { if (!task.signal.aborted) setError(onlineError(error)) }
+    finally { if (!task.signal.aborted) setRetrying(false) }
+  }
   const [openingPage] = useState(() => locationOf(props.book).page)
   const [snapshot, setSnapshot] = useState(null)
   const bookId = props.book.id
@@ -333,17 +349,31 @@ export default function PdfPane({ file, cache, ...props }) {
     cache?.load(bookId, openingPage).then(image => {
       if (!cancelled && image) setSnapshot(image)
     })
-    const task = loadPdf(file, () => {
-      if (!cancelled) setError('저장된 PDF의 일부를 읽지 못했어요. 기기 저장 공간과 원본을 확인하세요.')
+    const task = file.prepared || loadPdf(file)
+    const unsubscribe = task.listen(reason => {
+      if (!cancelled) setError(file.online ? onlineError(reason) : '저장된 PDF의 일부를 읽지 못했어요. 기기 저장 공간과 원본을 확인하세요.')
     })
     task.promise.then(async doc => {
       if (cancelled) return
       const first = await doc.getPage(openingPage)
       const view = first.getViewport({ scale: 1 })
       if (!cancelled) setPdf({ doc, firstRatio: view.height / view.width })
-    }).catch(() => { if (!cancelled) setError(old => old || 'PDF를 열 수 없습니다. 파일을 확인하세요.') })
-    return () => { cancelled = true; task.destroy() }
+    }).catch(reason => {
+      if (!cancelled) setError(old => old || (file.online ? onlineError(reason) : 'PDF를 열 수 없습니다. 파일을 확인하세요.'))
+    })
+    return () => {
+      cancelled = true
+      retry.current?.abort()
+      unsubscribe()
+      if (!file.prepared) task.destroy()?.catch(() => {})
+    }
   }, [file, openingPage, bookId, cache])
+  if (error && file.online) return <div className="pane-status online-error" role="status">
+    <p>{error}</p>
+    <button className="quiet-btn" disabled={retrying} onClick={reconnect}>
+      <RotateCw size={16} />{retrying ? '연결 중…' : 'Drive에서 다시 읽기'}
+    </button>
+  </div>
   if ((!pdf && !snapshot) || error) return <div className="pane-status" role="status">{error || 'PDF 여는 중…'}</div>
   return <Pages key={props.viewKey} {...props} doc={pdf?.doc} firstRatio={pdf?.firstRatio || snapshot.ratio}
     snapshot={snapshot} cache={cache} />

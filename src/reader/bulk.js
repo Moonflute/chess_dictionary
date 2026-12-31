@@ -40,7 +40,7 @@ export function downloadRows({ books, folders, labels }, cached, preview) {
     if (hash && seen.has(hash)) continue
     if (hash) seen.add(hash)
     rows.push({ name: item.name, title: titleOf(book), fileId: item.fileId,
-      parent: source?.parent || book.parent, bytes: source?.bytes || 0, hash, cached: cached.has(hash) })
+      parent: source?.parent || book.parent, bytes: source?.bytes || book.bytes || 0, hash, cached: cached.has(hash) })
   }
   return rows
 }

@@ -233,8 +233,9 @@ export default function Reader({ shelf, showDrive, exit }) {
         onClick={() => setModal('layout')}>배치</Tool>
     </div>
     <Panels layout={layout} folded={folded} saveView={saveView}
-      pdf={<PdfPane file={file} book={book} navigate={go} update={update} full={full} fullscreen={fullscreen}
-        cache={file.size >= 8 * 1024 * 1024 && !book.sample ? shelf.storage.pageCache : null}
+      pdf={<PdfPane key={reader.attempt || 0} file={file} book={book} navigate={go} update={update} full={full} fullscreen={fullscreen}
+        retryOnline={signal => shelf.retryOnline(signal)}
+        cache={!file.online && file.size >= 8 * 1024 * 1024 && !book.sample ? shelf.storage.pageCache : null}
         view={view} viewKey={viewKey} saveView={saveView} autoDetect={autoDetect && enabled} boardEnabled={enabled}
         preview={preview} setPreview={setPlayback}
         scan={(doc, page, regions, index) => { setPlayback(null); setModal({ doc, page, regions, index }) }} />}

@@ -100,7 +100,7 @@ async function loadLibrary(key, keyId) {
   const config = await getSetting('config')
   const index = await getSetting('folderIndex')
   const snapshot = index && await openRecord(key, 'folders', index).catch(() => null)
-  // Older installations stored just the array. Keep new prompts in the
+  // Older installations stored just the array. Keep new book badges in the
   // same encrypted transaction as the index that caused them.
   const folders = Array.isArray(snapshot) ? snapshot : snapshot?.folders
   const newBookIds = snapshot?.newBookIds || []
@@ -162,6 +162,18 @@ async function loadLibrary(key, keyId) {
     flush: () => pending,
     savePractice: raw => enqueue(async () => putSetting('practice', await sealRecord(key, 'practice', raw))),
     saveBook: (book, file) => enqueue(() => writeBook(key, book, file)),
+    // Delete the local PDF and its resume image together. The book (including
+    // its Drive reference and possibly unsynced notes) stays intact.
+    removeCopies: ids => enqueue(() => run(['files', 'settings'], 'readwrite', get => {
+      for (const id of ids) {
+        get('files').delete(id)
+        get('settings').delete('reading-page:' + id)
+      }
+    })),
+    async fileSize(id) {
+      const file = await read('files', id)
+      return file ? fileSource(key, id, file).size : 0
+    },
     async getFile(id, { forReading = false } = {}) {
       await pending
       const file = await read('files', id)

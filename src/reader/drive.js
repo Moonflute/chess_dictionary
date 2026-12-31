@@ -190,11 +190,11 @@ export class Drive {
     }
   }
 
-  async privateFiles(tag) {
-    if (!/^[0-9a-z-]+$/.test(tag)) throw Error('잘못된 앱 데이터 요청입니다.')
+  async privateFiles(...tags) {
+    if (!tags.length || tags.some(tag => !/^[0-9a-z-]+$/.test(tag))) throw Error('잘못된 앱 데이터 요청입니다.')
     return this.files({
       spaces: 'appDataFolder', fields: 'id,version,appProperties',
-      q: "appProperties has { key='chessPrivate' and value='" + tag + "' }",
+      q: tags.map(tag => "appProperties has { key='chessPrivate' and value='" + tag + "' }").join(' or '),
     })
   }
 
@@ -244,16 +244,26 @@ export class Drive {
     return { root, books: await find('books', 'Books', root), study: await find('study', 'Study', root) }
   }
 
-  async download(id, signal) {
-    return this.request(api + 'files/' + encodeURIComponent(id) + '?alt=media', { signal })
+  async download(id, signal, range) {
+    return this.request(api + 'files/' + encodeURIComponent(id) + '?alt=media', {
+      signal, headers: range ? { Range: range } : undefined,
+    })
+  }
+
+  async pdfInfo(id, parent, signal) {
+    const file = await this.info(id, 'shared,ownedByMe,parents,mimeType,trashed,size,sha256Checksum,capabilities(canDownload)', signal)
+    requirePrivate(file)
+    if (file.trashed || file.mimeType !== 'application/pdf' || file.capabilities?.canDownload === false) {
+      throw Error('Drive에서 읽을 수 있는 PDF인지 확인하세요.')
+    }
+    if (parent && !file.parents?.includes(parent)) {
+      throw Error('원래 폴더에 PDF가 없습니다. 폴더를 다시 불러오세요.')
+    }
+    return file
   }
 
   async downloadPdf(id, parent, signal, onProgress) {
-    const file = await this.info(id, parent ? 'shared,ownedByMe,parents,mimeType,trashed' : 'shared,ownedByMe', signal)
-    requirePrivate(file)
-    if (parent && (file.trashed || file.mimeType !== 'application/pdf' || !file.parents?.includes(parent))) {
-      throw Error('원래 폴더에 PDF가 없습니다. 폴더를 다시 불러오세요.')
-    }
+    await this.pdfInfo(id, parent, signal)
     const response = await this.download(id, signal)
     if (!onProgress || !response.body?.pipeThrough || typeof TransformStream === 'undefined') return response.blob()
     // Forward chunks to the browser's Blob implementation without holding a

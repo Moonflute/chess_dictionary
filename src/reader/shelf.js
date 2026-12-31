@@ -1,12 +1,13 @@
 import { clientId } from '../access/owner.js'
 import { installCatalog, loadCatalog } from '../access/catalogAccess.js'
 import { pickPdf } from './drive.js'
-import { discoverBooks, folderAdditions, newLinks, readFolders, saveFolder } from './folders.js'
+import { discoverBooks, folderAdditions, newLinks, readFolders, saveFolder, savePicked } from './folders.js'
 import { synchronize } from './sync.js'
 import { samples } from './samples.js'
-import { locationOf, pageChange, patchFields, startingBoard, valueOf } from './study.js'
+import { locationOf, pageChange, patchFields, startingBoard, titleOf, valueOf } from './study.js'
 import { labelKey, mergeLabels, withLabels } from './organization.js'
 import { downloadBatch, downloadRows } from './bulk.js'
+import { onlinePdf } from './onlinePdf.js'
 
 // Drive can omit checksums in a folder listing. Once two downloads have
 // proved identical, remember both IDs locally even on later index refreshes.
@@ -43,6 +44,9 @@ export class Shelf {
     return () => this.listeners.delete(fn)
   }
   set = patch => {
+    if ('reader' in patch && patch.reader?.file !== this.state.reader?.file) {
+      this.state.reader?.file.prepared?.destroy()?.catch(() => {})
+    }
     if (patch.newBookIds || patch.folders) {
       this.storage.saveFolders?.(patch.folders || this.state.folders, patch.newBookIds || this.state.newBookIds)
         .catch(() => {})
@@ -158,7 +162,7 @@ export class Shelf {
     const info = await inspectPdf(file)
     const known = this.find(info.id)
     const book = known || { ...info, name: name.replace(/\.pdf$/i, '') || '제목 없음', fields: {} }
-    const next = { ...patchFields(includeSource(book, fileId), { hidden: false }), dirty: true }
+    const next = { ...patchFields(includeSource(book, fileId), { hidden: false }), bytes: file.size, dirty: true }
     // Commit the PDF and its metadata atomically before advertising it on the shelf.
     try { await this.storage.saveBook(next, file) }
     catch { throw Error('PDF를 기기에 저장할 수 없습니다. 브라우저 저장 공간을 확인하세요.') }
@@ -184,17 +188,24 @@ export class Shelf {
     try {
       const picked = await pickPdf(this.drive, this.state.config)
       if (!picked?.length) return
-      let count = 0
+      const files = []
       const errors = []
       for (const [i, item] of picked.entries()) {
         if (!this.drive?.token) return
         this.set({ busy: 'Drive PDF 가져오는 중… ' + (i + 1) + ' / ' + picked.length })
         try {
-          const file = await this.drive.downloadPdf(item.id)
-          await this.importFile(file, item.name, item.id)
-          count++
+          const meta = await this.drive.pdfInfo(item.id)
+          const existing = this.state.books.find(book => book.fileId === item.id || book.id === meta.sha256Checksum)
+          if (existing && valueOf(existing, 'hidden')) this.change(existing.id, { hidden: false })
+          files.push({ fileId: item.id, name: item.name.replace(/\.pdf$/i, '') || '제목 없음',
+            bytes: Number(meta.size) || 0, hash: meta.sha256Checksum })
         } catch (error) { errors.push(item.name + ' · ' + error.message) }
       }
+      const saved = await savePicked(this.drive, files, this.library())
+      if (saved && !this.state.folders.some(folder => folder.indexId === saved.indexId)) {
+        this.set({ folders: [saved, ...this.state.folders] })
+      }
+      const count = files.length
       this.set(errors.length ? { error: count + '권 등록, ' + errors.length + '권 실패. ' + errors[0] }
         : { message: count + '권을 서재에 등록했습니다.' })
     } catch (error) {
@@ -214,8 +225,7 @@ export class Shelf {
     return downloadRows(this.state, this.cached, folder)
   }
 
-  // Only automatic updates offer downloads. Manual folder registration has
-  // its own preview, including the option to keep an index without PDFs.
+  // Automatic updates only mark arrivals on the shelf. Offline copies are opt-in.
   updateFolderIndex(folders, knownBooks = this.state.books) {
     const previous = this.state.folders
     if (folders.length === previous.length && folders.every((f, i) => f === previous[i])) return
@@ -231,8 +241,7 @@ export class Shelf {
     if (newBookIds.length !== this.state.newBookIds.length) this.set({ newBookIds })
   }
 
-  // Save a verified original without changing the reading position. The
-  // same ownership, directory and content checks protect single and batch opens.
+  // Only an explicit offline save should write a Drive PDF to the files store.
   async fetchBook({ fileId, name, hash, parent, bytes }, { signal, direct = false, report } = {}) {
     const drive = parent ? this.drive?.folderReader : this.drive
     if (!drive?.token) throw Object.assign(Error('Drive 읽기 권한을 다시 연결하세요.'), { stopBatch: true })
@@ -241,17 +250,18 @@ export class Shelf {
       report({ phase: '다운로드 중', received, bytes: total || bytes })))
     signal?.throwIfAborted()
     report?.({ phase: 'PDF 확인 중', received: file.size, bytes: file.size })
-    const info = await inspectPdf(file)
+    const info = await inspectPdf(file, signal)
     signal?.throwIfAborted()
     if (!drive.token) throw Object.assign(Error('Drive 연결이 만료됐어요.'), { stopBatch: true })
     if (hash && info.id !== hash) throw Error('Drive의 PDF가 변경되었습니다. 폴더를 다시 불러오거나 새 책으로 추가하세요.')
     const known = this.find(info.id)
-    const book = withLabels(known ? { ...includeSource(known, fileId), cover: info.cover }
-      : { ...info, name, fileId, parent, fields: {}, dirty: direct }, this.state.labels)
+    const book = withLabels(known ? { ...includeSource(known, fileId), cover: info.cover, bytes: file.size }
+      : { ...info, name, fileId, parent, bytes: file.size, fields: {}, dirty: direct }, this.state.labels)
     report?.({ phase: '기기에 저장 중', received: file.size, bytes: file.size })
     try { await this.storage.saveBook(book, file) }
     catch { throw Object.assign(Error('PDF를 저장하지 못했어요. 기기 저장 공간을 확인하세요.'), { stopBatch: true }) }
     this.cached.add(book.id)
+    this.reviewedBooks(new Set([fileId]))
     // Sync may have merged newer annotations while the PDF was being encrypted.
     const current = this.find(book.id)
     this.replace(withLabels(current !== known ? includeSource(current, fileId) : book, this.state.labels))
@@ -267,8 +277,65 @@ export class Shelf {
       this.fetchBook(row, { signal, direct, report }), signal, progress)
   }
 
+  // Include hidden and legacy copies. A local import awaiting upload may be
+  // the only copy of its PDF, so it is never a candidate for removal.
+  offlineRows() {
+    return this.state.books.filter(book => !book.sample && book.fileId && this.cached.has(book.id))
+      .map(book => ({ id: book.id, title: titleOf(book), bytes: book.bytes, hidden: !!valueOf(book, 'hidden') }))
+  }
+
+  async removeCopies(requested) {
+    const wanted = new Set(requested)
+    const ids = this.offlineRows().filter(row => wanted.has(row.id) && row.id !== this.state.reader?.id)
+      .map(row => row.id)
+    if (!ids.length) return 0
+    await this.storage.removeCopies(ids)
+    for (const id of ids) this.cached.delete(id)
+    this.set({ message: '이 기기에서 PDF ' + ids.length + '권을 삭제했어요. Drive 원본과 학습 기록은 그대로예요.' })
+    return ids.length
+  }
+
+  async onlineBook({ fileId, name, parent, hash }, signal) {
+    const drive = parent ? this.drive?.folderReader : this.drive
+    if (!drive?.token) throw Error('Drive 읽기 권한을 다시 연결하세요.')
+    const file = await onlinePdf(drive, fileId, parent, hash, signal)
+    let info
+    if (!this.find(file.hash)) {
+      // New references need a page count and cover. Inspect the same in-memory
+      // range source used by the viewer, with no second download or file write.
+      const { inspectPdf } = await import('./pdf.js')
+      info = await inspectPdf(file, signal)
+    }
+    if (signal?.aborted || !drive.token) file.prepared?.destroy()?.catch(() => {})
+    signal?.throwIfAborted()
+    if (!drive.token) throw Error('Drive를 다시 연결하세요.')
+    const existing = this.find(file.hash)
+    const book = existing ? includeSource(existing, fileId)
+      : withLabels({ ...info, fileId, parent, name, bytes: file.size, fields: {} }, this.state.labels)
+    if (book !== existing) this.replace(book)
+    this.reviewedBooks(new Set([fileId]))
+    return { book, file }
+  }
+
+  parentOf(book) {
+    return this.state.folders.flatMap(f => f.files).find(f => f.fileId === book.fileId)?.parent || book.parent
+  }
+
+  async retryOnline(signal) {
+    const reader = this.state.reader
+    const book = this.find(reader.id)
+    const parent = this.parentOf(book)
+    if (!this.drive && !await this.reconnect()) throw Error('Drive를 다시 연결하세요.')
+    signal.throwIfAborted()
+    if (parent) await this.drive.connectFolder()
+    signal.throwIfAborted()
+    const { file } = await this.onlineBook({ ...book, parent, hash: book.id }, signal)
+    if (this.state.reader === reader) this.set({ reader: { ...reader, file, attempt: (reader.attempt || 0) + 1 } })
+  }
+
   async open(id, allowFolder = false, targetPage) {
     if (this.state.busy || this.state.loading) return
+    const task = new AbortController()
     this.set({ busy: '책을 여는 중…', error: '', message: '', needPdf: null })
     try {
       if (allowFolder && this.drive) await this.drive.connectFolder()
@@ -280,20 +347,25 @@ export class Shelf {
       } else {
         file = book.linked ? null : await this.storage.getFile(id, { forReading: true })
         if (!file) {
-          const parent = this.state.folders.flatMap(f => f.files).find(f => f.fileId === book.fileId)?.parent || book.parent
+          this.cached.delete(id)
+          const parent = this.parentOf(book)
+          if (!book.fileId) throw Error('이 기기의 PDF를 찾을 수 없어요. 원본을 다시 추가하세요.')
           if (!this.drive || (parent && !this.drive.folderReader)) return this.set({ needPdf: { ...book, targetPage } })
-          const loaded = await this.fetchBook({ ...book, parent, hash: book.linked ? book.hash : book.id })
-          id = loaded.id
+          this.set({ busy: 'Drive에서 책을 여는 중…', cancelOpen: () => task.abort() })
+          const loaded = await this.onlineBook({ ...book, parent, hash: book.linked ? book.hash : book.id }, task.signal)
+          id = loaded.book.id
           file = loaded.file
-        }
+        } else this.cached.add(id)
       }
       const latest = this.find(id)
       const current = targetPage && targetPage <= latest.count ? { page: targetPage, offset: 0 } : locationOf(latest)
       const key = 'board:' + current.page
       this.change(id, { current, ...(valueOf(latest, 'boardEnabled') !== false && !valueOf(latest, key) && { [key]: startingBoard }) })
       this.set({ reader: { id, file } })
-    } catch (error) { this.set({ error: error.message }) }
-    finally { this.set({ busy: '' }) }
+    } catch (error) {
+      if (!task.signal.aborted) this.set({ error: error instanceof TypeError
+        ? 'Drive에 연결할 수 없어요. 인터넷 연결을 확인하고 다시 열어 주세요.' : error.message })
+    } finally { this.set({ busy: '', cancelOpen: null }) }
   }
 
   schedule() {
@@ -317,13 +389,14 @@ export class Shelf {
   // existing grants, and keep the previous shelf if any scan fails.
   async checkFolders(connect = false) {
     const { drive } = this
-    if (!drive?.token || this.state.checkingFolders || !this.state.folders.length) return
+    const folders = this.state.folders.filter(folder => !folder.picked)
+    if (!drive?.token || this.state.checkingFolders || !folders.length) return
     if (!drive.folderReader && !connect) return
     this.set({ checkingFolders: true, folderError: '' })
     try {
       const reader = connect ? await drive.connectFolder() : drive.folderReader
       const failed = []
-      for (const saved of this.state.folders) {
+      for (const saved of folders) {
         if (!drive.token || !reader.token) break
         try {
           const updated = await discoverBooks(drive, reader, saved)
@@ -380,6 +453,12 @@ export class Shelf {
     document.addEventListener('visibilitychange', resume, options)
     this.sync()
     const interval = setInterval(() => { if (!document.hidden) this.sync() }, 60000)
-    return () => { clearTimeout(this.timer); clearInterval(interval); events.abort() }
+    return () => {
+      clearTimeout(this.timer)
+      clearInterval(interval)
+      events.abort()
+      this.state.cancelOpen?.()
+      this.state.reader?.file.prepared?.destroy()?.catch(() => {})
+    }
   }
 }

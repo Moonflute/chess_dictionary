@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowRight, BookMarked, BookOpen, Bookmark, ChevronDown, Cloud, Download, Ellipsis, FilePlus2,
+  ArrowRight, BookMarked, BookOpen, Bookmark, ChevronDown, Cloud, Download, Ellipsis, FilePlus2, HardDrive, Trash2,
   LayoutGrid, LibraryBig, List, Plus, Search, X, ChessBishop, ChessKnight, ChessRook, ChessKing,
 } from 'lucide-react'
 import { Modal, Tool } from './controls'
 import { DriveImport, OpenLinkedPdf } from './DriveImport'
 import BulkImport from './BulkImport'
-import { downloadSize, pendingDownloads } from './bulk'
+import DeviceCopies from './DeviceCopies'
+import { fileSize, pendingDownloads } from './bulk'
 import { entriesFor, lastRead, locationOf, titleOf, valueOf } from './study'
 import { groupBooks, seriesOf, seriesTitle, validSeries } from './organization'
 import Series, { SeriesName } from './Series'
@@ -42,7 +43,7 @@ function Cover({ book }) {
   </div>
 }
 
-function BookOptions({ book, shelf, close }) {
+function BookOptions({ book, shelf, close, manage }) {
   const [title, rename] = useState(titleOf(book))
   const [meta, change] = useState(() => metadata(book))
   const [series, setSeries] = useState(() => seriesOf(book))
@@ -67,6 +68,10 @@ function BookOptions({ book, shelf, close }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   return <Modal title="도서 관리" close={close}>
+    {!!book.fileId && !book.sample && (!hidden || shelf.cached.has(book.id)) && <button className="bulk-entry" onClick={manage}>
+      {shelf.cached.has(book.id) ? <><Trash2 size={19} /><span>이 기기에서 삭제<small>Drive 원본과 학습 기록은 유지</small></span></>
+        : <><Download size={19} /><span>오프라인 저장<small>인터넷 없이도 이 기기에서 읽기</small></span></>}
+    </button>}
     <label>표시 제목<input value={title} onChange={e => rename(e.target.value)} /></label>
     <div className="original-title"><span>원래 제목 · {book.name}</span>
       <button disabled={title === book.name} onClick={() => rename(book.name)}>원래대로</button>
@@ -91,7 +96,7 @@ function BookOptions({ book, shelf, close }) {
       <button className="quiet-btn" onClick={download}>학습 기록 내보내기</button>
       <button className="quiet-btn" onClick={() => modify({ hidden: !hidden })}>{hidden ? '서재로 복원' : '도서 숨기기'}</button>
     </div>}
-    {book.linked ? <p>PDF를 내려받기 전에도 표시 제목과 시리즈를 정리할 수 있어요.</p>
+    {book.linked ? <p>Drive에서 바로 읽을 수 있어요. 오프라인 저장은 선택 사항이에요.</p>
       : <p>숨긴 책은 ‘숨긴 도서’에서 복원할 수 있습니다. PDF와 학습 기록은 유지됩니다.</p>}
   </Modal>
 }
@@ -118,6 +123,7 @@ export default function Library({ shelf, showDrive }) {
   }
   const [importing, showImport] = useState(false)
   const [download, showDownloads] = useState(null)
+  const [remove, showRemoval] = useState(null)
   const [menu, showMenu] = useState(null)
   const [query, search] = useState('')
   const [filter, setFilter] = useState('all')
@@ -127,6 +133,7 @@ export default function Library({ shelf, showDrive }) {
     .sort((a, b) => Number(a.sample || 0) - Number(b.sample || 0) || lastRead(b) - lastRead(a))
   const recent = books.filter(book => !valueOf(book, 'hidden') && lastRead(book)).sort((a, b) => lastRead(b) - lastRead(a))[0]
   const filtered = visible.filter(book => {
+    if (filter === 'offline' && !shelf.cached.has(book.id)) return false
     if (filter === 'personal' && book.sample) return false
     if (filter === 'sample' && !book.sample) return false
     if (statuses[filter] && filter !== metadata(book).status) return false
@@ -141,43 +148,15 @@ export default function Library({ shelf, showDrive }) {
   }
   const pick = () => input.current.click()
   const handling = busy || loading
-  const { newBookIds, syncing } = shelf.state
-  const readyForNewBooks = connected && !connecting && !checkingFolders && !syncing &&
-    !handling && !drag && !download && !menu && !importing && !needPdf
-  useEffect(() => {
-    if (!readyForNewBooks || !newBookIds.length) return
-    // A scan can finish while the owner is editing a series, reading help,
-    // or using another app. Never stack a prompt over another dialog.
-    const observer = new MutationObserver(present)
-    function present() {
-      if (document.hidden) return
-      if (document.querySelector('dialog[open]')) {
-        observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] })
-        return
-      }
-      observer.disconnect()
-      const discovered = new Set(newBookIds)
-      const available = shelf.downloadRows().filter(row => !row.cached && discovered.has(row.fileId))
-      if (!available.length) return shelf.reviewedBooks(discovered)
-      showDownloads({ ids: new Set(available.map(row => row.fileId)), discovered })
-    }
-    const timer = setTimeout(present, 0)
-    document.addEventListener('visibilitychange', present)
-    return () => {
-      clearTimeout(timer)
-      observer.disconnect()
-      document.removeEventListener('visibilitychange', present)
-    }
-  }, [readyForNewBooks, newBookIds, shelf])
-
-  function closeDownloads() {
-    if (download.discovered) shelf.reviewedBooks(download.discovered)
-    showDownloads(null)
-  }
-
+  const arrivals = new Set(shelf.state.newBookIds)
+  const copies = shelf.offlineRows()
   const pending = pendingDownloads(shelf.downloadRows(), filtered)
-  const size = downloadSize(pending)
-  const needAccess = folders.length > 0 && !shelf.drive?.folderReader
+  function manageBook() {
+    if (shelf.cached.has(menu.id)) showRemoval(menu.id)
+    else showDownloads(new Set([menu.fileId]))
+    showMenu(null)
+  }
+  const needAccess = folders.some(folder => !folder.picked) && !shelf.drive?.folderReader
   const featured = recent || books.find(book => !book.sample && !valueOf(book, 'hidden')) ||
     books.find(book => !valueOf(book, 'hidden'))
   function renderBook(book) {
@@ -190,8 +169,9 @@ export default function Library({ shelf, showDrive }) {
           {valueOf(book,'bookmeta') && <small className="book-meta">{statuses[metadata(book).status]} {metadata(book).tags}</small>}
           <div>
             {entriesFor(book).some(row => row.mark) && <Bookmark size={14} fill="currentColor" />}
-            {book.sample ? '예제' : shelf.cached.has(book.id) ? '기기 저장' : 'Drive'} · {book.linked
-              ? book.bytes ? (book.bytes / 1048576).toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + ' MB' : 'PDF'
+            {arrivals.has(book.fileId) && <em>새 책</em>}
+            {book.sample ? '예제' : shelf.cached.has(book.id) ? book.fileId ? '오프라인' : '기기 저장' : 'Drive'} · {book.linked
+              ? fileSize(book.bytes)
               : <>{!!lastRead(book) && locationOf(book).page + ' / '}{book.count}쪽</>}
             {lastRead(book) > 0 && <b>{progress(book)}%</b>}
           </div>
@@ -243,6 +223,7 @@ export default function Library({ shelf, showDrive }) {
         <div className="dropdown">
           <select aria-label="도서 필터" value={filter} onChange={e => setFilter(e.target.value)}>
             <option value="all">전체 도서</option><option value="personal">내 PDF</option>
+            <option value="offline">오프라인</option>
             {Object.entries(statuses).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
             <option value="marks">북마크</option>
             {catalog && <option value="sample">예제 도서</option>}<option value="hidden">숨긴 도서</option>
@@ -259,12 +240,14 @@ export default function Library({ shelf, showDrive }) {
           <Tool label="시리즈 보기" icon={LibraryBig} aria-pressed={layout === 'series'} onClick={() => layoutTo('series')} />
         </div>
       </div>
-      {pending.length > 0 && <div className="shelf-downloads">
-        <button disabled={!!handling || connecting} aria-haspopup="dialog"
-          onClick={() => showDownloads({ ids: new Set(pending.map(row => row.fileId)) })}>
-          <span>미다운로드 <b>{pending.length}권</b>{size && <small> · {size}</small>}</span>
-          <strong><Download size={16} />일괄 다운로드</strong>
-        </button>
+      {(pending.length > 0 || copies.length > 0) && <div className="shelf-downloads">
+        {pending.length > 0 && <button disabled={!!handling || connecting} aria-haspopup="dialog"
+          onClick={() => showDownloads(new Set(pending.map(row => row.fileId)))}>
+          <Download size={16} />오프라인 저장
+        </button>}
+        {copies.length > 0 && <button disabled={!!handling} aria-haspopup="dialog" onClick={() => showRemoval('all')}>
+          <HardDrive size={16} />저장 관리 <b>{copies.length}권</b>
+        </button>}
       </div>}
       {layout === 'series'
         ? <Series shelf={shelf} books={books} filtered={filtered} renderBook={renderBook} searching={!!query.trim()} />
@@ -277,9 +260,11 @@ export default function Library({ shelf, showDrive }) {
     </div>
     {drag && <div className="shelf-drop">여기에 PDF를 놓으세요.</div>}
     {(busy || message) && <div className="study-notice" role="status">{busy || message}
+      {shelf.state.cancelOpen && <Tool label="열기 취소" icon={X} onClick={shelf.state.cancelOpen} />}
       {!busy && <Tool label="알림 닫기" icon={X} onClick={() => shelf.set({ message: '' })} />}</div>}
-    {menu && <BookOptions shelf={shelf} book={menu} close={() => showMenu(null)} />}
-    {download && <BulkImport shelf={shelf} downloadIds={download.ids} discovered={!!download.discovered} close={closeDownloads} />}
+    {menu && <BookOptions shelf={shelf} book={menu} manage={manageBook} close={() => showMenu(null)} />}
+    {download && <BulkImport shelf={shelf} downloadIds={download} close={() => showDownloads(null)} />}
+    {remove && <DeviceCopies shelf={shelf} single={remove === 'all' ? null : remove} close={() => showRemoval(null)} />}
     {importing && <DriveImport shelf={shelf} close={() => showImport(false)} settings={showDrive}
       added={() => { setFilter('all'); search(''); showImport(false) }} />}
     {needPdf && <OpenLinkedPdf shelf={shelf} book={needPdf} />}

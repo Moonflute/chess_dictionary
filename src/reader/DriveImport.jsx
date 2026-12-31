@@ -15,7 +15,7 @@ export function OpenLinkedPdf({ shelf, book }) {
   const close = () => shelf.set({ needPdf: null })
   const { connected, connecting, error } = shelf.state
   if (!connected) return <Modal title="Drive에서 책 열기" close={close}>
-    <p><b>{titleOf(book)}</b> 원본을 이 기기에 처음 내려받으려면 Drive를 다시 연결하세요.</p>
+    <p><b>{titleOf(book)}</b> 책을 온라인으로 읽으려면 Drive를 다시 연결하세요.</p>
     <div className="modal-actions">
       <button className="quiet-btn" disabled={connecting} onClick={close}>취소</button>
       <button className="forest-btn" disabled={connecting} onClick={async () => {
@@ -25,7 +25,7 @@ export function OpenLinkedPdf({ shelf, book }) {
     {error && <p role="alert">{error}</p>}
   </Modal>
   return <Modal title="Drive에서 책 열기" close={close}>
-    <p>이 기기에서 <b>{titleOf(book)}</b> 원본을 받으려면 서재와 같은 Google 계정으로 읽기를 허용하세요.</p>
+    <p><b>{titleOf(book)}</b> 책을 온라인으로 읽으려면 서재와 같은 Google 계정으로 읽기를 허용하세요.</p>
     <ReadAccess />
     <div className="modal-actions">
       <button className="quiet-btn" onClick={close}>취소</button>
@@ -35,7 +35,8 @@ export function OpenLinkedPdf({ shelf, book }) {
 }
 
 export function DriveImport({ shelf, close, added, settings }) {
-  const { config, folders, connected, connecting } = shelf.state
+  const { config, connected, connecting } = shelf.state
+  const folders = shelf.state.folders.filter(folder => !folder.picked)
   const [link, setLink] = useState('')
   const [nested, setNested] = useState(false)
   const [result, setResult] = useState(null)
@@ -72,10 +73,10 @@ export function DriveImport({ shelf, close, added, settings }) {
   if (bulk || result) return <BulkImport shelf={shelf} result={result} busy={busy} error={error} close={close}
     save={save} back={() => { setResult(null); showBulk(false); report('') }} />
   const rows = shelf.downloadRows()
-  const batch = rows.length > 0 && <button className="bulk-entry" disabled={!!busy} aria-label="PDF 일괄 불러오기"
+  const batch = rows.length > 0 && <button className="bulk-entry" disabled={!!busy} aria-label="오프라인 저장"
     onClick={() => { report(''); showBulk(true) }}>
-    <Download size={20} /><span>PDF 일괄 불러오기<small>전체 또는 선택한 책을 이 기기에 저장</small></span>
-    <b>{rows.filter(row => !row.cached).length}권 남음</b>
+    <Download size={20} /><span>오프라인 저장<small>전체 또는 선택한 책을 이 기기에 저장</small></span>
+    <b>{rows.filter(row => !row.cached).length}권 가능</b>
   </button>
   if (!connected) return <Modal title="Drive에서 추가" close={close}>
     {batch}

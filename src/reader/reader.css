@@ -45,6 +45,7 @@
 .pdf-page canvas, .paper-image { display: block; width: 100%; height: 100% }
 .paper-preview, .page-surface > .pane-status { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
 .pane-status { display: grid; place-content: center; font-size: 14px; color: var(--sub) }
+.online-error { justify-items: center; gap: 12px; padding: 16px; text-align: center; overflow: auto }
 .pdf-retry, .floating-message { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 4;
   font-size: 13px; color: white; background: #183e33ed; width: max-content; max-width: 88%; padding: 12px; border-radius: 8px }
 .study-board {

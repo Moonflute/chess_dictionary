@@ -21,7 +21,7 @@ export async function pdfSource(file, signal) {
     else await new Promise(resolve => waiting.push(resolve))
     try {
       signal.throwIfAborted()
-      const buffer = await (file.readChunk ? file.readChunk(index)
+      const buffer = await (file.readChunk ? file.readChunk(index, signal)
         : file.slice(index * chunkSize, (index + 1) * chunkSize).arrayBuffer())
       signal.throwIfAborted()
       return new Uint8Array(buffer)
@@ -62,7 +62,7 @@ export async function pdfSource(file, signal) {
     return result
   }
 
-  const sequential = longTrailer(tail, size)
+  const sequential = !file.online && longTrailer(tail, size)
   // Bound the one-shot transfer. Larger books always use range reads.
   if (sequential && size <= 64 * MiB) return { data: await read(0, size) }
   const rangeChunkSize = sequential ? 8 * MiB : chunkSize

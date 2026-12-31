@@ -1,5 +1,4 @@
-import { sha256 } from '@noble/hashes/sha2.js'
-import { bytesToHex } from '@noble/hashes/utils.js'
+import { hashPdf } from './onlinePdf.js'
 import { getDocument, GlobalWorkerOptions, PDFDataRangeTransport } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { pdfSource } from './pdfSource.js'
@@ -26,9 +25,9 @@ class BookRanges extends PDFDataRangeTransport {
   abort() { this.controller.abort() }
 }
 
-export function loadPdf(file, onReadError) {
+export function loadPdf(file) {
   const controller = new AbortController()
-  let task, closing
+  let task, closing, onReadError, failed
   function destroy() {
     controller.abort()
     if (task) closing ??= task.destroy()
@@ -38,6 +37,7 @@ export function loadPdf(file, onReadError) {
     // Range transport has no error channel. Stop the worker on a failed
     // read even after the first page, rather than leaving it waiting for bytes.
     function fail(error) {
+      failed = error
       reject(error)
       onReadError?.(error)
       destroy()?.catch(() => {})
@@ -55,7 +55,11 @@ export function loadPdf(file, onReadError) {
       return task.promise
     }).then(resolve, reject)
   })
-  return { promise, destroy }
+  return { promise, destroy, listen(callback) {
+    onReadError = callback
+    if (failed) callback(failed)
+    return () => { onReadError = null }
+  } }
 }
 
 export function paint(page, canvas, width, density) {
@@ -69,23 +73,28 @@ export function paint(page, canvas, width, density) {
   return page.render({ canvas, viewport })
 }
 
-export async function inspectPdf(file) {
-  const chunk = 512 * 1024
-  const hash = sha256.create()
-  for (let start = 0; start < file.size; start += chunk) {
-    hash.update(new Uint8Array(await file.slice(start, start + chunk).arrayBuffer()))
-  }
-  const id = bytesToHex(hash.digest())
+export async function inspectPdf(file, signal) {
+  const id = file.online ? file.hash : await hashPdf(file, signal)
+  signal?.throwIfAborted()
   const task = loadPdf(file)
+  signal?.addEventListener('abort', task.destroy, { once: true })
   try {
     const doc = await task.promise
     const page = await doc.getPage(1)
     const canvas = document.createElement('canvas')
     await paint(page, canvas, 320, 1).promise
-    return { id, count: doc.numPages, cover: canvas.toDataURL('image/jpeg', .8) }
+    const info = { id, count: doc.numPages, cover: canvas.toDataURL('image/jpeg', .8) }
+    signal?.throwIfAborted()
+    // Some scanned books have a flat page tree spread over the entire file.
+    // Hand the live worker to the reader instead of fetching that tree twice.
+    if (file.online) file.prepared = task
+    return info
   } catch (error) {
+    signal?.throwIfAborted()
+    if (file.online && error.name === 'Error') throw error
     throw Error(error.name === 'PasswordException' ? '암호를 해제한 PDF를 추가하세요.' : 'PDF를 열 수 없습니다. 파일을 확인하세요.')
   } finally {
-    await task.destroy()
+    signal?.removeEventListener('abort', task.destroy)
+    if (file.prepared !== task) await task.destroy()
   }
 }

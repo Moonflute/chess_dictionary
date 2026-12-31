@@ -1,6 +1,7 @@
 // A folder index contains references only. It lives in the owner's hidden
 // appDataFolder so every device can show the shelf without reading every PDF.
 const tag = 'pdf-folders-v1'
+const pickedTag = 'pdf-picks-v1'
 const directory = 'application/vnd.google-apps.folder'
 const pdf = 'application/pdf'
 const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(id)
@@ -78,20 +79,45 @@ export function folderAdditions(books, previous, next) {
   return newLinks(existing, next.filter(folder => roots.has(folder.root)))
 }
 
+function validFile(file) {
+  return validId(file?.fileId) && typeof file.name === 'string' &&
+    Number.isFinite(file.bytes) && (!file.hash || isHash(file.hash))
+}
+
 function validFolder(folder, root) {
   return validId(root) && folder?.root === root && typeof folder.name === 'string' &&
-    Array.isArray(folder.files) && folder.files.every(file =>
-      validId(file?.fileId) && validId(file.parent) && typeof file.name === 'string' &&
-      Number.isFinite(file.bytes) && (!file.hash || isHash(file.hash)))
+    !folder.picked && Array.isArray(folder.files) && folder.files.every(file => validFile(file) && validId(file.parent))
+}
+
+// Picker grants apply to individual files. These immutable lists never
+// need a folder scan or a drive.readonly grant on another device.
+function pickedIndex(id, version, files) {
+  if (!Array.isArray(files) || !files.every(file => validFile(file) && !file.parent)) {
+    throw Error('Drive 도서 목록을 확인할 수 없습니다.')
+  }
+  return { indexId: id, version, root: id, picked: true, files }
+}
+
+export async function savePicked(drive, files, books) {
+  const additions = newLinks(books, [{ files }])
+  if (!additions.length) return null
+  const refs = additions.map(({ fileId, name, bytes, hash }) => ({ fileId, name, bytes, hash }))
+  const data = new Blob([JSON.stringify(refs)], { type: 'application/octet-stream' })
+  const { id, version } = await drive.savePrivate(pickedTag, data)
+  return pickedIndex(id, version, refs)
 }
 
 export async function readFolders(drive, current) {
-  const indexes = await drive.privateFiles(tag)
+  const indexes = await drive.privateFiles(tag, pickedTag)
   const folders = []
   for (const { id, version, appProperties } of indexes) {
     const cached = current.find(f => f.indexId === id && f.version === version)
     if (cached) { folders.push(cached); continue }
     const data = await (await drive.download(id)).json()
+    if (appProperties.chessPrivate === pickedTag) {
+      folders.push(pickedIndex(id, version, data))
+      continue
+    }
     if (!validFolder(data, appProperties.root)) throw Error('Drive 폴더 목록을 확인할 수 없습니다.')
     folders.push({ ...data, indexId: id, version })
   }
