@@ -1,0 +1,95 @@
+.bank-view .bank-heading, .bank-heading > div:last-child, .bank-item, .bank-actions,
+.bank-pages, .bank-line, .bank-source { display:flex; align-items:center; gap:10px }
+.bank-heading { justify-content:space-between; margin-bottom:26px }
+.bank-heading p, .bank-empty p { color:var(--sub); font-size:14px; margin-top:6px; line-height:1.7 }
+.bank-heading .quiet-btn { min-height:43px }
+.bank-filters { display:grid; grid-template-columns: 1.2fr 1fr .75fr .6fr; gap:10px }
+.bank-filters select, .bank-filters .shelf-search {
+  height:44px; min-width:0; width:100%; padding:0 12px; border-radius:9px;
+  background:var(--sheet); color:var(--forest); border:1px solid var(--line); font:inherit; font-size:14px
+}
+.bank-filters .shelf-search input { width:100%; min-width:0 }
+.bank-empty, .bank-list {
+  background:var(--sheet); border:1px solid var(--line); border-radius:16px; color:var(--forest)
+}
+.bank-empty { text-align:center; margin-top:24px; padding:clamp(32px,7vw,80px) 20px }
+.bank-empty h2 { margin:18px auto 12px; font-size:clamp(19px,3vw,24px) }
+.bank-empty .forest-btn, .bank-view .shelf-empty button { margin-top:24px }
+.bank-item { padding:0 14px; gap:6px }
+.bank-item + .bank-item { border-top:1px solid var(--line) }
+.bank-item > button:first-child {
+  flex:1; display:grid; grid-template-columns:175px minmax(0,1fr) 72px 75px;
+  text-align:left; min-width:0; gap:16px; padding:16px 2px
+}
+.bank-item small, .bank-title strong, .bank-source span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.bank-title { min-width:0; color:var(--deep); font-size:15px }
+.bank-level, .bank-item small, .bank-id { color:var(--sub); font-size:13px }
+.bank-number { font-weight:700; font-variant-numeric:tabular-nums }
+.bank-number small, .bank-id { font:12px/1.5 var(--mono); letter-spacing:-.04em }
+.bank-item small { margin-top:4px }
+.bank-badge {
+  text-align:center; background:#f1f1eb; color:var(--sub); padding:6px 8px;
+  font-weight:600; font-size:12px; border-radius:18px; white-space:nowrap
+}
+.bank-badge.right, .bank-solve .bank-status.right { background:#deefe1; color:#1c5b3e }
+.bank-badge.wrong, .bank-solve .bank-status.wrong { background:#fae8df; color:#944029 }
+.bank-badge.manual { background:#e8eff6; color:#3c5d7b }
+.bank-badge.review { background:#fbefd6; color:#81591c }
+.bank-pages { justify-content:center; margin:24px auto; font-size:14px }
+.bank-item [aria-pressed=true] svg, .bank-solve [aria-pressed=true] svg { fill:#e9bc63; stroke:#8e6216 }
+.bank-item [aria-pressed=true], .bank-solve [aria-pressed=true] { background:transparent }
+dialog.bank-solve { width:min(900px,96vw); max-height:94dvh }
+.bank-layout { display:grid; grid-template-columns:minmax(0,1.34fr) minmax(270px,1fr); gap:26px; align-items:start }
+.bank-answer { display:block; width:100%; height:auto; margin:12px auto }
+.bank-layout section { min-width:0 }
+.bank-layout .mini-position { width:min(100%,71dvh); margin:6px auto }
+.bank-layout .play-tools strong { margin-right:auto; font-size:16px }
+.bank-actions, .bank-source, .bank-line { gap:7px; flex-wrap:wrap; margin-top:12px }
+.bank-actions .forest-btn, .bank-actions .quiet-btn { flex:1; padding-inline:10px }
+.bank-line button:not(.study-tool) { padding:8px 6px; font:14px var(--mono); border-radius:7px }
+.bank-line button[aria-pressed=true] { color:white; background:var(--forest) }
+.bank-solve .bank-status { border-radius:8px; padding:10px 12px; margin-top:8px; background:var(--linen); font-weight:600 }
+.bank-source { border-top:1px solid var(--line); padding-top:12px; gap:4px 16px; color:var(--forest); font-size:13px }
+.bank-source span { width:100%; font-weight:600 }
+.bank-source button { min-height:34px; text-decoration:underline; text-underline-offset:3px }
+.bank-solve details { margin-top:6px }
+.bank-solve textarea { margin-bottom:8px }
+.bank-layout .engine-modal .mini-position { width:min(100%,37dvh) }
+.bank-editor .setup { height:clamp(420px,65dvh,560px); padding:0 }
+.bank-meta { display:grid; grid-template-columns:1.5fr 1fr; gap:12px }
+.bank-meta select { min-height:47px }
+.bank-editor .modal-actions { justify-content:space-between }
+.bank-editor .play-tools { margin-top:10px }
+.bank-editor .play-tools span { margin-right:auto; font-size:13px }
+@media (max-width:760px) {
+  .bank-heading { flex-wrap:wrap; margin-bottom:16px }
+  .bank-heading > div:last-child { gap:6px }
+  .bank-heading button { padding-inline:10px; font-size:13px }
+  .bank-filters { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:7px }
+  .bank-filters .shelf-search { grid-column:1 / -1 }
+  .bank-filters select[aria-label="문제집"] { grid-column:1 / -1 }
+  .bank-states { flex-wrap:wrap; margin:12px 0; gap:3px }
+  .bank-states button { flex:1 0 auto; white-space:nowrap; min-height:35px; font-size:12px; padding-inline:8px }
+  .bank-item { padding:0 5px 0 12px; gap:2px }
+  .bank-item > button:first-child {
+    grid-template-columns:auto minmax(0,1fr) auto; gap:6px; padding-block:14px;
+    grid-template-areas:"number topic badge" "book book book" "id id id"
+  }
+  .bank-number, .bank-title { display:contents; font-size:14px }
+  .bank-title small { grid-area:book; margin:0 }
+  .bank-number small { grid-area:id; margin:0; font-size:11px }
+  .bank-title strong { grid-area:topic }
+  .bank-badge { grid-area:badge; font-size:11px; padding:4px 7px }
+  .bank-level { display:none }
+  .bank-layout { grid-template-columns:minmax(0,1fr); gap:4px }
+  .bank-solve .modal-body { padding:10px 14px 18px }
+  .bank-solve .modal-heading { margin:0 0 6px }
+  .bank-solve .modal-heading h2 { font-size:18px }
+  .bank-layout .mini-position { width:min(100%,48dvh); margin:0 auto }
+  .bank-actions, .bank-solve .bank-status { margin-top:6px }
+}
+@media (max-width:359px) {
+  .bank-heading > div:last-child { width:100% }
+  .bank-heading button { flex:1 }
+  .bank-actions .quiet-btn { padding:0 5px; gap:4px; font-size:13px }
+}

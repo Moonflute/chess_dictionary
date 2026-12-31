@@ -90,3 +90,13 @@ main.library-view { display: block; padding-inline: 0; margin: 0; max-width: non
   .play-tools span { font-size: 12px }
   .analysis-layout .study-board { padding-inline: 5px }
 }
+
+/* Keep all seven destinations reachable on narrow phones. */
+@media (max-width:680px) {
+  .study-bar nav button svg { display:none }
+  .study-bar nav { overflow-x:auto; scrollbar-width:none }
+  .study-bar nav button { flex:1 0 auto; padding-inline:3px }
+}
+@media (max-width:359px) {
+  .study-bar nav button { font-size:11px; padding-inline:2px }
+}

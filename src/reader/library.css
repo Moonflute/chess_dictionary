@@ -318,6 +318,7 @@ body:has(.study-modal[open]) { overflow: hidden }
   padding: 14px; width: 100%; text-align: left; border-radius: 10px; background: #e7f0e9; color: var(--forest);
   font-size: 15px; font-weight: 700; margin: 12px 0 20px;
 }
+.bulk-entry + .bulk-entry { margin-top: -10px }
 .bulk-entry span { flex: 1 }
 .bulk-entry small, .series-group small, .book-selection small {
   display: block; color: var(--sub); font-weight: 400; font-size: 12px; margin-top: 4px;

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight, BookMarked, BookOpen, Bookmark, ChevronDown, Cloud, Download, Ellipsis, FilePlus2, HardDrive, Trash2,
-  LayoutGrid, LibraryBig, List, Plus, Search, X, ChessBishop, ChessKnight, ChessRook, ChessKing,
+  LayoutGrid, LibraryBig, List, Plus, Puzzle, Search, X, ChessBishop, ChessKnight, ChessRook, ChessKing,
 } from 'lucide-react'
+import ImportBook from '../bank/ImportBook'
 import { Modal, Tool } from './controls'
 import { DriveImport, OpenLinkedPdf } from './DriveImport'
 import BulkImport from './BulkImport'
@@ -43,7 +44,7 @@ function Cover({ book }) {
   </div>
 }
 
-function BookOptions({ book, shelf, close, manage }) {
+function BookOptions({ book, shelf, close, manage, convert }) {
   const [title, rename] = useState(titleOf(book))
   const [meta, change] = useState(() => metadata(book))
   const [series, setSeries] = useState(() => seriesOf(book))
@@ -71,6 +72,9 @@ function BookOptions({ book, shelf, close, manage }) {
     {!!book.fileId && !book.sample && (!hidden || shelf.cached.has(book.id)) && <button className="bulk-entry" onClick={manage}>
       {shelf.cached.has(book.id) ? <><Trash2 size={19} /><span>이 기기에서 삭제<small>Drive 원본과 학습 기록은 유지</small></span></>
         : <><Download size={19} /><span>오프라인 저장<small>인터넷 없이도 이 기기에서 읽기</small></span></>}
+    </button>}
+    {!book.sample && !hidden && <button className="bulk-entry" aria-label="문제집으로 변환" onClick={convert}>
+      <Puzzle size={19} /><span>문제집으로 변환<small>체스판과 해답을 문제은행에 등록</small></span>
     </button>}
     <label>표시 제목<input value={title} onChange={e => rename(e.target.value)} /></label>
     <div className="original-title"><span>원래 제목 · {book.name}</span>
@@ -106,7 +110,7 @@ function progress(book) {
   return lastRead(book) ? Math.round(page / book.count * 100) : 0
 }
 
-export default function Library({ shelf, showDrive }) {
+export default function Library({ shelf, showDrive, showBank }) {
   const { busy, message, loading, needPdf, folderError, checkingFolders, folders, catalog, connected, connecting } = shelf.state
   useEffect(() => shelf.visitLibrary(), [shelf])
   const books = shelf.library()
@@ -124,6 +128,7 @@ export default function Library({ shelf, showDrive }) {
   const [importing, showImport] = useState(false)
   const [download, showDownloads] = useState(null)
   const [remove, showRemoval] = useState(null)
+  const [workbook, convertBook] = useState(null)
   const [menu, showMenu] = useState(null)
   const [query, search] = useState('')
   const [filter, setFilter] = useState('all')
@@ -262,7 +267,9 @@ export default function Library({ shelf, showDrive }) {
     {(busy || message) && <div className="study-notice" role="status">{busy || message}
       {shelf.state.cancelOpen && <Tool label="열기 취소" icon={X} onClick={shelf.state.cancelOpen} />}
       {!busy && <Tool label="알림 닫기" icon={X} onClick={() => shelf.set({ message: '' })} />}</div>}
-    {menu && <BookOptions shelf={shelf} book={menu} manage={manageBook} close={() => showMenu(null)} />}
+    {menu && <BookOptions shelf={shelf} book={menu} manage={manageBook} close={() => showMenu(null)}
+      convert={() => { convertBook(menu); showMenu(null) }} />}
+    {workbook && <ImportBook shelf={shelf} book={workbook} close={() => convertBook(null)} showBank={showBank} />}
     {download && <BulkImport shelf={shelf} downloadIds={download} close={() => showDownloads(null)} />}
     {remove && <DeviceCopies shelf={shelf} single={remove === 'all' ? null : remove} close={() => showRemoval(null)} />}
     {importing && <DriveImport shelf={shelf} close={() => showImport(false)} settings={showDrive}

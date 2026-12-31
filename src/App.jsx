@@ -9,7 +9,7 @@ import { SampleFilter, MoveStats } from './Rapid'
 import { moveLabel, notation, play, positionKey, replay, seek, start } from './position'
 import { candidates, displayName, guideMatch, lookup, rapidStats, search, searchGuide, searchIndex, videoLine } from './library'
 import { BookOpen, LibraryBig, Presentation, Target, CircleHelp, LogOut, Upload, X } from 'lucide-react'
-import { ChartColumn, Cpu } from 'lucide-react'
+import { ChartColumn, Cpu, Puzzle } from 'lucide-react'
 import Analysis from './learning/Analysis'
 import Review from './learning/Review'
 import Stats from './learning/Stats'
@@ -25,6 +25,7 @@ import './reader/library.css'
 import './reader/reader.css'
 import './learning/learning.css'
 
+const ProblemBank = lazy(() => import('./bank/ProblemBank'))
 const Reader = lazy(() => import('./reader/Reader'))
 
 const World = lazy(() => import('./world/World.jsx'))
@@ -516,7 +517,7 @@ function Workspace({ data, pwa, tab, selectTab, storage }) {
 const tabs = [
   ['library', '서재', LibraryBig], ['dictionary', '오프닝 사전', BookOpen],
   ['lectures', '강의', Presentation], ['practice', '연습', Target],
-  ['analysis', '분석', Cpu], ['stats', '통계', ChartColumn],
+  ['bank', '문제은행', Puzzle], ['analysis', '분석', Cpu], ['stats', '통계', ChartColumn],
 ]
 
 function StudyPack({ shelf, back }) {
@@ -556,6 +557,7 @@ export default function App({ session, logout, pwa }) {
   const needsUpdate = isModuleFailure(notice)
   const [tab, selectTab] = useState(() => location.pathname.endsWith('/3d.html') ? 'dictionary' : 'library')
   const [opening, setOpening] = useState(false)
+  const [bankBook, focusBook] = useState('')
   const [analysis, analyze] = useState(startingBoard)
   const review = tab === 'practice' && !opening
   const packTab = !review && ['dictionary','lectures','practice','exercise'].includes(tab)
@@ -568,6 +570,7 @@ export default function App({ session, logout, pwa }) {
   const close = () => show('')
   function switchTab(next) {
     if (next !== tab) shelf.state.cancelOpen?.()
+    if (next !== 'bank') focusBook('')
     window.scrollTo(0, 0)
     if (tab === 'library' && next === 'library') shelf.refreshLibrary()
     selectTab(next)
@@ -602,7 +605,8 @@ export default function App({ session, logout, pwa }) {
     </header>}
     {tab === 'library' && (reader ? <Suspense fallback={<div className="loading">책을 여는 중…</div>}>
       <Reader shelf={shelf} showDrive={showDrive} exit={() => window.history.back()} />
-    </Suspense> : <Library shelf={shelf} showDrive={showDrive} />)}
+    </Suspense> : <Library shelf={shelf} showDrive={showDrive}
+      showBank={id => { focusBook(id); switchTab('bank') }} />)}
     {tab === 'practice' && <div className="practice-switch">
       <div className="learn-switch">
         <button aria-pressed={!opening} onClick={() => setOpening(false)}>내 문제</button>
@@ -610,6 +614,10 @@ export default function App({ session, logout, pwa }) {
       </div>
     </div>}
     {review && <Review shelf={shelf} source={source} library={() => switchTab('library')} />}
+    {tab === 'bank' && <Suspense fallback={<div className="loading">문제은행을 여는 중…</div>}>
+      <ProblemBank shelf={shelf} initialBook={bankBook} source={source} library={() => switchTab('library')}
+        analyze={board => { analyze(board); switchTab('analysis') }} />
+    </Suspense>}
     {tab === 'stats' && <Stats shelf={shelf} source={source} />}
     {tab === 'analysis' && <Analysis board={analysis} update={analyze} />}
     {catalog ? <Workspace data={catalog.data} storage={session.storage} pwa={pwa} tab={packTab ? tab : 'library'} selectTab={selectTab} />
@@ -617,6 +625,7 @@ export default function App({ session, logout, pwa }) {
     {modal === 'help' && <Modal title="체스 서재 사용법" close={close}>
       <p>‘Drive에서 추가’에서 폴더를 확인한 뒤 책을 체크하지 않고 ‘서재에 추가’를 누르세요. 서재를 열 때 새 책이 자동으로 등록돼요. 책을 열면 Drive에서 바로 읽고 진도와 메모를 저장해요.</p>
       <p>인터넷 없이 읽고 싶은 책만 ‘⋯ → 오프라인 저장’으로 받으세요. 책 목록 위 ‘오프라인 저장’에서는 여러 권을 고를 수 있어요. 기기에 있는 원본은 ‘PDF 추가’로 등록하세요.</p>
+      <p>문제집에서 ‘⋯ → 문제집으로 변환’을 누르면 문제은행에서 책별 또는 전체 문제를 풀 수 있어요. ‘검토 필요’ 문제는 배치와 정답을 확인하고 저장하세요.</p>
       <p>‘저장 관리’에서 일부 또는 전체를 선택하고 삭제하면 이 기기의 사본만 지워져요. Drive 원본과 학습 기록은 유지돼요. 한 권만 지우려면 ‘⋯ → 이 기기에서 삭제’를 누르세요.</p>
       <p>검색창 옆 책장 아이콘을 누르면 시리즈별로 볼 수 있어요. ‘시리즈 만들기’에서 여러 권을 묶거나 책 옆 ‘⋯’에서 표시 제목과 권 번호를 바꿀 수 있어요. 원래 파일명은 유지됩니다.</p>
       <p>개인 기기는 구름 아이콘에서 30일간 로그인 유지를 켤 수 있어요. Drive 권한이 만료돼도 기기에 받은 책을 읽을 수 있습니다. 기기를 바꾸기 전에는 Drive를 다시 연결해 동기화 완료를 확인하세요.</p>

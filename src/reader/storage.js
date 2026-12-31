@@ -118,6 +118,10 @@ async function loadLibrary(key, keyId) {
     }
   }
 
+  async function readBank(part) {
+    const sealed = await getSetting(part)
+    return sealed && openRecord(key, part, sealed)
+  }
   const stored = await getSetting('practice')
   let practice = stored && await openRecord(key, 'practice', stored)
   if (!stored) {
@@ -136,6 +140,8 @@ async function loadLibrary(key, keyId) {
   }
   return {
     books, device, apiKey: config?.apiKey, practice, folders, newBookIds,
+    workbooks: await readBank('workbooks'), problemLog: await readBank('problemLog'),
+    saveBank: (part, value) => enqueue(async () => putSetting(part, await sealRecord(key, part, value))),
     pageCache: pageCache(key, getSetting, putSetting),
     fileIds: await run('files', 'readonly', get => get('files').getAllKeys()),
     labels: labels && await openRecord(key, 'labels', labels),

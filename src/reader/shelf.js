@@ -1,3 +1,4 @@
+import { emptyIndex, syncBank } from '../bank/store.js'
 import { clientId } from '../access/owner.js'
 import { installCatalog, loadCatalog } from '../access/catalogAccess.js'
 import { pickPdf } from './drive.js'
@@ -27,6 +28,7 @@ export class Shelf {
     this.cached = new Set(storage.fileIds)
     const labels = storage.labels?.values || {}
     this.state = {
+      workbooks: storage.workbooks || emptyIndex(), problemLog: storage.problemLog || emptyIndex(),
       labels, labelsDirty: storage.labels?.dirty || false,
       catalog: null, catalogBusy: '', catalogError: '',
       books: [...storage.books.map(book => withLabels(book, labels)), ...samples.filter(s => !storage.books.some(b => b.id === s.id))],
@@ -82,7 +84,8 @@ export class Shelf {
     const available = catalog ? books : books.filter(book => !book.sample)
     return [...available, ...newLinks(available, folders).map(book => withLabels(book, this.state.labels))]
   }
-  pending = () => this.state.labelsDirty || this.dirty().length > 0
+  pending = () => this.state.labelsDirty || this.dirty().length > 0 ||
+    this.state.workbooks.dirty.length > 0 || this.state.problemLog.dirty.length > 0
 
   async saveLabels(labels, dirty) {
     this.set({ labels, labelsDirty: dirty, books: this.state.books.map(book => withLabels(book, labels)) })
@@ -423,6 +426,8 @@ export class Shelf {
       const folders = await readFolders(drive, current)
       if (this.drive !== drive) return
       if (current === this.state.folders) this.updateFolderIndex(folders, knownBooks)
+      if (this.storage.saveBank) await syncBank(this, drive)
+      if (this.drive !== drive) return
       this.set({ folder, synced: Date.now() })
       if (this.checkOnSync) {
         this.checkOnSync = false
