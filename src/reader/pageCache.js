@@ -2,10 +2,10 @@ import { openRecord, sealRecord } from '../access/sealed.js'
 
 // One local, encrypted image per large book. Keep this separate from
 // synchronized book fields and from the original PDF and ink layers.
-export function pageCache(key, get, put) {
+export function pageCache(key, get, put, prefix = 'reading-page:') {
   return {
     async load(id, page) {
-      const name = 'reading-page:' + id
+      const name = prefix + id
       try {
         const record = await get(name)
         if (!record) return null
@@ -15,7 +15,7 @@ export function pageCache(key, get, put) {
     },
     async save(id, image) {
       if (image.src.length > 1024 * 1024) return
-      const name = 'reading-page:' + id
+      const name = prefix + id
       try {
         await put(name, await sealRecord(key, name, image))
       } catch { /* A full device must still be able to read. */ }

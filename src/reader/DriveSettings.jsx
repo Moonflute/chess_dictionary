@@ -4,13 +4,13 @@ import { Modal } from './controls'
 import { putSetting } from './storage'
 
 export function DriveButton({ shelf, onClick, compact }) {
-  const { syncError, connected } = shelf.state
-  const syncing = shelf.state.syncing || shelf.state.checkingFolders
+  const { syncError, connected, connecting } = shelf.state
+  const syncing = connecting || shelf.state.syncing || shelf.state.checkingFolders
   const dirty = shelf.pending()
-  const Icon = !connected ? CloudOff : syncError ? CloudAlert : syncing ? RefreshCw : dirty ? CloudUpload : CloudCheck
-  const text = !connected ? '기기에 저장' : syncError ? '연결 확인' : syncing ? '동기화 중' : dirty ? '동기화 대기' : '동기화 완료'
+  const Icon = connecting ? RefreshCw : !connected ? CloudOff : syncError ? CloudAlert : syncing ? RefreshCw : dirty ? CloudUpload : CloudCheck
+  const text = connecting ? 'Drive 연결 중' : !connected ? '기기에 저장' : syncError ? '연결 확인' : syncing ? '동기화 중' : dirty ? '동기화 대기' : '동기화 완료'
   return <button className={'drive-button' + (compact ? ' compact' : '') + (syncError ? ' warning' : '')}
-    onClick={onClick} title={!connected ? '기기에 저장 · Drive 다시 연결' : syncError || text} aria-label={text}>
+    onClick={onClick} title={!connected && !connecting ? '기기에 저장 · Drive 다시 연결' : syncError || text} aria-label={text}>
     <Icon size={19} className={syncing ? 'spinning' : ''} /><span>{text}</span>
   </button>
 }

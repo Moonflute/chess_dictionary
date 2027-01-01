@@ -32,7 +32,7 @@ function loadScript(url) {
 
 export const prepareLogin = () => loadScript('https://accounts.google.com/gsi/client')
 
-function requestAccess(scopes, denied, reuseGrants = false, hint) {
+function requestAccess(scopes, denied, reuseGrants = false, hint, silent = false) {
   return new Promise((resolve, reject) => {
     const client = window.google.accounts.oauth2.initTokenClient({
       client_id: clientId, scope: ['openid', 'email', ...scopes].join(' '), include_granted_scopes: reuseGrants,
@@ -48,12 +48,13 @@ function requestAccess(scopes, denied, reuseGrants = false, hint) {
       },
       error_callback: () => reject(Error('로그인 창을 열지 못했거나 닫았습니다. 팝업 허용 후 다시 시도하세요.')),
     })
-    client.requestAccessToken({ prompt: hint ? '' : 'select_account' })
+    client.requestAccessToken({ prompt: silent ? 'none' : hint ? '' : 'select_account' })
   })
 }
 
-export function authorize(hint) {
-  return requestAccess([scope, appScope], '서재를 사용하려면 Google Drive 파일과 앱 데이터 권한을 모두 허용하세요.', true, hint)
+export function authorize(hint, { silent = false } = {}) {
+  if (silent && !hint) return Promise.reject(Error('기존 Google 계정을 확인할 수 없습니다.'))
+  return requestAccess([scope, appScope], '서재를 사용하려면 Google Drive 파일과 앱 데이터 권한을 모두 허용하세요.', true, hint, silent)
 }
 
 export async function pickPdf(drive, config) {

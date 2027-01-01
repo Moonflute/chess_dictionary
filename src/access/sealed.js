@@ -29,6 +29,8 @@ function open(key, name, { iv, data }) {
   return crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: encode(name) }, key, data)
 }
 
+export { seal as sealBytes, open as openBytes }
+
 export function sealRecord(key, name, value) {
   return seal(key, name, encode(JSON.stringify(value)))
 }

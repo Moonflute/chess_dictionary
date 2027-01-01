@@ -3,6 +3,7 @@ import { openDevice, sealDevice } from '../access/deviceSession.js'
 import { logoutStamp } from '../access/tabSession.js'
 import { progressKey } from '../practice.js'
 import { pageCache } from './pageCache.js'
+import { driveCache } from './driveCache.js'
 
 // Keep large PDF blobs out of the frequent progress transactions.
 let db
@@ -32,6 +33,19 @@ const read = (store, id) => run(store, 'readonly', get => get(store).get(id))
 const getSetting = key => read('settings', key)
 export const putSetting = (key, value) => run('settings', 'readwrite', get => get('settings').put(value, key))
 
+const cacheIndex = 'drivePdfCache'
+function updateCache(change) {
+  return run('settings', 'readwrite', get => {
+    const table = get('settings')
+    const request = table.get(cacheIndex)
+    request.onsuccess = () => {
+      const index = request.result || { entries: [] }
+      change(index, table)
+      table.put(index, cacheIndex)
+    }
+  })
+}
+
 // This non-exportable key only wraps short-lived Google credentials.
 const tabKey = 'loginWrappingKey'
 const deviceKey = 'trustedDevice'
@@ -57,7 +71,8 @@ export const removeLoginKey = () => run('settings', 'readwrite', get => {
 export async function rememberedDevice(stamp) {
   const record = await getSetting(deviceKey)
   if (!record) return null
-  const saved = await openDevice(record, await getSetting('vaultKeyId'), stamp, await getSetting('owner'))
+  const [id, owner] = await Promise.all([getSetting('vaultKeyId'), getSetting('owner')])
+  const saved = await openDevice(record, id, stamp, owner)
   if (stamp !== logoutStamp()) return null
   if (!saved) await run('settings', 'readwrite', get => get('settings').delete(deviceKey))
   return saved
@@ -95,6 +110,7 @@ async function initializeStorage(drive, user) {
 }
 
 async function loadLibrary(key, keyId) {
+  const pdfCache = driveCache(key, () => getSetting(cacheIndex), getSetting, updateCache)
   const device = await getSetting('device') || crypto.randomUUID()
   await putSetting('device', device)
   const config = await getSetting('config')
@@ -107,15 +123,17 @@ async function loadLibrary(key, keyId) {
   const labels = await getSetting('shelfLabels')
   const ids = await run('books', 'readonly', get => get('books').getAllKeys())
   const books = []
-  for (const id of ids) {
+  async function readBook(id) {
     const record = await read('books', id)
-    if (record.iv) {
-      books.push(await openRecord(key, 'book:' + id, record))
-    } else {
-      const file = await read('files', id)
-      await writeBook(key, record, file)
-      books.push(record)
-    }
+    if (record.iv) return openRecord(key, 'book:' + id, record)
+    const file = await read('files', id)
+    await writeBook(key, record, file)
+    return record
+  }
+  // Decrypt small groups of book records in parallel. Keep ordering stable
+  // and avoid retaining another copy of the whole library on mobile.
+  for (let i = 0; i < ids.length; i += 6) {
+    books.push(...await Promise.all(ids.slice(i, i + 6).map(readBook)))
   }
 
   async function readBank(part) {
@@ -142,7 +160,7 @@ async function loadLibrary(key, keyId) {
     books, device, apiKey: config?.apiKey, practice, folders, newBookIds,
     workbooks: await readBank('workbooks'), problemLog: await readBank('problemLog'), openingLog: await readBank('openingLog'),
     saveBank: (part, value) => enqueue(async () => putSetting(part, await sealRecord(key, part, value))),
-    pageCache: pageCache(key, getSetting, putSetting),
+    pageCache: pageCache(key, getSetting, putSetting), pdfCache,
     fileIds: await run('files', 'readonly', get => get('files').getAllKeys()),
     labels: labels && await openRecord(key, 'labels', labels),
     saveLabels: value => enqueue(async () => putSetting('shelfLabels', await sealRecord(key, 'labels', value))),
@@ -166,15 +184,21 @@ async function loadLibrary(key, keyId) {
       return file && openFile(key, id, file)
     },
     flush: () => pending,
-    saveBook: (book, file) => enqueue(() => writeBook(key, book, file)),
+    saveBook: (book, file) => enqueue(async () => {
+      await writeBook(key, book, file)
+      if (file) await pdfCache.forget([book.id]).catch(() => {})
+    }),
     // Delete the local PDF and its resume image together. The book (including
     // its Drive reference and possibly unsynced notes) stays intact.
-    removeCopies: ids => enqueue(() => run(['files', 'settings'], 'readwrite', get => {
-      for (const id of ids) {
-        get('files').delete(id)
-        get('settings').delete('reading-page:' + id)
-      }
-    })),
+    removeCopies: ids => enqueue(async () => {
+      await pdfCache.forget(ids)
+      await run(['files', 'settings'], 'readwrite', get => {
+        for (const id of ids) {
+          get('files').delete(id)
+          get('settings').delete('reading-page:' + id)
+        }
+      })
+    }),
     async fileSize(id) {
       const file = await read('files', id)
       return file ? fileSource(key, id, file).size : 0

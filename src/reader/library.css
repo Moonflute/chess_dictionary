@@ -326,6 +326,13 @@ body:has(.study-modal[open]) { overflow: hidden }
 .bulk-entry b { font-size: 12px; white-space: nowrap }
 dialog.selection-dialog { width: min(530px, 94vw) }
 .selection-dialog .modal-actions button:only-child { width: 100% }
+.drive-cache { margin: 14px 0 16px; padding: 14px; border-radius: 12px; background: #edf3eb }
+.drive-cache label, .drive-cache > div { display: flex; align-items: center; gap: 9px; margin: 0 }
+.drive-cache input { accent-color: var(--forest); width: 18px; height: 18px; margin: 0 }
+.drive-cache label { font-size: 15px; color: var(--forest); cursor: pointer }
+.drive-cache p { font-size: 13px; margin-top: 6px }
+.drive-cache > div { justify-content: space-between; flex-wrap: wrap; font-size: 13px; margin-top: 10px }
+.drive-cache button { font-size: 13px; min-height: 36px; padding: 0 10px }
 .book-selection { margin-top: 14px }
 .book-selection .shelf-search { width: 100%; padding-inline: 12px; border-radius: 8px }
 .book-selection .shelf-search input[type=search] { margin: 0; padding: 0; border: 0; background: transparent }

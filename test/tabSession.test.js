@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Drive } from '../src/reader/drive.js'
+import { authorize, Drive, scope, appScope, readScope } from '../src/reader/drive.js'
 import { forgetSession, hasSession, logoutKey, logoutStamp, readSession, rememberSession } from '../src/access/tabSession.js'
 import { deviceLifetime, openDevice, sealDevice } from '../src/access/deviceSession.js'
 import { LibrarySession } from '../src/access/librarySession.js'
@@ -185,4 +185,86 @@ test('default tab expiration still locks and an explicit Google rejection invali
   t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 401 }))
   await assert.rejects(trusted.drive.list(), /만료/)
   assert.equal(locks[1][1], true)
+})
+
+test('automatic authorization asks only for existing consent for the previously verified account', async t => {
+  const original = globalThis.window
+  t.after(() => { if (original) globalThis.window = original; else delete globalThis.window })
+  let allowed = false
+  globalThis.window = { google: { accounts: { oauth2: {
+    initTokenClient(options) {
+      assert.equal(options.login_hint, 'verified-subject')
+      assert.equal(options.scope, ['openid', 'email', scope, appScope].join(' '))
+      assert.equal(options.include_granted_scopes, true)
+      return { requestAccessToken({ prompt }) {
+        assert.equal(prompt, 'none')
+        if (!allowed) return options.callback({ error: 'interaction_required' })
+        options.callback({ access_token: 'fresh', expires_in: 60, scope: options.scope + ' ' + readScope })
+      } }
+    },
+  } } } }
+  await assert.rejects(authorize('verified-subject', { silent:true }))
+  allowed = true
+  const drive = await authorize('verified-subject', { silent:true })
+  assert.equal(drive.token, 'fresh')
+  assert.equal(drive.canReadFolders, true)
+  assert.equal(drive.folderReader, null)
+  drive.close()
+})
+
+test('one automatic attempt per library visit, shared by concurrent callers, never during offline reading', async () => {
+  let visible = false, finish, attempts = 0
+  const shelf = new Shelf({
+    user: {}, storage: { books: [] }, until: Date.now() + 60000,
+    restoreConnection() {
+      attempts++
+      return new Promise(resolve => { finish = resolve })
+    },
+  })
+  shelf.canRestore = () => visible && shelf.inLibrary
+  const leave = shelf.visitLibrary()
+  assert.equal(attempts, 0)
+  visible = true
+  const restoring = shelf.refreshLibrary()
+  shelf.refreshLibrary()
+  const book = shelf.connectDrive('book')
+  assert.equal(attempts, 1)
+  assert.ok(shelf.state.connecting)
+  finish()
+  await Promise.all([restoring, book])
+  assert.equal(shelf.state.connecting, false)
+  assert.equal(shelf.state.error, '')
+  shelf.refreshLibrary()
+  leave()
+  shelf.refreshLibrary()
+  assert.equal(attempts, 1)
+  shelf.visitLibrary()
+  assert.equal(attempts, 2)
+  finish()
+  await shelf.connection
+})
+
+test('automatic reconnection verifies the same vault, respects logout and does not renew the trust deadline', async t => {
+  const { drive } = await fixture(t)
+  let verified = false
+  const until = Date.now() + 60000
+  const locks = []
+  const session = new LibrarySession({
+    user: { permissionId:'owner' }, until,
+    storage: {
+      async verifyDrive() { assert.equal(session.drive, undefined); verified = true },
+      async remember(stamp, user, expiry) { assert.equal(expiry, until) },
+    },
+  }, '', (...args) => locks.push(args))
+  t.after(() => session.close())
+  drive.account = async () => ({ permissionId:'owner' })
+  await session.connect(drive, null, false)
+  assert.equal(verified, true)
+  assert.equal(session.drive, drive)
+  assert.equal(session.until, until)
+  assert.deepEqual(locks, [])
+  session.close()
+  const late = new Drive('late',60)
+  await session.connect(late, null, false)
+  assert.equal(late.token, null)
 })

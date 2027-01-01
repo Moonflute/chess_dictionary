@@ -152,6 +152,12 @@ export default function Library({ shelf, showDrive, showBank }) {
     shelf.add([...files])
   }
   const pick = () => input.current.click()
+  function openBook(id) {
+    // Fetch reader code alongside the local file lookup or Drive preflight.
+    // The usual reader boundary still handles any module error.
+    import('./Reader').catch(() => {})
+    shelf.open(id)
+  }
   const handling = busy || loading
   const arrivals = new Set(shelf.state.newBookIds)
   const copies = shelf.offlineRows()
@@ -166,7 +172,7 @@ export default function Library({ shelf, showDrive, showBank }) {
     books.find(book => !valueOf(book, 'hidden'))
   function renderBook(book) {
     return <article key={book.id}>
-      <button className="open-book" disabled={!!handling} onClick={() => shelf.open(book.id)} aria-label={titleOf(book) + ' 열기'}>
+      <button className="open-book" disabled={!!handling} onClick={() => openBook(book.id)} aria-label={titleOf(book) + ' 열기'}>
         <Cover book={book} />
         <div className="book-detail">
           <strong>{layout === 'series' && seriesOf(book).volume > 0 && <em>{seriesOf(book).volume}권</em>}
@@ -199,11 +205,11 @@ export default function Library({ shelf, showDrive, showBank }) {
           <Cloud size={18} />Drive에서 추가</button>
         <button className="forest-btn" disabled={!!handling} onClick={pick}><Plus size={20} />PDF 추가</button>
       </div>
-      {!connected ? <aside className="folder-access" aria-live="polite">
+      {!connected ? !connecting && <aside className="folder-access" aria-live="polite">
         <p>{shelf.pending() ? '기기에 저장된 기록이 있어요. Drive를 연결하면 동기화돼요.'
           : '저장한 책은 바로 읽을 수 있어요. 새 책과 진도를 받으려면 Drive를 연결하세요.'}</p>
         <button className="quiet-btn" disabled={connecting || !!handling} onClick={shelf.reconnect}>
-          {connecting ? '연결 중…' : 'Drive 다시 연결'}
+          Drive 다시 연결
         </button>
       </aside> : (needAccess || folderError) && <aside className="folder-access" aria-live="polite">
         <p>{folderError || '등록한 폴더에서 새 책을 찾으려면 Google Drive 전체 파일 읽기를 허용하세요.'}</p>
@@ -219,7 +225,7 @@ export default function Library({ shelf, showDrive, showBank }) {
             <span>{locationOf(recent).page} / {recent.count}쪽</span><progress value={progress(recent)} max="100" />{progress(recent)}%
           </div> : <p>{featured ? '책마다 읽던 위치와 기보, 메모를 저장할 수 있어요.'
             : 'Drive 폴더를 연결하면 서재를 열 때 새 PDF를 자동으로 찾아요.'}</p>}
-          <button disabled={!!handling} onClick={() => featured ? shelf.open(featured.id) : showImport(true)}>
+          <button disabled={!!handling} onClick={() => featured ? openBook(featured.id) : showImport(true)}>
             {recent ? '계속 읽기' : featured?.sample ? '예제 책 열기' : featured ? '책 열기' : 'Drive 폴더 연결'} <ArrowRight size={17} />
           </button>
         </div>
@@ -245,14 +251,14 @@ export default function Library({ shelf, showDrive, showBank }) {
           <Tool label="시리즈 보기" icon={LibraryBig} aria-pressed={layout === 'series'} onClick={() => layoutTo('series')} />
         </div>
       </div>
-      {(pending.length > 0 || copies.length > 0) && <div className="shelf-downloads">
+      {books.some(book => book.fileId) && <div className="shelf-downloads">
         {pending.length > 0 && <button disabled={!!handling || connecting} aria-haspopup="dialog"
           onClick={() => showDownloads(new Set(pending.map(row => row.fileId)))}>
           <Download size={16} />오프라인 저장
         </button>}
-        {copies.length > 0 && <button disabled={!!handling} aria-haspopup="dialog" onClick={() => showRemoval('all')}>
-          <HardDrive size={16} />저장 관리 <b>{copies.length}권</b>
-        </button>}
+        <button disabled={!!handling} aria-haspopup="dialog" onClick={() => showRemoval('all')}>
+          <HardDrive size={16} />저장 관리 {copies.length > 0 && <b>{copies.length}권</b>}
+        </button>
       </div>}
       {layout === 'series'
         ? <Series shelf={shelf} books={books} filtered={filtered} renderBook={renderBook} searching={!!query.trim()} />

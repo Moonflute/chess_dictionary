@@ -52,6 +52,37 @@ test('online reading uses authenticated, uncached, bounded requests and reuses t
   assert.equal(calls.length, 3)
 })
 
+test('inspection overlaps partial downloads and shares decrypted ranges across opens while checking Drive again', async () => {
+  const drive = new Drive('test', 60)
+  let checks = 0, release
+  const streaming = new Promise(resolve => { release = resolve })
+  const calls = []
+  drive.info = async () => { checks++; return meta }
+  drive.download = async (id, cancel, range) => {
+    calls.push(range)
+    const response = media(range)
+    if (range.startsWith('bytes=0-')) {
+      const bytes = response.arrayBuffer()
+      response.arrayBuffer = () => streaming.then(() => bytes)
+    } else release()
+    return response
+  }
+  const memory = new Map()
+  const file = await onlinePdf(drive, 'pdf', 'books', hash, signal, { memory, inspect:true })
+  await pdfSource(file, signal)
+  assert.equal(calls.length, 2)
+  const next = await onlinePdf(drive, 'pdf', 'books', hash, signal, { memory })
+  await pdfSource(next, signal)
+  assert.equal(checks, 2)
+  assert.equal(calls.length, 2)
+  const [a,b] = await Promise.all([next.readChunk(1,signal), next.readChunk(1,signal)])
+  assert.equal(calls.length, 3)
+  assert.notEqual(a,b)
+  assert.deepEqual(a,b)
+  for (let i = 2; i < 12; i++) await next.readChunk(i,signal)
+  assert.equal(memory.size,8)
+})
+
 test('missing checksum or a server ignoring Range uses a single temporary, verified PDF', async () => {
   for (const sha256Checksum of [hash, undefined]) {
     const drive = new Drive('test', 60)
@@ -62,7 +93,7 @@ test('missing checksum or a server ignoring Range uses a single temporary, verif
       assert.equal(Boolean(range), Boolean(sha256Checksum))
       return new Response(bytes)
     }
-    const file = await onlinePdf(drive, 'pdf', 'books', hash, signal)
+    const file = await onlinePdf(drive, 'pdf', 'books', hash, signal, { inspect:true })
     assert.equal(file.hash, hash)
     assert.equal(file.online, true)
     assert.deepEqual(new Uint8Array(await file.readChunk(1)), bytes.slice(block, 2 * block))

@@ -237,7 +237,7 @@ export default function Reader({ shelf, showDrive, exit }) {
     <Panels layout={layout} folded={folded} saveView={saveView}
       pdf={<PdfPane key={reader.attempt || 0} file={file} book={book} navigate={go} update={update} full={full} fullscreen={fullscreen}
         retryOnline={signal => shelf.retryOnline(signal)}
-        cache={!file.online && file.size >= 8 * 1024 * 1024 && !book.sample ? shelf.storage.pageCache : null}
+        cache={file.online ? file.pageCache : file.size >= 8 * 1024 * 1024 && !book.sample ? shelf.storage.pageCache : null}
         view={view} viewKey={viewKey} saveView={saveView} autoDetect={autoDetect && enabled} boardEnabled={enabled}
         preview={preview} setPreview={setPlayback}
         scan={(doc, page, regions, index) => { setPlayback(null); setModal({ doc, page, regions, index }) }} />}

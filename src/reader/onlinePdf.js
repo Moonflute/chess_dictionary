@@ -16,15 +16,15 @@ export async function hashPdf(file, signal) {
 
 // Keep the same content ID as an imported PDF. A Drive file ID alone isn't
 // enough: replacing the contents must never attach the old notes to new text.
-export async function onlinePdf(drive, id, parent, expected, signal) {
+export async function onlinePdf(drive, id, parent, expected, signal, { disk, memory = new Map(), inspect = false } = {}) {
   const meta = await drive.pdfInfo(id, parent, signal)
   const checksum = /^[a-f0-9]{64}$/.test(meta.sha256Checksum) ? meta.sha256Checksum : null
   const size = Number(meta.size)
   if (expected && checksum && checksum !== expected) throw Error(changed)
   signal?.throwIfAborted()
 
-  // Drive can omit a checksum or ignore Range. Read one temporary Blob in
-  // those cases, verify it, and never put it in IndexedDB or Cache Storage.
+  // Drive can omit a checksum or ignore Range. Verify the temporary Blob
+  // before giving any bytes to PDF.js. Never reuse it based on file ID.
   async function whole(response, cancel) {
     if (response.status !== 200) throw Error(incomplete)
     const blob = await response.blob()
@@ -34,44 +34,68 @@ export async function onlinePdf(drive, id, parent, expected, signal) {
     return { online: true, hash, size: blob.size, chunkSize,
       readChunk: index => blob.slice(index * chunkSize, (index + 1) * chunkSize).arrayBuffer() }
   }
-  if (!checksum || !Number.isSafeInteger(size) || size <= chunkSize) {
+  if (!checksum || !Number.isSafeInteger(size) || size <= 0) {
     return whole(await drive.download(id, signal), signal)
   }
 
-  // Probe once before PDF.js asks for both ends concurrently. If the server
-  // sends a whole response, do not start a second full download of the tail.
-  const first = await drive.download(id, signal, 'bytes=0-' + (chunkSize - 1))
-  if (first.status === 200) return whole(first, signal)
-  const etag = first.headers.get('ETag')
-  const cache = new Map()
-  async function block(index, cancel, initial) {
+  const cache = await disk?.forBook(checksum, size, chunkSize).catch(() => null)
+  signal?.throwIfAborted()
+  let etag, complete
+  async function block(index, cancel) {
+    if (complete) return complete.readChunk(index)
     const start = index * chunkSize
     const end = Math.min(start + chunkSize, size) - 1
-    const response = initial || await drive.download(id, cancel, 'bytes=' + start + '-' + end)
+    const response = await drive.download(id, cancel, size <= chunkSize ? undefined : 'bytes=' + start + '-' + end)
+    if (response.status === 200) {
+      complete = await whole(response, cancel)
+      return complete.readChunk(index)
+    }
     // Content-Range and ETag aren't always exposed in a cross-origin response.
+    etag ||= response.headers.get('ETag')
     const range = response.headers.get('Content-Range')
     if (response.status !== 206 || (range && range !== 'bytes ' + start + '-' + end + '/' + size) ||
         (etag && response.headers.get('ETag') && response.headers.get('ETag') !== etag)) {
       await response.body?.cancel()
       throw Error(changed)
     }
-    const bytes = await response.arrayBuffer()
+    // Inspection always needs the PDF trailer. Once the headers confirm
+    // partial delivery, fetch it while the first block is still streaming.
+    const [bytes] = await Promise.all([
+      response.arrayBuffer(),
+      inspect && index === 0 && size > chunkSize && load(Math.ceil(size / chunkSize) - 1, cancel),
+    ])
     cancel?.throwIfAborted()
     if (bytes.byteLength !== end - start + 1) throw Error(incomplete)
     return bytes
   }
-  cache.set(0, await block(0, signal, first))
+  const pending = new Map()
+  const prefix = checksum + ':' + size + ':'
+  async function load(index, cancel) {
+    const name = prefix + index
+    let bytes = memory.get(name) || await cache?.read(index)
+    cancel?.throwIfAborted()
+    if (!bytes) {
+      bytes = await block(index, cancel)
+      cancel?.throwIfAborted()
+      void cache?.write(index, bytes)
+    }
+    memory.delete(name)
+    memory.set(name, bytes)
+    if (memory.size > 8) memory.delete(memory.keys().next().value)
+    return bytes
+  }
+  // Probe once before PDF.js asks for both ends concurrently. If Drive
+  // ignores Range, a single verified Blob supplies all later requests.
+  await load(0, signal)
   return {
-    online: true, size, hash: checksum, chunkSize,
+    online: true, size, hash: checksum, chunkSize, pageCache: cache?.pageCache,
     async readChunk(index, cancel) {
       cancel?.throwIfAborted()
       if (!Number.isSafeInteger(index) || index < 0 || index * chunkSize >= size) throw RangeError('Invalid PDF chunk')
-      const bytes = cache.get(index) || await block(index, cancel)
-      // Reuse the cover and page tree across inspection and rendering. Keep
-      // at most 4 MiB here and give the worker a transferable copy.
-      cache.delete(index)
-      cache.set(index, bytes)
-      if (cache.size > 8) cache.delete(cache.keys().next().value)
+      if (!pending.has(index)) pending.set(index, load(index, cancel).finally(() => pending.delete(index)))
+      const bytes = await pending.get(index)
+      cancel?.throwIfAborted()
+      // PDF.js transfers ownership of its input buffers to the worker.
       return bytes.slice(0)
     },
   }

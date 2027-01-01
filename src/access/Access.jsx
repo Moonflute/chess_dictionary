@@ -8,7 +8,9 @@ import { usePwa } from '../usePwa.js'
 import { isModuleFailure, openLatest, updateMessage } from '../update.js'
 import './access.css'
 
-const App = lazy(() => import('../App'))
+const loadApp = () => import('../App')
+const App = lazy(loadApp)
+const prepareApp = () => { loadApp().catch(() => {}) }
 
 class UpdateBoundary extends Component {
   state = { failed:false }
@@ -112,7 +114,7 @@ export default function Access() {
     try {
       let details
       if (restore) {
-        details = await resumeLibrary(stamp, stale)
+        details = await resumeLibrary(stamp, stale, prepareApp)
         if (!details || details.expired) {
           if (!stale()) lock(details?.expired ? expired : '')
           return
@@ -120,6 +122,7 @@ export default function Access() {
         drive = details.drive
       } else {
         forgetSession()
+        prepareApp()
         drive = await authorize()
         if (stale()) return drive.close()
         const user = await drive.account()
