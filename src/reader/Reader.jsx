@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Bookmark, ChessKnight, ChevronRight, NotebookPen, NotebookText, PanelBottomClose,
   PanelLeftClose, PanelRightClose, PanelTopClose, PanelsTopLeft, Power } from 'lucide-react'
 import { Modal, Tool } from './controls'
-import { ThemeButton } from '../themes/Appearance'
+import { normalZoom } from '../themes/projection'
 import { DriveButton } from './DriveSettings'
 import { boardAt, entriesFor, lineOf, locationOf, moveBoard, numberedMove, replayBoard, titleOf, valueOf } from './study'
 import PdfPane from './PdfPane'
@@ -88,12 +88,21 @@ function LayoutPicker({ position, enabled, choose, toggle, close }) {
       </button>)}
     </div>
     <p>이 책의 배치는 휴대폰 세로 화면과 넓은 화면에서 따로 기억해요.</p>
-    <ThemeButton text onOpen={close} />
     <button className="board-power" onClick={toggle}>
       <Power size={18} />{enabled ? '체스판 끄기' : '체스판 켜기'}
     </button>
     <p>{enabled ? '끄면 책만 보이고 판 인식과 기보 연결도 멈춰요.' : '위치를 선택해도 체스판이 다시 켜져요.'}</p>
   </Modal>
+}
+
+// Keep the camera while page-specific study boards remount, without
+// putting transient pan/zoom gestures in the book or re-rendering the PDF.
+function BookBoard({ preview, page, board, update, onQuiz, setPlayback, keep }) {
+  const bookZoom = useState(normalZoom)
+  return preview
+    ? <Playback board={board} update={update} preview={preview} setPreview={setPlayback}
+      close={()=>setPlayback(null)} keep={keep} bookZoom={bookZoom} />
+    : <StudyBoard key={page} board={board} update={update} onQuiz={onQuiz} allowDiagram bookZoom={bookZoom} />
 }
 
 function Panels({ pdf, board, layout, folded, saveView }) {
@@ -243,9 +252,8 @@ export default function Reader({ shelf, showDrive, exit }) {
         view={view} viewKey={viewKey} saveView={saveView} autoDetect={autoDetect && enabled} boardEnabled={enabled}
         preview={preview} setPreview={setPlayback}
         scan={(doc, page, regions, index) => { setPlayback(null); setModal({ doc, page, regions, index }) }} />}
-      board={preview ? <Playback preview={preview} setPreview={setPlayback} close={()=>setPlayback(null)} keep={keep} />
-        : <StudyBoard key={page} board={boardAt(book, page)} update={updateBoard} allowDiagram
-        onQuiz={line => setModal({ line, page })} />} />
+      board={<BookBoard key={id} preview={preview} setPlayback={setPlayback} keep={keep}
+        page={page} board={boardAt(book,page)} update={updateBoard} onQuiz={line => setModal({ line, page })} />} />
     {modal === 'layout' && <LayoutPicker position={layout.position} enabled={enabled}
       choose={showBoard} toggle={toggleBoard} close={close} />}
     {enabled && modal.doc && <DiagramScan {...modal} book={book} problemLog={shelf.state.problemLog.fields}

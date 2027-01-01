@@ -271,7 +271,7 @@
 .draw-actions .study-tool:last-child { background: var(--forest); color: white }
 .drawing-tools ~ .move-row .move-strip span { white-space: normal; text-align: center; line-height: 1.3 }
 .board-toolbar [data-draw] { color: var(--forest); background: #e6efe6 }
-@container (min-width: 288px) {
+@container (min-width: 342px) {
   .board-layout .board-toolbar [data-draw] span { display: inline; font-size: 12px }
 }
 @container (max-width: 430px) {
@@ -292,6 +292,9 @@
   .board-toolbar .study-tool { min-width: 29px; padding-inline: 2px }
   .board-toolbar strong { font-size: 12px; white-space: normal }
   .board-toolbar strong .stone { display: none }
+}
+@container (min-width: 256px) and (max-width: 295px) {
+  .reader-panels .live-board .board-toolbar:not(.drawing-tools) .study-tool { min-width: 25px; padding: 0 }
 }
 
 /* Printed moves and the temporary playback board */
@@ -385,7 +388,8 @@
 .book-lines .blocked { color: #9a695b }
 .ocr-progress progress { display: block; width: 100%; margin: 10px 0 }
 .playback .board-toolbar { gap: 8px }
-.playback .board-toolbar .study-tool { margin-left: auto }
+.playback .board-toolbar .study-tool[data-draw] { margin-left: auto }
+.playback .board-toolbar strong { min-width: 0; white-space: normal }
 .playback .board-toolbar .active { font-size: 13px; background: var(--forest); color: white; white-space: nowrap }
 .playback .move-row > span { white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--sub) }
 .playback .choice-row > span { font-size: 12px; font-weight: 600; color: var(--forest) }
@@ -468,6 +472,8 @@
   .reader-panels .setup-bottom { grid-template-columns: 1fr }
   .reader-panels .turn-options button { flex: 1; padding: 0 }
   .reader-panels .playback .board-actions { display: flex }
+  .reader-panels .live-board .board-toolbar:not(.drawing-tools) { grid-template-columns: repeat(4,minmax(0,1fr)) }
+  .reader-panels .playback .board-toolbar > .active { grid-column: 1 / -1; white-space: normal }
   .reader-panels .playback .board-toolbar .study-tool { font-size: 0; gap: 0; margin: 0 }
 }
 /* In a wide and shallow panel the controls fit next to the board, leaving
@@ -503,14 +509,14 @@
 @container play (min-width: 296px) and (min-height: 270px) and (min-aspect-ratio: 19/20) {
   .board-layout {
     --footer: 84px;
-    --board-end: 5;
+    --board-end: 6;
     --inset: 6px;
     /* Reserve a 44px touch target and a gutter on each side. */
     --square: min(100cqh - var(--footer) - var(--inset), 100% - 2 * (44px + var(--inset)));
     grid-area: 1 / 1 / -1 / -1; height: 100%;
     display: grid; grid-auto-flow: column; justify-content: center;
     grid-template-columns: minmax(0,76px) var(--square) minmax(0,76px);
-    grid-template-rows: repeat(4,minmax(0,1fr)) 42px 42px;
+    grid-template-rows: repeat(5,minmax(0,1fr)) 42px 42px;
     column-gap: var(--inset); padding-top: var(--inset); min-width: 0; min-height: 0;
   }
   /* The turn indicator and study tools fill the left column, the board
@@ -518,12 +524,13 @@
   .board-layout :is(.board-toolbar,.move-row) { display: contents }
   .board-layout .board-size { grid-area: 1 / 2 / var(--board-end) / 3 }
   .board-layout .move-strip {
-    grid-area: 5 / 1 / 6 / -1; margin: 0; height: 100%; border-bottom: 1px solid var(--line);
+    grid-area: 6 / 1 / 7 / -1; margin: 0; height: 100%; border-bottom: 1px solid var(--line);
   }
-  .board-layout .board-actions { grid-area: 6 / 1 / 7 / -1; height: 100% }
+  .board-layout .board-actions { grid-area: 7 / 1 / 8 / -1; height: 100% }
+  .board-layout .board-toolbar:not(.drawing-tools) strong { grid-row: span 2 }
   .board-layout :is(.board-toolbar,.move-row,.draw-actions) > :is(.study-tool,strong) {
     place-self: center; flex-direction: column; gap: 3px; padding: 0; margin: 0;
-    width: 100%; max-width: 60px; min-height: 44px; height: 100%; max-height: 60px;
+    width: 100%; max-width: 60px; min-height: min(44px,100%); height: 100%; max-height: 60px;
     justify-content: center; font-size: 11px; line-height: 1.15; text-align: center; white-space: normal;
   }
   .board-layout .board-toolbar strong .stone { display: block }
@@ -548,27 +555,27 @@
     .board-layout {
       --footer: 44px;
       --board-end: -2;
-      grid-template-rows: repeat(6,minmax(0,1fr)) var(--footer);
+      grid-template-rows: repeat(7,minmax(0,1fr)) var(--footer);
     }
     .board-layout .board-actions { display: contents }
     .board-layout .board-actions i { display: none }
     .board-layout .board-actions .side-label, .board-layout .board-actions [data-step] svg { display: block }
     .board-layout .board-actions .study-tool {
       place-self: center; flex-direction: column; padding: 0; gap: 3px; font-size: 11px; line-height: 1.15;
-      width: 100%; max-width: 60px; height: 100%; max-height: 60px; min-height: 44px;
+      width: 100%; max-width: 60px; height: 100%; max-height: 60px; min-height: min(44px,100%);
     }
-    .board-layout .board-actions [data-step="save"] { grid-area: 5 / 1; font-size: 10.5px; letter-spacing: -.05em }
-    .board-layout [data-step="return"] { grid-area: 5 / 3 }
-    .board-layout [data-step="first"] { grid-area: 6 / 1 }
-    .board-layout [data-step="last"] { grid-area: 6 / 3 }
+    .board-layout .board-actions [data-step="save"] { grid-area: 6 / 1; font-size: 10.5px; letter-spacing: -.05em }
+    .board-layout [data-step="return"] { grid-area: 6 / 3 }
+    .board-layout [data-step="first"] { grid-area: 7 / 1 }
+    .board-layout [data-step="last"] { grid-area: 7 / 3 }
     .board-layout [data-step="back"] { grid-area: -2 / 1 / -1 / 2 }
     .board-layout [data-step="next"] { grid-area: -2 / 3 / -1 / 4 }
     .board-layout :is([data-step="back"],[data-step="next"]):enabled { background: #e6efe6 }
     .board-layout .move-strip { grid-area: -2 / 2 / -1 / 3; border: none }
 
-    /* Below seven 44px rows plus the top inset, share the last row with the move list. */
-    @container play (height < 314px) {
-      .board-layout { grid-template-rows: repeat(5,minmax(0,1fr)) var(--footer) }
+    /* Below eight 44px rows plus the top inset, share the last row with the move list. */
+    @container play (height < 358px) {
+      .board-layout { grid-template-rows: repeat(6,minmax(0,1fr)) var(--footer) }
       .board-layout .board-actions :is([data-step="first"],[data-step="last"]) span { display: none }
       .board-layout .board-actions :is([data-step="back"],[data-step="next"]) { grid-column: 2; width: 44px }
       .board-layout .board-actions [data-step="back"] { justify-self: start }

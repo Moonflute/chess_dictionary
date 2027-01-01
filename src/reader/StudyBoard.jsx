@@ -1,54 +1,28 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Check, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Cpu, Eraser, Flag, FlipVertical2,
-  GitBranch, Grid2X2Plus, ListPlus, Pencil, RotateCcw, SlidersHorizontal, Undo2,
+  ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Cpu, Flag, FlipVertical2,
+  GitBranch, Grid2X2Plus, ListPlus, RotateCcw, SlidersHorizontal,
 } from 'lucide-react'
 import Board from '../Board'
+import { ThemeButton } from '../themes/Appearance'
 import EnginePanel from '../learning/EnginePanel'
-import { colors } from '../learning/records'
-import { editMarks, moveBoard, numberedMove, replayBoard, setupFen, setupPieces } from './study'
+import { DrawButton, DrawingActions, DrawingTools } from './BoardDrawing'
+import { useBoardMarks } from './useBoardMarks'
+import { moveBoard, numberedMove, replayBoard, setupFen, setupPieces } from './study'
 import Setup from './Setup'
 import { Modal, Tool } from './controls'
 
-export default memo(function StudyBoard({ board, update, onQuiz, allowDiagram = false }) {
-  const { moves, cursor, fen, orientation, base, diagram, branches = [], shapes = [] } = board
+export default memo(function StudyBoard({ board, update, onQuiz, allowDiagram = false, bookZoom }) {
+  const { moves, cursor, fen, orientation, base, diagram, branches = [] } = board
   const game = useMemo(() => board.diagram ? null : replayBoard(board), [board])
   const strip = useRef(null)
   const [editing, edit] = useState('')
   const [message, report] = useState('')
   const [panel, show] = useState('')
-  const [color, choose] = useState(colors[1])
-  const [markHistory, remember] = useState([])
   const close = () => show('')
-  const drawing = panel === 'draw'
   const position = game?.fen() ?? fen
-  const current = shapes.filter(shape => shape.fen === position)
-  const lastEdit = markHistory.at(-1)
-  // A new snapshot from Drive or another position invalidates the undo stack.
-  const canUndo = lastEdit?.position === position && lastEdit.after === shapes
-  function draw(move, ink) {
-    const next = editMarks(shapes, position, move, ink)
-    remember([...(canUndo ? markHistory.slice(-29) : []), { position, before: shapes, after: next }])
-    update({ ...board, shapes: next })
-  }
-  function undoMark() {
-    if (!canUndo) return
-    remember(markHistory.slice(0, -1))
-    update({ ...board, shapes: lastEdit.before })
-  }
-  function colorFor({ shiftKey, altKey, ctrlKey }) {
-    return shiftKey ? colors[2] : altKey ? colors[3] : ctrlKey ? colors[1] : color
-  }
-  function drawingKey(e) {
-    if (e.key === 'Escape') {
-      e.stopPropagation()
-      close()
-    }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
-      e.preventDefault()
-      undoMark()
-    }
-  }
+  const marks = useBoardMarks(board,update,position)
+  const drawing = marks.active
   const white = game?.turn() === 'w'
   function dispatch(type, extra) {
     report('')
@@ -77,18 +51,8 @@ export default memo(function StudyBoard({ board, update, onQuiz, allowDiagram = 
   if (editing) return <Setup fen={editing} orientation={orientation} allowDiagram={allowDiagram} close={() => edit('')}
     apply={fen => { dispatch('edit', { fen }); edit('') }} />
   return <section className="study-board live-board" aria-label="학습 체스판">
-    <div className="board-layout" onKeyDown={drawing ? drawingKey : undefined}>
-      {drawing ? <div className="board-toolbar drawing-tools">
-        <strong><Pencil size={16} />그리기</strong>
-        <div className="board-colors" role="group" aria-label="그리기 색상">
-          {colors.map((c,i) => <button key={c} aria-label={['노랑','빨강','초록','파랑','검정'][i]}
-            autoFocus={color === c} aria-pressed={color === c} onClick={() => choose(c)}>
-            <span style={{ background: c }}>
-              {color === c && <Check size={15} strokeWidth={3} color={i === 4 ? 'white' : '#102a23'} />}
-            </span>
-          </button>)}
-        </div>
-      </div> : <div className="board-toolbar">
+    <div className="board-layout" onKeyDown={marks.onKeyDown}>
+      {drawing ? <DrawingTools marks={marks} /> : <div className="board-toolbar">
         {diagram ? <strong>설명용 판</strong> : <strong><i className={'stone ' + (white ? 'white' : 'black')} />
           {game.isCheckmate() ? '체크메이트' : game.isStalemate() ? '스테일메이트' :
             (white ? '백' : '흑') + ' 차례' + (game.isCheck() ? ' · 체크' : '')}
@@ -98,22 +62,19 @@ export default memo(function StudyBoard({ board, update, onQuiz, allowDiagram = 
         <Tool icon={GitBranch} label="기보 분기" aria-pressed={!!branches.length} onClick={() => show('branches')}>
           <span className="side-label">분기</span>
         </Tool>
-        <Tool icon={Pencil} label="체스판 그리기" data-draw=""
-          title="그리기 · 탭으로 칸 표시, 드래그로 화살표 (마우스 오른쪽 버튼으로 바로 그리기)"
-          onClick={() => { report(''); show('draw') }}>
-          <span>그리기</span>
-        </Tool>
+        <DrawButton marks={marks} onStart={() => report('')} />
         <Tool icon={SlidersHorizontal} label="배치 편집" onClick={() => edit(position)}>
           <span className="top-label">배치 편집</span><span className="side-label">편집</span>
         </Tool>
+        {bookZoom && <ThemeButton board />}
         <Tool icon={FlipVertical2} label="판 뒤집기" onClick={() => dispatch('flip')}>
           <span className="side-label">뒤집기</span>
         </Tool>
       </div>}
       <div className="board-size">
-        <Board positionKey={orientation + position + drawing} game={game} diagram={diagram && setupPieces(fen)}
+        <Board bookZoom={bookZoom} positionKey={orientation + position + drawing} game={game} diagram={diagram && setupPieces(fen)}
           last={game?.history({ verbose: true }).at(-1)}
-          marks={{ active: drawing, shapes: current, draw, colorFor }}
+          marks={marks}
           orientation={orientation} onPlay={game && (san => dispatch('play', { san }))} onMessage={report} />
         {message && <div className="floating-message" role="status">{message}</div>}
       </div>
@@ -129,11 +90,7 @@ export default memo(function StudyBoard({ board, update, onQuiz, allowDiagram = 
           <span className="top-label">빈 판 배치</span><span className="side-label">빈 판</span>
         </Tool>}
       </div>
-      {drawing ? <div className="draw-actions">
-        <Tool icon={Undo2} label="그리기 실행 취소" disabled={!canUndo} onClick={undoMark}>취소</Tool>
-        <Tool icon={Eraser} label="현재 표시 지우기" disabled={!current.length} onClick={() => draw()}>지우기</Tool>
-        <Tool icon={Check} label="그리기 완료" onClick={close}>완료</Tool>
-      </div> : <div className="board-actions">
+      {drawing ? <DrawingActions marks={marks} /> : <div className="board-actions">
         <Tool icon={ChevronFirst} label="첫 위치" data-step="first" disabled={!cursor} onClick={() => jump(0)}>
           <span className="side-label">처음</span>
         </Tool>

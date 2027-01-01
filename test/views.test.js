@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs'
 import { Box3, OrthographicCamera, Vector3 } from 'three'
 import { pieceSet } from '../src/themes/sculptures.js'
 import { boardSquares } from '../src/boardMoves.js'
-import { cleanLook, defaults, readLooks, sameLook, sculptures } from '../src/themes/looks.js'
-import { projection, projectSquare, rotateCamera } from '../src/themes/projection.js'
+import { cleanLook, defaults, readLooks, sameLook, sculptures, writeLooks } from '../src/themes/looks.js'
+import { normalZoom, projection, projectSquare, rotateCamera, zoomAt } from '../src/themes/projection.js'
+import { impact } from '../src/themes/moveSound.js'
 
 test('legacy looks keep their palette, favorites and flat pieces', () => {
   const legacy = { pieces:'classic', surface:'sage', size:88, coordinates:false }
@@ -71,9 +72,10 @@ test('every projected square maps back to its name for both orientations at diff
       const view = projection({ pitch,yaw },controls)
       const { width:w,offset,eye } = view
       // A CSS 2D matrix requires all six values, including both translation terms.
-      const css = /^translateY\(([^%]+)%\) matrix\(([^)]+)\)$/.exec(view.transform)
-      assert.deepEqual(css[2].split(',').map(Number), [...view.matrix,0,0].map(n => n || 0))
-      assert.equal(Number(css[1]),offset * 100)
+      const css = /^translate\(([^%]+)%,([^%]+)%\) matrix\(([^)]+)\)$/.exec(view.transform)
+      assert.deepEqual(css[3].split(',').map(Number), [...view.matrix,0,0].map(n => n || 0))
+      assert.equal(Number(css[1]),0)
+      assert.equal(Number(css[2]),offset * 100)
       const camera = new OrthographicCamera(-w / 2,w / 2,w * (.5 + offset),w * (offset - .5),.1,48)
       camera.position.fromArray(eye).multiplyScalar(20)
       camera.lookAt(0,0,0)
@@ -94,4 +96,60 @@ test('every projected square maps back to its name for both orientations at diff
 test('orbit tilt is bounded and azimuth wraps in either direction', () => {
   assert.deepEqual(rotateCamera({ pitch:57,yaw:0 },300,300,300), { yaw:75,pitch:76 })
   assert.deepEqual(rotateCamera({ pitch:57,yaw:0 },-300,-300,300), { yaw:-75,pitch:30 })
+})
+
+test('wheel and pinch track their focus and rescale the camera and the grid together', () => {
+  const squares = boardSquares('black')
+  const rect = { left:20,top:32,width:320,height:320 }
+  const from = { x:.07,y:.1 }, to = { x:-.05,y:.18 }
+  const frame = zoomAt(normalZoom,2,from,to)
+  const still = zoomAt(normalZoom,2,from)
+  const sample = (zoom,at) => {
+    const view = projection({ pitch:58,yaw:22 },true,zoom)
+    const { width:w,shift,offset,eye } = view
+    const camera = new OrthographicCamera(w*(-.5-shift),w*(.5-shift),w*(.5+offset),w*(offset-.5),.1,48)
+    camera.position.fromArray(eye).multiplyScalar(20)
+    camera.lookAt(0,0,0)
+    camera.updateMatrixWorld()
+    for (let i=0; i<64; i++) {
+      const v = new Vector3(i%8-3.5,0,Math.floor(i/8)-3.5).project(camera)
+      const x = rect.left + (1+v.x)*160
+      const y = rect.top + (1-v.y)*160
+      const visible = Math.abs(v.x)<1 && Math.abs(v.y)<1
+      assert.equal(projectSquare(squares,rect,x,y,view), visible ? squares[i] : null)
+    }
+    return projectSquare(squares,rect,rect.left+(at.x+.5)*320,rect.top+(at.y+.5)*320,view)
+  }
+  const anchor = sample(normalZoom,from)
+  assert.ok(anchor)
+  assert.equal(sample(frame,to),anchor)
+  assert.equal(sample(still,from),anchor)
+  assert.deepEqual(zoomAt(frame,.5,to,from),normalZoom)
+  assert.deepEqual(zoomAt(normalZoom,.001,from),{ scale:.6,x:0,y:0 })
+  assert.deepEqual(zoomAt(normalZoom,20,{ x:-.5,y:.5 }),{ scale:3,x:1,y:-1 })
+})
+
+test('the short move sound has a distinct transient and a quiet tail without clipping', () => {
+  for (const rate of [44100,48000]) {
+    const samples = impact(rate)
+    const peak = chunk => Math.max(...chunk.map(Math.abs))
+    assert.equal(samples.length,Math.ceil(rate*.095))
+    assert.equal(samples[0],0)
+    assert.ok(peak(samples.slice(0,160))>.25)
+    assert.ok(peak(samples)<1)
+    assert.ok(peak(samples.slice(-100))<.001)
+  }
+})
+
+test('sound is enabled for old settings and a mute survives a camera change and reload', () => {
+  const device = new Map()
+  const store = { setItem:(k,v) => device.set(k,v), getItem:k => device.get(k) }
+  const legacy = cleanLook({ view:'three', sculpture:'prism' })
+  assert.equal(legacy.moveSound,true)
+  const muted = { ...legacy, moveSound:false }
+  assert.equal(sameLook(legacy,muted),true)
+  writeLooks({ current:muted, favorites:[legacy] }, store)
+  const settings = readLooks(store)
+  writeLooks({ ...settings,current:{ ...settings.current,pitch:61 } },store)
+  assert.equal(readLooks(store).current.moveSound,false)
 })

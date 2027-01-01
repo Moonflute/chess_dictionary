@@ -8,12 +8,14 @@ import { BoardLook, OpenThemes, SaveCamera } from './context'
 import { colorsFor, defaults, homeCamera, readLooks, sameLook, sculptures, styles, surfaces, views, writeLooks } from './looks'
 import './appearance.css'
 
-export function ThemeButton({ text = false, onOpen }) {
+export function ThemeButton({ text = false, onOpen, board = false }) {
   const open = useContext(OpenThemes)
   const launch = () => { onOpen?.(); open() }
   return text ? <button type="button" className="appearance-link" aria-haspopup="dialog" onClick={launch}>
     <Palette size={18} />체스판 꾸미기<ChevronRight size={16} />
-  </button> : <Tool icon={Palette} label="체스판 꾸미기" size={19} aria-haspopup="dialog" onClick={launch} />
+  </button> : <Tool icon={Palette} label="체스판 꾸미기" size={19} aria-haspopup="dialog" onClick={launch}>
+    {board && <span className="side-label">꾸미기</span>}
+  </Tool>
 }
 
 function Swatch({ surface }) {
@@ -47,6 +49,7 @@ function Details({ look, change }) {
     <div className="appearance-row">
       <label htmlFor="theme-piece-size">기물 크기 <output>{look.size}%</output></label>
       <label><input type="checkbox" checked={look.coordinates} onChange={e => change({coordinates:e.target.checked})} />좌표 표시</label>
+      <label><input type="checkbox" checked={look.moveSound} onChange={e => change({moveSound:e.target.checked})} />착수음</label>
     </div>
     <input id="theme-piece-size" type="range" min="75" max="105" aria-label="기물 크기" value={look.size}
       onChange={e => change({ size:Number(e.target.value) })} />
@@ -100,7 +103,7 @@ function Picker({ settings, close, apply }) {
       })}
     </div>
     {!!favorites.length && <div className="appearance-favorites" role="group" aria-label="즐겨찾는 조합">
-      {favorites.map((item,i) => <button key={i} aria-pressed={sameLook(look,item)} onClick={() => setLook(item)}
+      {favorites.map((item,i) => <button key={i} aria-pressed={sameLook(look,item)} onClick={() => setLook({ ...item, moveSound:look.moveSound })}
         title={favoriteLabel(item)} aria-label={favoriteLabel(item)}>
         <Swatch surface={item.surface} />{labelOf(item)} <small>{views[item.view]} · {item.size}%</small>
         {!item.coordinates && <s>a1</s>}
@@ -147,7 +150,7 @@ function Picker({ settings, close, apply }) {
           </button>)}
         </div>
         <small className="appearance-tip"> {flat ? '별표를 눌러 즐겨찾기에 저장할 수 있어요.'
-          : look.view==='three' ? '적용 후 판 돌리기를 눌러 시점을 바꿀 수 있어요.' : '평면 체스판에 입체 기물을 올려요.'}</small>
+          : look.view==='three' ? '적용 후 두 손가락이나 휠로 확대하고, 판 돌리기로 각도를 바꿔요.' : '평면 체스판에 입체 기물을 올려요.'}</small>
       </div>
       <Details look={look} change={change} />
     </div>

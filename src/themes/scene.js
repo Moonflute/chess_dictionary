@@ -122,8 +122,11 @@ export function createScene(canvas,unavailable) {
     previous = { view,men,size,coordinates,flip }
     labels.visible = coordinates
     labels.rotation.y = flip ? Math.PI : 0
-    const { width,offset,eye } = view
-    Object.assign(camera,{ left:-width / 2,right:width / 2,top:width * (.5 + offset),bottom:width * (offset - .5) })
+    const { width,shift,offset,eye } = view
+    Object.assign(camera,{
+      left:width * (-.5 - shift), right:width * (.5 - shift),
+      top:width * (.5 + offset), bottom:width * (offset - .5),
+    })
     camera.position.fromArray(eye).multiplyScalar(20)
     camera.lookAt(0,0,0)
     camera.updateProjectionMatrix()

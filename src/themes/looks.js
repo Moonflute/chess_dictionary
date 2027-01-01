@@ -24,7 +24,7 @@ export const sculptures = {
 export const homeCamera = { pitch:54, yaw:10 }
 export const defaults = {
   surface:'auto', view:'flat', pieces:'original', sculpture:'club', ...homeCamera,
-  size:96, coordinates:true, recent:'', target:'',
+  size:96, coordinates:true, moveSound:true, recent:'', target:'',
 }
 const key = 'chess-board-appearance-v1'
 const color = value => typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value) ? value.toLowerCase() : ''
@@ -40,6 +40,7 @@ export function cleanLook(value) {
     yaw: Number.isInteger(value?.yaw) && Math.abs(value.yaw)<=180 ? value.yaw : defaults.yaw,
     size: Number.isInteger(value?.size) && value.size >= 75 && value.size <= 105 ? value.size : defaults.size,
     coordinates: value?.coordinates !== false,
+    moveSound: value?.moveSound !== false,
     recent: color(value?.recent),
     target: color(value?.target),
   }

@@ -22,9 +22,13 @@ const result = await build({
         renderer.setSize(size,size)
         const scene = new T.Scene()
         studio(scene)
-        const camera = new T.OrthographicCamera(-.705,.705,.705,-.705,.1,40)
-        camera.position.set(2.2,4.2,10)
-        camera.lookAt(0,.54,0)
+        // The overhead live board uses shorter sculptures to avoid occlusion.
+        // Frame the static portraits from lower down, with a common plinth
+        // baseline and a clear height hierarchy at phone sizes.
+        const camera = new T.OrthographicCamera(-.705,.705,.80,-.80,.1,40)
+        const heights = { k:1.36, q:1.27, r:.98, b:1.18, n:1.13, p:.81 }
+        camera.position.set(1.8,3.35,10)
+        camera.lookAt(0,.615,0)
         for (const set of Object.keys(sculptures)) {
           const model = pieceSet(set)
           const canvas = document.createElement('canvas')
@@ -34,6 +38,10 @@ const result = await build({
           for(const [i,type] of [...'kqrbnp'].entries()) {
             for(const [j,side] of ['w','b'].entries()){
               const piece = model.make(type,side)
+              const bounds = new T.Box3().setFromObject(piece,true)
+              const stretch = heights[type] / (bounds.max.y - bounds.min.y)
+              piece.scale.y *= stretch
+              piece.position.y = -bounds.min.y * stretch
               scene.add(piece)
               renderer.render(scene,camera)
               ctx.drawImage(renderer.domElement,i*size,j*size)

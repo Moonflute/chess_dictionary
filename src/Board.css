@@ -94,7 +94,22 @@
   display: block; width: 100%; height: 100%; background-size: 600% 200%;
   background-repeat: no-repeat; filter: drop-shadow(0 1px 1px #121f2044);
 }
-.board[data-view=three] { box-shadow: none; touch-action: none }
+/* Give the back rank headroom. A raised piece can extend over the square
+   behind it, while its base and the touch target stay on the same square. */
+.board[data-view=relief] { box-shadow: none }
+.board[data-view=relief] :is(.board-plane,.board-ink) { top: 4.5%; height: 95.5% }
+.board[data-view=relief] .board-plane { box-shadow: 0 0 0 1px var(--board-edge) }
+.board[data-view=relief][data-surface=wood] .board-plane {
+  box-shadow: 0 0 0 2px var(--board-edge), 0 2px 0 2px #4e2d17;
+}
+.board[data-view=relief] .piece .portrait {
+  transform: scale(1.25,1.46); transform-origin: 50% 93%;
+  filter: drop-shadow(0 0 .55px #181107af) drop-shadow(0 2px 1px #121f2059);
+}
+.board[data-view=relief] .square .piece { z-index: 1 }
+.board[data-view=relief] .square.capture::after { z-index: 1 }
+.board[data-view=relief] .held .portrait { transform-origin: center }
+.board[data-view=three] { box-shadow: none; touch-action: none; overflow: clip }
 .board[data-view=three] :is(.file,.rank) { display: none }
 .board[data-view=three] .board-plane { box-shadow: 0 0 0 1px #315647, 0 6px 14px #0d201a30 }
 .board[data-view=three] .board-scene { z-index: 1 }
@@ -115,6 +130,11 @@
 .view-tools button:hover { background: #dfeee4 }
 .view-tools button[aria-pressed=true] { background: #174838; color: #fff }
 .view-tools span { font-variant-numeric: tabular-nums; font-size: .94em; color: #496b5b }
+.view-tools .zoom-reset { padding: 0 3px; font-variant-numeric: tabular-nums; min-width: 4ch; color: #235e4c }
+.view-tools[data-magnified] {
+  width: 100%; justify-content: center; gap: 10px; border-radius: 0;
+  background: var(--sheet,#fff); box-shadow: 0 -1px 0 #20483326;
+}
 .view-fallback {
   pointer-events: none; position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%,-50%);
   padding: 6px 10px; background: #132b24e0; color: white; font-size: 12px; border-radius: 6px;

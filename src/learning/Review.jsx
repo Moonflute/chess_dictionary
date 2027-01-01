@@ -43,7 +43,11 @@ export function CreateCard({ board, save, close }) {
     </label>
     <p>{side(line.fen)}으로 풀어요. 아래 판에서 정답 수순을 이어 두세요. 상대 수는 복습할 때 자동으로 두어집니다.</p>
     <PracticeBoard line={line} cursor={moves.length} onMessage={report}
-      onPlay={san => moves.length < 30 ? update([...moves,san]) : report('한 문제에 최대 30수까지 저장할 수 있어요.')} />
+      onPlay={san => {
+        if (moves.length < 30) return update([...moves,san])
+        report('한 문제에 최대 30수까지 저장할 수 있어요.')
+        return false
+      }} />
     <div className="play-tools">
       <span>정답 수순 · {moves.length} / 30</span>
       <Tool icon={Undo2} label="정답 무르기" disabled={!moves.length} onClick={() => update(moves.slice(0,-1))} />
@@ -63,7 +67,7 @@ function Solve({ card, shelf, close, next, source }) {
   const [removing, remove] = useState(false)
   const { key, bookId, id, page, moves, title, prompt } = card
   function play(san) {
-    if (result) return
+    if (result) return false
     const correct = moves[cursor] === san
     const step = Math.min(moves.length, cursor + 2)
     if (correct) seek(step)
@@ -71,6 +75,7 @@ function Solve({ card, shelf, close, next, source }) {
     const history = [...card.history, { at: Date.now(), correct }]
     shelf.change(bookId, { ['answer:' + page + ':' + id + ':' + crypto.randomUUID()]: correct })
     set({ correct, ...schedule(history) })
+    return correct
   }
   const hint = result && !result.correct ? replayBoard({ ...card, cursor }).move(moves[cursor]).lan : null
   const total = Math.ceil(moves.length / 2)

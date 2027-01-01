@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, ScanText } from 'lucide-react'
 import Board from '../Board'
+import { ThemeButton } from '../themes/Appearance'
+import { DrawButton, DrawingActions, DrawingTools } from './BoardDrawing'
+import { useBoardMarks } from './useBoardMarks'
 import { Modal, Tool } from './controls'
 import { replayBoard } from './study'
 import { moveChoices, moveText, parseNotation, playable, previewAt, startingPoints } from './notation'
@@ -96,7 +99,7 @@ export function MovePicker({ doc, page, data, replace, board, saved, continuatio
   </Modal>
 }
 
-export function Playback({ preview, setPreview, close, keep }) {
+export function Playback({ board, update, preview, setPreview, close, keep, bookZoom }) {
   const { point,lines,index,step,running } = preview
   const line = lines[index]
   const total = line.moves.length
@@ -104,8 +107,10 @@ export function Playback({ preview, setPreview, close, keep }) {
   const fork = choices.length ? choices[0].step-1 : 0
   const context = preview.carried ? '앞쪽 기보' : point.continued ? '이전 쪽에서 계속' : '본문 기보'
   const game = useMemo(()=>replayBoard({ fen:point.fen,moves:line.moves,cursor:step }),[point,line,step])
+  const marks = useBoardMarks(board,update,game.fen())
   const strip = useRef(null)
   const jump = n=>setPreview({ ...preview,step:n,running:false })
+  const pause = () => { if (running) jump(step) }
   useEffect(()=>{
     const active = strip.current.querySelector('[aria-current]')
     strip.current.scrollLeft = active ? active.offsetLeft-strip.current.clientWidth/2 : 0
@@ -119,19 +124,21 @@ export function Playback({ preview, setPreview, close, keep }) {
     return ()=>clearTimeout(timer)
   },[preview,running,setPreview,step,total])
 
-  return <section className="study-board playback" aria-label="본문 기보 재생">
-    <div className="board-toolbar">
+  return <section className="study-board playback" aria-label="본문 기보 재생" onKeyDown={marks.onKeyDown}>
+    {marks.active ? <DrawingTools marks={marks} /> : <div className="board-toolbar">
       {lines.length>1 ? <select aria-label="수순 선택" value={index} onChange={e=>{
         const next = Number(e.target.value)
         setPreview({ ...preview,index:next,step:lines[next].fork+1,running:false })
       }}>
         {lines.map((l,i)=><option key={i} value={i}>{!i && point.continued ? '이어 읽기' : lineName(l,i)} · {moveText(l,l.fork)}</option>)}
       </select> : <strong>{context}</strong>}
-      <Tool label="원래 포지션으로 복귀" icon={RotateCcw} onClick={close}>복귀</Tool>
+      <DrawButton marks={marks} onStart={pause} />
+      <ThemeButton />
+      <Tool label="원래 포지션으로 복귀" icon={RotateCcw} onClick={close}><span>복귀</span></Tool>
       <button className="active" onClick={keep}>이어서 두기</button>
-    </div>
-    <div className="board-size">
-      <Board positionKey={game.fen()} game={game} last={game.history({ verbose:true }).at(-1)}
+    </div>}
+    <div className="board-size" onPointerDownCapture={e => { if (e.button===2) pause() }}>
+      <Board bookZoom={bookZoom} marks={marks} positionKey={game.fen()+marks.active} game={game} last={game.history({ verbose:true }).at(-1)}
         orientation={point.line.orientation || 'white'} onMessage={()=>{}} />
       {step===total && line.error && <div className="floating-message" role="status">{line.error}</div>}
     </div>
@@ -153,13 +160,13 @@ export function Playback({ preview, setPreview, close, keep }) {
       </div>
       <span aria-live="polite">{step} / {total}</span>
     </div>}
-    <div className="board-actions">
+    {marks.active ? <DrawingActions marks={marks} /> : <div className="board-actions">
       <Tool label="수순 처음" icon={ChevronFirst} disabled={!step} onClick={()=>jump(0)} />
       <Tool label="이전 수" icon={ChevronLeft} disabled={!step} onClick={()=>jump(step-1)} />
       <Tool label={running ? '일시 정지' : '자동 재생'} icon={running ? Pause : Play} onClick={()=>
         setPreview({ ...preview,step:step===total ? 0 : step,running:!running })} />
       <Tool label="다음 수" icon={ChevronRight} disabled={step===total} onClick={()=>jump(step+1)} />
       <Tool label="수순 끝" icon={ChevronLast} disabled={step===total} onClick={()=>jump(total)} />
-    </div>
+    </div>}
   </section>
 }

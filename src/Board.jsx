@@ -4,6 +4,7 @@ import { boardProps } from './themes/looks'
 import { Hand, Orbit, RotateCcw } from 'lucide-react'
 import { useBoardView } from './themes/useBoardView'
 import { projectSquare } from './themes/projection'
+import { playMoveSound } from './themes/moveSound'
 import Piece from './themes/Piece'
 import { boardSquares, knightTransform, legalTargets, squareAt } from './boardMoves'
 import './Board.css'
@@ -17,7 +18,7 @@ function Arrow({ squares, move, color }) {
   const dy = Math.floor(b / 8) - Math.floor(a / 8)
   const length = Math.hypot(dx, dy) * 100 - 9
   const turn = color && knightTransform(dx, dy)
-  return <svg className="preview" aria-hidden="true" viewBox="0 0 800 800">
+  return <svg className="preview" aria-hidden="true" viewBox="0 0 800 800" preserveAspectRatio="none">
     <g transform={`translate(${a % 8 * 100 + 50} ${Math.floor(a / 8) * 100 + 50})`}>
       {a === b ? <>
         <rect x="-50" y="-50" width="100" height="100" fill={color} stroke="none" opacity=".4" />
@@ -42,7 +43,7 @@ function Promotion({ moves, cancel, play }) {
   </dialog>
 }
 
-export default function Board({ game, diagram, last, orientation, preview, onPlay, onMessage, marks, initialSelection = null, positionKey, sample = false }) {
+export default function Board({ game, diagram, last, orientation, preview, onPlay, onMessage, marks, initialSelection = null, positionKey, sample = false, bookZoom }) {
   const look = useContext(BoardLook)
   const [selected, select] = useState(initialSelection)
   const [promotion, promote] = useState(null)
@@ -76,12 +77,15 @@ export default function Board({ game, diagram, last, orientation, preview, onPla
     return piece && !(drag && sq === selected) ? piece.color + piece.type : '--'
   }).join('') : ''
   const canvas = useRef(null)
-  const camera = useBoardView(canvas, look, men, orientation==='black', !sample && !drawing)
+  const viewport = useRef(null)
+  const camera = useBoardView(canvas, viewport, look, men, orientation==='black', { sample, drawing, bookZoom })
+  const { zoom } = camera
   const plane = camera.view && { transform:camera.view.transform }
 
   function destination(rect, e, hit = false) {
     const { clientX:x, clientY:y } = e
     if (!camera.view) return squareAt(squares,rect,x,y)
+    if (y >= rect.toolsTop) return null
     const floor = projectSquare(squares,rect,x,y,camera.view)
     if (!hit) return floor
     const piece = squares[camera.hit(rect,x,y)]
@@ -100,18 +104,31 @@ export default function Board({ game, diagram, last, orientation, preview, onPla
     onMessage?.('')
   }
 
+  function play(san) {
+    if (onPlay(san) !== false && look.moveSound) playMoveSound()
+  }
+
   function place(to) {
     const matches = targets.get(to)
     select(null)
-    if (matches?.length === 1) onPlay(matches[0].san)
+    if (matches?.length === 1) play(matches[0].san)
     else if (matches) promote(matches)
     else if (to && to !== selected) onMessage('이 칸으로는 이동할 수 없습니다.')
   }
 
   function press(e) {
+    // A first finger may already be dragging a piece, drawing or orbiting.
+    // The second finger takes over until release without committing that action.
+    if (zoom.start(e)) {
+      if (pointer.current) cancel()
+      return
+    }
     const right = marks && e.button === 2
     if ((!right && e.button !== 0) || !e.isPrimary || pointer.current || e.target.closest('.view-tools')) return
     const rect = e.currentTarget.getBoundingClientRect()
+    if (camera.controls && zoom.frame.scale > 1) {
+      rect.toolsTop = e.currentTarget.querySelector('.view-tools').getBoundingClientRect().top
+    }
     if (camera.turning && !right) {
       e.preventDefault()
       pointer.current = { id:e.pointerId, x:e.clientX, y:e.clientY, rect, camera:{pitch:camera.pitch,yaw:camera.yaw} }
@@ -124,8 +141,10 @@ export default function Board({ game, diagram, last, orientation, preview, onPla
     e.preventDefault()
     onMessage('')
     const from = !ink && own(square) ? square : null
+    const grid = !camera.view && look.view !== 'flat'
+      ? e.currentTarget.querySelector('.board-plane').getBoundingClientRect() : rect
     pointer.current = {
-      id: e.pointerId, square, from, ink, toggle: selected === square, moving: false,
+      id: e.pointerId, square, from, ink, toggle: selected === square, moving: false, grid,
       x: e.clientX, y: e.clientY, rect,
     }
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -136,11 +155,12 @@ export default function Board({ game, diagram, last, orientation, preview, onPla
   }
 
   function move(e) {
+    zoom.move(e)
     const p = pointer.current
     if (!p || p.id !== e.pointerId) return
     if (p.camera) return camera.move(p,e)
     if (p.ink) {
-      const to = destination(p.rect,e)
+      const to = destination(p.grid,e)
       if (p.over !== to) {
         p.over = to
         setDraft(to ? { move: p.square + to, color: p.ink } : null)
@@ -153,7 +173,7 @@ export default function Board({ game, diagram, last, orientation, preview, onPla
     // The piece follows the pointer even between squares, without re-rendering the board.
     e.currentTarget.style.setProperty('--drag-x', e.clientX - p.rect.left + 'px')
     e.currentTarget.style.setProperty('--drag-y', e.clientY - p.rect.top + 'px')
-    const over = destination(p.rect,e)
+    const over = destination(p.grid,e)
     if (p.over !== over) {
       p.over = over
       setDrag({ over })
@@ -161,13 +181,14 @@ export default function Board({ game, diagram, last, orientation, preview, onPla
   }
 
   function release(e) {
+    zoom.end(e)
     const p = pointer.current
     if (!p || p.id !== e.pointerId) return
     pointer.current = null
     if (p.camera) return camera.finish(p,e)
     setDrag(null)
     const to = camera.view && !p.ink && !p.moving && Math.hypot(p.x-e.clientX,p.y-e.clientY)<7
-      ? p.square : destination(p.rect,e)
+      ? p.square : destination(p.grid,e)
     if (p.ink) {
       setDraft(null)
       if (to) marks.draw(p.square + to, p.ink)
@@ -178,6 +199,7 @@ export default function Board({ game, diagram, last, orientation, preview, onPla
   }
 
   function lost(e) {
+    zoom.end(e)
     if (pointer.current?.id === e.pointerId) cancel()
   }
 
@@ -197,7 +219,7 @@ export default function Board({ game, diagram, last, orientation, preview, onPla
   }
 
   return <>
-    <div {...boardProps(look)} className={drawing || draft ? 'board drawing' : 'board'}
+    <div {...boardProps(look)} ref={viewport} className={drawing || draft ? 'board drawing' : 'board'}
       data-view={camera.view ? 'three' : look.view==='flat' ? 'flat' : 'relief'} data-turning={camera.turning || undefined}
       role="group" aria-label="체스판" onPointerDown={press} onPointerMove={move}
       onPointerUp={release} onPointerCancel={lost} onLostPointerCapture={lost} onKeyDown={keyboard}
@@ -242,16 +264,18 @@ export default function Board({ game, diagram, last, orientation, preview, onPla
         <Arrow key={move} squares={squares} move={move} color={color} />)}
       {draft && <Arrow squares={squares} {...draft} />}
       </div>
-      {camera.controls && <div className="view-tools">
+      {camera.controls && <div className="view-tools" data-magnified={zoom.frame.scale > 1 || undefined}>
         <button type="button" aria-pressed={camera.turning} onClick={() => { cancel(); camera.toggle() }}>
           {camera.turning ? <Hand size={15} /> : <Orbit size={15} />}
           {camera.turning ? (onPlay?'수 두기':'회전 완료') : '판 돌리기'}
         </button>
-        <span>{camera.pitch}°</span>
+        {zoom.frame.scale === 1 ? <span>{camera.pitch}°</span> :
+          <button type="button" className="zoom-reset" aria-label="체스판 배율 초기화" title="배율을 100%로 복원"
+            onClick={zoom.reset}>{Math.round(zoom.frame.scale * 100)}%</button>}
         <button type="button" aria-label="시점 복귀" title="시점 복귀" onClick={camera.reset}><RotateCcw size={15} /></button>
       </div>}
       {camera.failed && <span className="view-fallback" role="status">3D를 사용할 수 없어 2.5D로 표시해요.</span>}
     </div>
-    {promotion && <Promotion moves={promotion} cancel={cancel} play={onPlay} />}
+    {promotion && <Promotion moves={promotion} cancel={cancel} play={play} />}
   </>
 }

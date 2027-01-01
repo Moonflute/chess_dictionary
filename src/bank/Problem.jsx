@@ -133,11 +133,12 @@ function Solve({ row, change, next, shuffle, edit, close, source, analyze, label
       return
     }
     const step = problemStep(row,cursor,san)
-    if (!step || result) return
+    if (!step || result) return false
     showHint('')
     seek(step.cursor)
     if (step.result) record(step.result)
     report(step.result==='wrong' ? san+'은 책에 나온 수와 달라요.' : '')
+    return step.cursor !== cursor
   }
   function retry() {
     put([]); seek(0); showLine(false); setResult(''); showHint(''); report('')

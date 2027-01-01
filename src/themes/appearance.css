@@ -4,7 +4,6 @@
 }
 .appearance-link svg:last-child { margin-left: auto }
 .appearance-link:hover { background: #e0eae1 }
-.layout-picker .appearance-link + .board-power { margin-top: 10px }
 dialog.study-modal.appearance {
   width: min(748px,96vw); max-height: 95dvh; max-width: 96vw; overscroll-behavior: contain;
   --pad: 24px; --pale: #eaf1ea;

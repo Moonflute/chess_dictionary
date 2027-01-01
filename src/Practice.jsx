@@ -36,11 +36,12 @@ export default function Practice({ ref, data, study, previous, save, close, revi
   }
 
   function play(san) {
-    if (done) return
+    if (done) return false
     const next = answer(item, session, san)
     if (next.done) save(next)
     report('')
     setSession(next)
+    return !next.wrong
   }
 
   const white = game.turn() === 'w'
