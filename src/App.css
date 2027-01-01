@@ -104,7 +104,7 @@ button[aria-current=step] { background: var(--ink); color: var(--paper) }
   left: 50%; transform: translateX(-50%); padding: 10px 16px;
   background: var(--ink); color: var(--paper); font-size: 14px; border-radius: 3px; z-index: 4;
 }
-aside { min-width: 0; height: calc(var(--board) + var(--tools)) }
+.workspace + aside { min-width: 0; height: calc(var(--board) + var(--tools)) }
 .pane { height: 100%; overflow-y: auto; padding: 10px 9px 0 0; margin-right: -9px }
 .heading { justify-content: space-between; gap: 15px }
 .previous { font-size: 13px; color: var(--muted); margin-bottom: 6px }
@@ -262,7 +262,7 @@ summary { cursor: pointer }
   .help { margin-left: 5px }
   main { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-bottom: 36px }
   .catalog-view .workspace { display: none }
-  aside { height: auto }
+  .workspace + aside { height: auto }
   .pane { overflow: visible; padding: 0; margin: 0 }
   .board-head { gap: 13px; font-size: 12px; flex-wrap: wrap; height: auto; padding-bottom: 6px }
   .board-head button { gap: 5px }
