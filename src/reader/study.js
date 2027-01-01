@@ -23,8 +23,8 @@ export function numberedMove(fen, san, index) {
   return (ply % 2 === 0 ? n + '. ' : index === 0 ? n + '... ' : '') + san
 }
 
-export function lineOf({ fen, moves, cursor }) {
-  return { fen, moves, cursor }
+export function lineOf({ fen, moves, cursor, diagram }) {
+  return { fen, moves, cursor, ...(diagram && { diagram:true }) }
 }
 
 // A repeated gesture toggles a mark, a different color replaces it.
@@ -42,12 +42,15 @@ function switchLine(board, next) {
   const same = (a, b) => a.fen === b.fen && a.moves.join(' ') === b.moves.join(' ')
   const branches = (board.branches || []).filter(b => !same(b, next) && !same(b, board))
   if (!same(next, board) && (board.moves.length || board.fen !== DEFAULT_POSITION)) branches.unshift(lineOf(board))
-  return { ...board, ...lineOf(next), branches }
+  const result = { ...board, ...lineOf(next), branches }
+  if (!next.diagram) delete result.diagram
+  return result
 }
 
 export function moveBoard(board, action) {
   switch (action.type) {
     case 'play': {
+      if (board.diagram) return board
       const next = { ...board, ...play(board, action.san) }
       return board.cursor < board.moves.length && board.moves[board.cursor] !== action.san
         ? switchLine(board, next) : next
@@ -65,7 +68,7 @@ export function moveBoard(board, action) {
       }
       return switchLine(board, base)
     }
-    case 'edit': return switchLine(board, { fen: action.fen, moves: [], cursor: 0 })
+    case 'edit': return switchLine(board, { ...placement(action.fen), moves: [], cursor: 0 })
     case 'flip': return { ...board, orientation: board.orientation === 'white' ? 'black' : 'white' }
     default: return board
   }
@@ -85,8 +88,7 @@ export function setupFen(pieces, turn, rights) {
   return rows.join('/') + ' ' + turn + ' ' + (rights || '-') + ' - 0 1'
 }
 
-// A setup draft can be missing either king, or have extra kings after a scan.
-// Preserve every square while editing and validate only when applying the draft.
+// Read the printed squares directly. Chess.js cannot represent every illustration.
 export function setupPieces(fen) {
   const cells = fen.split(' ')[0].replaceAll('/', '').replace(/[1-8]/g, n => '.'.repeat(Number(n)))
   const pieces = {}
@@ -96,15 +98,35 @@ export function setupPieces(fen) {
   return pieces
 }
 
-export function placePiece(pieces, square, symbol, from) {
+export function placePiece(pieces, square, symbol, from, allowDuplicates = false) {
   const next = { ...pieces }
   if (from) delete next[from]
-  if (symbol === 'k' || symbol === 'K') {
+  if (!allowDuplicates && (symbol === 'k' || symbol === 'K')) {
     for (const pos of Object.keys(next)) if (next[pos] === symbol) delete next[pos]
   }
   if (symbol) next[square] = symbol
   else delete next[square]
   return next
+}
+
+// A diagram still needs eight well-formed ranks and safe metadata for storage.
+// Piece counts, whose king is attacked and other game rules don't apply to it.
+export function validDiagramFen(fen) {
+  if (typeof fen !== 'string' || fen.length>120) return false
+  const [ranks,turn,rights,ep,half,full,...rest] = fen.split(' ')
+  if (rest.length || !/^[wb]$/.test(turn) || !/^(?:-|K?Q?k?q?)$/.test(rights) || !rights ||
+      !/^(?:-|[a-h][36])$/.test(ep) || !/^\d+$/.test(half) || !/^[1-9]\d*$/.test(full)) return false
+  return setupFen(setupPieces(fen),turn,rights).split(' ')[0] === ranks
+}
+
+// Keep the ordinary game path for playable positions. Only the book reader
+// accepts a structural diagram when chess rules cannot describe the picture.
+export function placement(fen) {
+  try { return { fen:checkSetup(fen) } }
+  catch (error) {
+    if (!validDiagramFen(fen)) throw error
+    return { fen, diagram:true }
+  }
 }
 
 export function checkSetup(fen) {

@@ -1,5 +1,5 @@
 import { samples } from './samples.js'
-import { mergeFields, replayBoard } from './study.js'
+import { mergeFields, replayBoard, validDiagramFen } from './study.js'
 import { colors, validInk } from '../learning/records.js'
 import { validDiagram } from './diagramMemory.js'
 import { validView } from './layout.js'
@@ -11,6 +11,7 @@ const isId = id => typeof id === 'string' && /^[\w-]+$/.test(id)
 function validLine(line) {
   if (typeof line?.fen !== 'string' || !Array.isArray(line.moves) || !Number.isSafeInteger(line.cursor) ||
     line.cursor < 0 || line.cursor > line.moves.length || line.moves.some(move => typeof move !== 'string')) return false
+  if (line.diagram !== undefined) return line.diagram===true && !line.moves.length && validDiagramFen(line.fen)
   try { replayBoard({ ...line, cursor: line.moves.length }); return true }
   catch { return false }
 }

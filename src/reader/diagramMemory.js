@@ -1,6 +1,6 @@
 import { SQUARES } from 'chess.js'
 import { encodeShape } from '../learning/printStyle.js'
-import { checkSetup, setupPieces } from './study.js'
+import { checkSetup, placement, setupPieces, validDiagramFen } from './study.js'
 
 export function validSamples(samples) {
   return Array.isArray(samples) && samples.length<=64 &&
@@ -16,6 +16,7 @@ export function validDiagram(value) {
   const { x,y,size,height,fen,samples } = value
   if (![x,y,size,height].every(Number.isFinite) || x<0 || y<0 || size<=0 || height<=0 ||
       x+size>1.001 || y+height>1.001 || !validSamples(samples)) return false
+  if (value.diagram !== undefined) return value.diagram===true && validDiagramFen(fen)
   try { return checkSetup(fen) === fen } catch { return false }
 }
 
@@ -77,5 +78,5 @@ export function rememberDiagram(book,page,box,fen,orientation,gray,initial) {
     const from = initial[tile]?.symbol
     samples.set(tile,{ tile,symbol,shape:encodeShape(gray,tile), ...(from && from!==symbol && { from }) })
   }
-  return { [key]:{ ...box, fen, orientation, samples:[...samples.values()] } }
+  return { [key]:{ ...box, ...placement(fen), orientation, samples:[...samples.values()] } }
 }

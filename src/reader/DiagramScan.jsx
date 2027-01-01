@@ -59,8 +59,8 @@ function Results({ options, source, box, reverse, close, apply, retry, chooseBoa
     <p role="status">{saved ? '이 판에 저장한 배치와 차례를 불러왔어요. 수정한 뒤 다시 적용할 수 있어요.'
       : result.opening ? '시작 배치로 보여요. 주황색 칸은 모양과 위치를 보고 추정했으니 원본과 비교하세요.'
       : result.learned ? '이 책에서 배운 모양으로 보정했어요. ' + corrections(result.cells,reverse)
-      : !options.length ? '기물 수를 올바르게 읽지 못했어요. 원본을 보고 직접 배치하거나 영역을 다시 선택하세요.'
-      : result.invalid ? '기물 수나 폰 위치가 맞지 않아요. 다른 후보를 고르거나 원본과 비교해 수정하세요.'
+      : !options.length ? '원본을 보고 직접 배치하거나 영역을 다시 선택하세요.'
+      : result.invalid ? '킹이 없거나 기물 수가 달라도 설명용 판으로 그대로 적용할 수 있어요.'
       : result.cells.some(c => c.score < .85) ? '주황색 칸은 판독이 불확실해요. 원본과 비교하고 둘 차례를 선택하세요.'
       : '원본과 배치를 비교한 뒤 둘 차례와 캐슬링 권한을 확인하세요.'}</p>
     <div className={'scan-results' + (compare ? ' comparing' : '')}>
@@ -72,7 +72,7 @@ function Results({ options, source, box, reverse, close, apply, retry, chooseBoa
       {choices.map(({ cells },i) => {
         const { pieces, unsure } = piecesFrom(cells, reverse)
         return <div className="scan-draft" key={i} hidden={i !== index}>
-          <Setup fen={saved?.fen || setupFen(pieces,'w','')} orientation={orientation} unsure={unsure}
+          <Setup allowDiagram fen={saved?.fen || setupFen(pieces,'w','')} orientation={orientation} unsure={unsure}
             close={close} apply={fen => apply(fen,orientation,cells)} />
         </div>
       })}
@@ -128,7 +128,7 @@ export default function DiagramScan({ doc, page, regions = empty, index, book, p
         const { box, tiles } = readDiagram(full,width,height,region)
         scanned.current = tiles
         select(box)
-        setOptions(scanCandidates(tiles,classifier(model),memory.samples))
+        setOptions(scanCandidates(tiles,classifier(model),memory.samples,{ allowDiagram:true }))
         setBusy(false)
       }
     } catch {

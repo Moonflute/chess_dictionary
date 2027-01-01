@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { SQUARES } from 'chess.js'
 import { bookSamples, matchingBoard, pageRegions, rememberDiagram, savedBoards } from '../src/reader/diagramMemory.js'
-import { patchFields, setupFen } from '../src/reader/study.js'
+import { boardAt, lineOf, moveBoard, pageChange, patchFields, replayBoard, setupFen, startingBoard } from '../src/reader/study.js'
+import { startingPoints } from '../src/reader/notation.js'
 import { readRecord } from '../src/reader/sync.js'
 import { scanCandidates } from '../src/learning/recognition.js'
 import { correctedCells, descriptor } from '../src/learning/printStyle.js'
@@ -136,7 +137,48 @@ test('confirming a suggested starting array teaches only the inferred shapes in 
   assert.deepEqual(bookSamples(fresh),[])
 })
 
-test('bad Drive records cannot supply out-of-page crops, invalid samples or impossible positions',()=>{
+test('a non-playing diagram round-trips with notes, marks, a base and prior legal branches',()=>{
+  const fen = setupFen({e4:'P',e5:'p'},'b','')
+  const initial = moveBoard(startingBoard,{ type:'play',san:'e4' })
+  const diagram = moveBoard(initial,{ type:'edit',fen })
+  assert.equal(diagram.diagram,true)
+  assert.equal(moveBoard(diagram,{ type:'play',san:'d5' }),diagram)
+  const saved = moveBoard({...diagram,orientation:'black',shapes:[{fen,move:'e4e5',color:'#ee647c'}]},{type:'save'})
+  const data = patchFields(fresh,{
+    ...rememberDiagram(fresh,1,box,fen,'black',page(tile),[]),
+    'board:1':saved, ['note:1:'+fen]:{text:'pawn structure',line:lineOf(saved)},
+  })
+  const restored = readRecord(JSON.parse(JSON.stringify(patchFields(data,pageChange(data,2)))),fresh.id)
+  assert.deepEqual(boardAt(restored,2),saved)
+  assert.deepEqual(restored.fields['note:1:'+fen].value.line,lineOf(saved))
+  const boards = savedBoards(restored,1)
+  assert.equal(boards[0].diagram,true)
+  assert.equal(boards[0].fen,fen)
+  assert.equal(boards[0].orientation,'black')
+  assert.deepEqual(startingPoints(saved,boards).map(p=>p.fen),[startingBoard.fen])
+  const back = moveBoard(saved,{type:'branch',line:saved.branches[0]})
+  assert.ok(!back.diagram)
+  assert.equal(replayBoard(back).fen(),replayBoard(initial).fen())
+  assert.equal(moveBoard(back,{type:'return'}).diagram,true)
+  assert.equal(moveBoard(back,{type:'note',line:lineOf(saved)}).diagram,true)
+  const fixed = moveBoard(saved,{type:'edit',fen:startingBoard.fen})
+  assert.ok(!fixed.diagram)
+  assert.equal(replayBoard(fixed).fen(),startingBoard.fen)
+})
+
+test('diagram mode only admits an 8x8 placement and never a game, quiz or malformed record',()=>{
+  const line = {...startingBoard,diagram:true,fen:setupFen({},'w','')}
+  for (const fen of ['8/8/8/8/8/8/8 w - - 0 1','8/8/8/8/8/8/8/7X w - - 0 1',
+    '8/8/8/8/8/8/8/8 x - - 0 1',line.fen+' other',null]) {
+    const bad = patchFields(fresh,{'board:1':{...line,fen},'diagram:1:a':{...box,...line,fen,samples:[]}})
+    assert.deepEqual(readRecord(bad,fresh.id).fields,{})
+  }
+  const trial = {...line,moves:['e4'],cursor:1}
+  const bad = patchFields(fresh,{'board:1':trial,'quiz:2:x':{...trial,prompt:'move'}})
+  assert.deepEqual(readRecord(bad,fresh.id).fields,{})
+})
+
+test('bad Drive records cannot supply out-of-page crops, invalid samples or untagged impossible positions',()=>{
   const [value] = Object.values(rememberDiagram(fresh,1,box,fen,'white',page(tile),cells))
   for (const patch of [{ x:1 },{ height:-1 },{ orientation:'any' },{ fen:'8/8/8/8/8/8/8/8 w - - 0 1' },
     { samples:[{ tile:1,shape:'bad',symbol:'N' }] }, { samples:[{ ...value.samples[0],from:'wrong' }] },

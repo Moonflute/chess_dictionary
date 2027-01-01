@@ -8,7 +8,7 @@ import { Resvg } from '@resvg/resvg-js'
 import { SQUARES } from 'chess.js'
 import { classifier, grayscale, locateBoards, piecesFrom, readDiagram, scanCandidates } from '../src/learning/recognition.js'
 import { fitFrame, suppressDots } from '../src/learning/scanFrame.js'
-import { checkSetup, placePiece, setupFen, setupPieces, moveBoard, replayBoard, startingBoard } from '../src/reader/study.js'
+import { checkSetup, placement, placePiece, setupFen, setupPieces, moveBoard, replayBoard, startingBoard } from '../src/reader/study.js'
 
 test('blank drafts, drag, king relocation, erasure and black to play', () => {
   const empty = setupFen({}, 'w', '')
@@ -57,6 +57,31 @@ function printed(pieces, spacing, slope) {
   })
   return gray
 }
+
+test('book diagrams preserve the printed pieces even when there is no possible game',()=>{
+  for (const pieces of [{}, {e4:'N'}, {a1:'k',h8:'P'}, {e8:'k',a1:'K',h1:'K'},
+    {e1:'K',e2:'k'}, {a2:'K',b7:'k',b2:'R'}, Object.fromEntries(SQUARES.map(s=>[s,'Q']))]) {
+    const fen = setupFen(pieces,'w','')
+    assert.throws(()=>checkSetup(fen))
+    assert.deepEqual(placement(fen),{fen,diagram:true})
+    let n=0
+    const [top]=scanCandidates(printed(pieces),()=>({ symbol:pieces[SQUARES[n++%64]] || '.',score:.98 }),[],{allowDiagram:true})
+    assert.deepEqual(piecesFrom(top.cells,false).pieces,pieces)
+  }
+  assert.deepEqual(placePiece({e1:'K',a1:'K'},'c4','K','a1',true),{e1:'K',c4:'K'})
+  assert.deepEqual(placement(startingBoard.fen),{fen:startingBoard.fen})
+})
+
+test('a weak guess of kings cannot override the visual consensus in a reader diagram',()=>{
+  let n=0
+  const classify=()=>{
+    const i=n++%64, weak=n>192 && n<=256
+    return {symbol:i===35 ? 'B' : weak && i===1 ? 'k' : weak && i===61 ? 'K' : '.',score:weak ? .76 : .99}
+  }
+  const [top,alternative]=scanCandidates(printed({d4:'B'}),classify,[],{allowDiagram:true})
+  assert.deepEqual(piecesFrom(top.cells,false).pieces,{d4:'B'})
+  assert.deepEqual(piecesFrom(alternative.cells,false).pieces,{d4:'B',b8:'k',f1:'K'})
+})
 
 test('striped dark squares stay empty and real pieces on them survive both hatch directions', () => {
   const pieces = { b8:'k', d4:'P', f7:'r', a1:'K' }
@@ -148,6 +173,34 @@ test('a starting-position suggestion needs the matching glyphs, color and occupa
     assert.ok(!scanCandidates(printed(moved),classify)[0]?.opening)
     assert.ok(!scanCandidates(new Uint8Array(320*320).fill(254),classify)[0]?.opening)
   }
+})
+
+test('a sparse unshaded instructional diagram can have a single piece and no kings',()=>{
+  for (const pieces of [{c3:'N'}, {a2:'P',c2:'P',f2:'P'}]) {
+    const {page,w,h}=scannedPage(pieces,.01,-.01,true)
+    const mini=new Float32Array(w*h/16)
+    for (let y=0;y<h;y++) for (let x=0;x<w;x++) mini[(y>>2)*w/4+(x>>2)]+=page[y*w+x]/16
+    const hits=locateBoards(Uint8Array.from(mini),w/4,h/4)
+    assert.equal(hits.length,1)
+    const { x,y,size,height }=hits[0]
+    const { tiles }=readDiagram(page,w,h,{ x:x*4,y:y*4,size:size*4,height:height*4 })
+    const [first]=scanCandidates(tiles,model,[],{allowDiagram:true})
+    assert.deepEqual(piecesFrom(first.cells,false).pieces,pieces)
+  }
+})
+
+test('a page thumbnail still detects a single outlined knight after downsampling',()=>{
+  const {page,w,h}=scannedPage({c3:'N'},.01,-.01,true)
+  // Average over 2.5x2.5 source pixels, like a board about 160 px across
+  // when the reader checks the whole page before opening a high-res crop.
+  const width=w*2/5, height=h*2/5
+  const mini=new Uint8Array(width*height)
+  for (let y=0;y<height;y++) for (let x=0;x<width;x++) {
+    let sum=0
+    for (let j=0;j<5;j++) for (let i=0;i<5;i++) sum+=page[Math.floor((y*5+j)/2)*w+Math.floor((x*5+i)/2)]
+    mini[y*width+x]=Math.round(sum/25)
+  }
+  assert.equal(locateBoards(mini,width,height).length,1)
 })
 
 test('a ruled table or text block inside a dark frame does not pass the glyph spacing check',()=>{

@@ -271,8 +271,8 @@ export function decode(gray, classify, mode = 'original') {
   return cells
 }
 
-// Prefer agreement across renderings. Use chess constraints only to rank
-// or reject guesses, never to invent a missing piece or the side to move.
+// A workbook needs a playable position. In the reader this is just a hint:
+// an instructional illustration can have any number of pieces.
 function plausibility(cells) {
   let penalty = 0
   for (const side of ['KQRBNP','kqrbnp']) {
@@ -297,7 +297,7 @@ export function fontCells(gray, position, samples) {
   return Number.isFinite(penalty) && penalty<=plausibility(cells) ? corrected : cells
 }
 
-export function scanCandidates(gray, classify, samples = []) {
+export function scanCandidates(gray, classify, samples = [], { allowDiagram = false } = {}) {
   const variants = ['original','contrast','small','large'].map(mode => decode(gray,classify,mode))
   const weights = [2, 1.25, 1, 1]
   // Some print fonts are systematically off-center in the square.
@@ -322,18 +322,19 @@ export function scanCandidates(gray, classify, samples = []) {
   for (const board of [best,...variants]) {
     const key = board.map(c => c.symbol).join('')
     const penalty = plausibility(board)
-    if (unique.has(key) || !Number.isFinite(penalty)) continue
-    const rank = board.reduce((sum,c,i) => sum+votes[i].get(c.symbol),0) - penalty*5
+    if (unique.has(key) || (!allowDiagram && !Number.isFinite(penalty))) continue
+    const rank = board.reduce((sum,c,i) => sum+votes[i].get(c.symbol),0) - (allowDiagram ? 0 : penalty*5)
     const cells = board.map((c,i) => votes[i].size > 1 ? { ...c, score:Math.min(c.score,.8) } : c)
     unique.set(key,{ cells, rank, invalid: penalty > 0 })
   }
-  const ranked = [...unique.values()].sort((a,b) => Number(a.invalid)-Number(b.invalid) || b.rank-a.rank)
+  const ranked = [...unique.values()].sort((a,b) =>
+    (!allowDiagram && Number(a.invalid)-Number(b.invalid)) || b.rank-a.rank)
   if (samples.length) {
     const initial = ranked[0]?.cells || best
     const cells = correctedCells(gray,initial,samples)
     const learned = cells.filter(c=>c.learned).length
     const penalty = plausibility(cells)
-    if (learned && Number.isFinite(penalty) && penalty<=plausibility(initial)) {
+    if (learned && (allowDiagram || (Number.isFinite(penalty) && penalty<=plausibility(initial)))) {
       // Keep the original candidate available even when all votes favored it.
       const key = cells.map(c=>c.symbol).join('')
       const old=ranked.indexOf(unique.get(key))
@@ -343,7 +344,8 @@ export function scanCandidates(gray, classify, samples = []) {
   }
   if (!ranked.length || ranked[0].invalid) {
     const cells=startingArray(gray,ranked[0]?.cells || best)
-    if (cells) ranked.unshift({ cells, opening:true })
+    // In the reader keep the visual result first, even if it has no kings.
+    if (cells) ranked.splice(allowDiagram ? 1 : 0,0,{ cells, opening:true })
   }
   return ranked.slice(0,3)
 }

@@ -5,7 +5,7 @@ import { boardProps } from '../themes/looks'
 import Piece from '../themes/Piece'
 import { Check, Eraser, Settings2, Undo2, X } from 'lucide-react'
 import { boardSquares, squareAt } from '../boardMoves'
-import { checkSetup, pieceName, placePiece, setupFen, setupPieces } from './study'
+import { checkSetup, pieceName, placePiece, placement, setupFen, setupPieces } from './study'
 import { Modal, Tool } from './controls'
 
 function Shape({ symbol }) {
@@ -25,7 +25,7 @@ function touchButton(button) {
   return () => button.removeEventListener('touchend',finish)
 }
 
-function FenDialog({ fen, set, close }) {
+function FenDialog({ fen, set, close, validate }) {
   const [input, change] = useState(fen)
   const [error, report] = useState('')
   const [, turn, rights = '-'] = input.trim().split(/\s+/)
@@ -38,14 +38,14 @@ function FenDialog({ fen, set, close }) {
         {i < 2 ? '백 ' : '흑 '}{i % 2 ? '퀸사이드' : '킹사이드'}</label>)}
     </div>
     <button className="forest-btn wide" onClick={() => {
-      try { set(checkSetup(input)); close() }
+      try { set(validate(input.trim())); close() }
       catch (e) { report(e.message) }
     }}>배치 확인</button>
     {error && <p role="alert">{error}</p>}
   </Modal>
 }
 
-export default function Setup({ fen, orientation, apply, close, unsure = [] }) {
+export default function Setup({ fen, orientation, apply, close, unsure = [], allowDiagram = false }) {
   const [history, update] = useState([fen])
   const [selected, select] = useState('K')
   const [advanced, toggle] = useState(false)
@@ -55,6 +55,7 @@ export default function Setup({ fen, orientation, apply, close, unsure = [] }) {
   const board = useRef(null)
   const pointer = useRef(null)
   const input = history.at(-1)
+  const validate = allowDiagram ? value => placement(value).fen : checkSetup
   const [, turn, rights] = input.split(' ')
   const look = useContext(BoardLook)
   const pieces = setupPieces(input)
@@ -66,7 +67,7 @@ export default function Setup({ fen, orientation, apply, close, unsure = [] }) {
   }
   function put(square, symbol, from) {
     if (square === from || (!from && (pieces[square] || '') === symbol)) return
-    set(setupFen(placePiece(pieces, square, symbol, from), turn, ''))
+    set(setupFen(placePiece(pieces, square, symbol, from, allowDiagram), turn, ''))
   }
   function tap(symbol, from) {
     showHint(false)
@@ -130,7 +131,7 @@ export default function Setup({ fen, orientation, apply, close, unsure = [] }) {
     } else if (erase && p.from) put(p.from, '')
   }
   function submit() {
-    try { apply(checkSetup(input)) }
+    try { apply(validate(input)) }
     catch (e) { report(e.message) }
   }
   return <section className="study-board setup" aria-label="기물 배치 편집"
@@ -175,6 +176,6 @@ export default function Setup({ fen, orientation, apply, close, unsure = [] }) {
       </div>
       <button ref={touchButton} onClick={() => toggle(true)}><Settings2 size={16} />FEN · 캐슬링</button>
     </div>
-    {advanced && <FenDialog fen={input} set={set} close={() => toggle(false)} />}
+    {advanced && <FenDialog fen={input} validate={validate} set={set} close={() => toggle(false)} />}
   </section>
 }

@@ -18,8 +18,8 @@ import { boardPositions, readerLayout, resizeBoard, validRatio } from './layout'
 function Notes({ book, update, close }) {
   const { page } = locationOf(book)
   const line = lineOf(boardAt(book, page))
-  const key = 'note:' + page + ':' + replayBoard(line).fen()
-  const label = line.cursor ? numberedMove(line.fen, line.moves[line.cursor - 1], line.cursor - 1) : '시작 위치'
+  const key = 'note:' + page + ':' + (line.diagram ? line.fen : replayBoard(line).fen())
+  const label = line.diagram ? '설명용 판' : line.cursor ? numberedMove(line.fen, line.moves[line.cursor - 1], line.cursor - 1) : '시작 위치'
   return <Modal title={page + '쪽 메모'} close={close}>
     <label>페이지 메모
       <textarea rows={5} placeholder="이 페이지에서 배운 점을 적어 보세요." value={valueOf(book, 'memo:' + page) || ''}
@@ -52,7 +52,7 @@ function Notebook({ book, go, update, close }) {
         {board && <small>{board.moves.map((m, i) => numberedMove(board.fen, m, i)).join(' ') || '편집한 위치'}</small>}
       </button>
       {notes.map(({ text, line }, i) => <button key={i} onClick={() => jump(page, line)}>
-        <strong>{line.cursor ? numberedMove(line.fen, line.moves[line.cursor - 1], line.cursor - 1) : '시작 위치'}</strong>
+        <strong>{line.diagram ? '설명용 판' : line.cursor ? numberedMove(line.fen, line.moves[line.cursor - 1], line.cursor - 1) : '시작 위치'}</strong>
         <span>{text}</span>
       </button>)}
     </div>)}
@@ -244,7 +244,7 @@ export default function Reader({ shelf, showDrive, exit }) {
         preview={preview} setPreview={setPlayback}
         scan={(doc, page, regions, index) => { setPlayback(null); setModal({ doc, page, regions, index }) }} />}
       board={preview ? <Playback preview={preview} setPreview={setPlayback} close={()=>setPlayback(null)} keep={keep} />
-        : <StudyBoard key={page} board={boardAt(book, page)} update={updateBoard}
+        : <StudyBoard key={page} board={boardAt(book, page)} update={updateBoard} allowDiagram
         onQuiz={line => setModal({ line, page })} />} />
     {modal === 'layout' && <LayoutPicker position={layout.position} enabled={enabled}
       choose={showBoard} toggle={toggleBoard} close={close} />}
@@ -255,9 +255,11 @@ export default function Reader({ shelf, showDrive, exit }) {
         update({ [key]:null })
         close()
       }} apply={(fen, orientation, changes, samples) => {
-        update({ ...changes, ['board:' + modal.page]: { ...moveBoard(boardAt(book, modal.page), { type: 'edit', fen }), orientation },
+        const board = moveBoard(boardAt(book, modal.page), { type: 'edit', fen })
+        update({ ...changes, ['board:' + modal.page]: { ...board, orientation },
           [viewKey]: { ...view, folded: false } })
-        report(samples ? '배치 저장 완료 · 이 판에서 ' + samples + '칸의 모양을 기억해요.' : '배치와 차례를 저장했어요.')
+        report((board.diagram ? '설명용 판을 저장했어요.' : '배치와 차례를 저장했어요.') +
+          (samples ? ' · 이 판에서 ' + samples + '칸의 모양을 기억해요.' : ''))
         close()
       }} />}
     {modal.line && <CreateCard board={modal.line} close={close} save={card => {

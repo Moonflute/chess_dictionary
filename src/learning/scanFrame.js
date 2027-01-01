@@ -147,11 +147,13 @@ function unshadedGrid(gray,w,h,corners) {
   const width=1-left-inset(2,b.x-a.x), height=1-top-inset(3,d.y-a.y)
   // Page thumbnails blend fine ink with white paper. On a full-size scan
   // discard the paler remnants of the grid before measuring the gutters.
-  const cutoff=Math.min(b.x-a.x,d.y-a.y)<128 ? 220 : 185
+  const span=Math.min(b.x-a.x,d.y-a.y)
+  const cutoff=span<128 ? 220 : span<224 ? 210 : 185
   const ink=(x,y)=>Math.max(0,cutoff-sample(left+x*width/8,top+y*height/8))/cutoff
   let occupied=0, total=0, across=0, down=0
-  const ranks=new Set(), files=new Set()
-  const samples=12
+  // Finer sampling keeps a thin outline (e.g. one white pawn) from
+  // disappearing between sample points on the full-size page.
+  const samples=span<128 ? 12 : 24
   for (let row=0;row<8;row++) for (let col=0;col<8;col++) {
     let mass=0
     for (let j=0;j<samples;j++) {
@@ -161,18 +163,14 @@ function unshadedGrid(gray,w,h,corners) {
       if (row) across+=ink(col+(j+.5)/samples,row)
     }
     total+=mass
-    if (mass>samples*samples*.03) {
-      occupied++
-      ranks.add(row)
-      files.add(col)
-    }
+    if (mass>samples*samples*.03) occupied++
   }
   // Empty boxes, solid illustrations, tables and ordinary text lack either
   // well separated glyphs or clear gutters in both directions.
   const mean=total/(64*samples*samples)
   const gutter=Math.max(across,down)/(56*samples)
-  if (occupied<4 || occupied>32 || ranks.size<3 || files.size<3 ||
-      total<occupied*samples*samples*.065 || gutter>mean*.42) return null
+  // A lesson may show just one piece, or an entire rank of pawns.
+  if (!occupied || total<occupied*samples*samples*.04 || gutter>mean*.42) return null
   return [point(left,top),point(left+width,top),point(left+width,top+height),point(left,top+height)]
 }
 

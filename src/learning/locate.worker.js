@@ -4,7 +4,7 @@ self.onmessage = ({ data }) => {
   const { gray, width, height, weights, multiple } = data
   if (weights) {
     const { box, tiles } = readDiagram(gray,width,height,data.region)
-    const options = scanCandidates(tiles,classifier(weights),data.samples)
+    const options = scanCandidates(tiles,classifier(weights),data.samples,{ allowDiagram:true })
     return self.postMessage({ box, options, tiles }, [tiles.buffer])
   }
   // Fractions of the untrimmed page survive zoom, trimming and the higher

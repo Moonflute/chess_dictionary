@@ -74,12 +74,12 @@ export function startingPoints(board, saved, continuation) {
     const fen = replayBoard(line).fen()
     if (!result.some(p=>p.fen===fen)) result.push({ label, fen, line })
   }
-  add('현재 위치',board)
-  saved.forEach(({ fen,orientation },i)=>{
-    if (fen) add('저장한 '+(i+1)+'번 판',{ ...startingBoard,fen,orientation })
+  if (!board.diagram) add('현재 위치',board)
+  saved.forEach(({ fen,orientation,diagram },i)=>{
+    if (fen && !diagram) add('저장한 '+(i+1)+'번 판',{ ...startingBoard,fen,orientation })
   })
   if (board.cursor) add('현재 기보 첫 위치',{ ...board, cursor:0 })
-  if (board.fen!==DEFAULT_POSITION || board.cursor) add('기본 시작 배치',startingBoard)
+  if (board.diagram || board.fen!==DEFAULT_POSITION || board.cursor) add('기본 시작 배치',startingBoard)
   return result
 }
 
