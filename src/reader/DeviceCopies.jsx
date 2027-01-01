@@ -34,10 +34,10 @@ function CacheSettings({ shelf }) {
     <label>
       <input type="checkbox" checked={!!status?.enabled} disabled={!status || busy}
         onChange={e => reset(e.target.checked)} />
-      Drive 책 빠르게 열기
+      이 기기에 캐시 유지
     </label>
-    <p>읽은 부분과 마지막 쪽 미리보기를 이 기기에 암호화해 저장해요. 최대 {cacheLimit / 1048576}MB까지 보관하고, 끄면 캐시를 지워요.</p>
-    <p>인터넷 없이 읽으려면 책을 오프라인 저장하세요.</p>
+    <p>Drive 책을 더 빨리 열 수 있도록 읽은 부분과 마지막 쪽 미리보기를 암호화해 저장해요. 끄면 캐시만 지워져요.</p>
+    <p>최대 {cacheLimit / (1024 ** 3)}GB까지 사용하고, 공간이 부족하면 오래된 캐시부터 지워요.</p>
     {status?.enabled && <div>
       <span role="status">캐시 사용량 · {status.bytes ? fileSize(status.bytes) : '0 KB'}</span>
       <button className="quiet-btn" disabled={busy || !status.bytes} onClick={() => reset(true)}>캐시 비우기</button>

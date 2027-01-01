@@ -1,22 +1,76 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { driveCache } from '../src/reader/driveCache.js'
+import { cacheLimit, driveCache } from '../src/reader/driveCache.js'
 import { Drive } from '../src/reader/drive.js'
 import { hashPdf, onlinePdf } from '../src/reader/onlinePdf.js'
 
 const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt','decrypt'])
 
-function fixture(limit) {
+function fixture(limit, entries = []) {
   const store = new Map()
-  let index = { entries: [] }
+  let index = { entries, generation: entries.length ? 'existing' : null }
   const read = async () => structuredClone(index)
   const update = async change => {
     const next = structuredClone(index)
     change(next, { put: (value, name) => store.set(name, value), delete: name => store.delete(name) })
     index = next
   }
-  return { store, disk: driveCache(key, read, name => store.get(name), update, limit) }
+  return { store, read, disk: driveCache(key, read, name => store.get(name), update, limit) }
 }
+
+test('existing caches grow beyond 64 MiB and 512 entries, up to a shared 2 GiB per device', async () => {
+  const block = 512 * 1024
+  const encrypted = block + 28
+  assert.equal(cacheLimit, 2 * 1024 ** 3)
+  // Use real encrypted chunk sizes in the index without allocating 2 GiB.
+  for (const count of [512, Math.floor(cacheLimit / encrypted)]) {
+    const entries = Array.from({ length: count }, (_, i) => ({ name: 'drive-pdf:older:' + i, bytes: encrypted }))
+    const { read, disk } = fixture(undefined, entries)
+    const book = await disk.forBook('new', block, block)
+    await book.write(0, new ArrayBuffer(block))
+    const retained = count === 512 ? count + 1 : count
+    assert.deepEqual(await disk.status(), { enabled:true, bytes:retained * encrypted })
+    const index = await read()
+    assert.equal(index.entries[0].name, count === 512 ? 'drive-pdf:older:0' : 'drive-pdf:older:1')
+    assert.equal(index.generation, 'existing')
+    assert.equal((await book.read(0)).byteLength, block)
+  }
+})
+
+test('limited browser space preserves headroom and accounts for already cached bytes', async t => {
+  const { disk } = fixture()
+  const quota = 1024 ** 3
+  const reserve = 128 * 1024 ** 2
+  let usage = quota - reserve - 32
+  t.mock.getter(globalThis, 'navigator', () => ({ storage:{ estimate: async () => ({ quota, usage }) } }))
+  await disk.reset(true)
+  const open = () => disk.forBook('book', 12, 4)
+  const book = await open()
+  const bytes = new ArrayBuffer(4)
+  await book.write(0, bytes)
+  await book.write(1, bytes)
+  assert.equal(await book.read(0), null)
+  assert.deepEqual(await book.read(1), bytes)
+  usage += 32
+  await (await open()).write(2, bytes)
+  assert.deepEqual(await (await open()).read(2), bytes)
+  usage = quota
+  await (await open()).write(1, bytes)
+  assert.deepEqual(await disk.status(), { enabled:true, bytes:0 })
+})
+
+test('unavailable estimates and an unexpected quota error do not interrupt reading', async t => {
+  const { disk, store } = fixture()
+  t.mock.getter(globalThis, 'navigator', () => ({ storage:{ estimate: async () => { throw Error('unavailable') } } }))
+  await disk.reset(true)
+  const book = await disk.forBook('book', 8, 4)
+  await book.write(0, new ArrayBuffer(4))
+  assert.equal(store.size, 1)
+  t.mock.method(store, 'set', () => { throw new DOMException('full', 'QuotaExceededError') })
+  await book.write(1, new ArrayBuffer(4))
+  assert.equal(store.size, 0)
+  assert.deepEqual(await disk.status(), { enabled:true, bytes:0 })
+})
 
 test('the device cache is opt-in, authenticated, bounded, and clearing rejects late writes', async () => {
   const { store, disk } = fixture(256)
