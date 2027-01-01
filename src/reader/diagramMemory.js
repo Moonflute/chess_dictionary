@@ -10,6 +10,7 @@ export function validDiagram(value) {
       x+size>1.001 || y+height>1.001 || !Array.isArray(samples) || samples.length>64) return false
   if (!samples.every(s => Number.isInteger(s?.tile) && s.tile>=0 && s.tile<64 &&
       typeof s.symbol==='string' && /^[.KQRBNPkqrbnp]$/.test(s.symbol) &&
+      (s.from===undefined || (typeof s.from==='string' && /^[.KQRBNPkqrbnp]$/.test(s.from))) &&
       typeof s.shape==='string' && /^[A-Za-z0-9+/]{134}==$/.test(s.shape))) return false
   try { return checkSetup(fen) === fen } catch { return false }
 }
@@ -36,13 +37,14 @@ export function pageRegions(saved, found = []) {
 
 // Limit work per classification regardless of how many pages were studied.
 export function bookSamples(book) {
-  const samples = [], counts = new Map()
+  const samples = [], shapes = new Map()
   const entries = Object.entries(book.fields).filter(([key,f])=>key.startsWith('diagram:') && f.value)
   for (const [,field] of entries.sort((a,b)=>b[1].at-a[1].at)) {
     for (const s of field.value.samples) {
-      const n = counts.get(s.symbol) || 0
-      if (n>=12) continue
-      counts.set(s.symbol,n+1)
+      const seen = shapes.get(s.symbol) || new Set()
+      if (seen.size>=12 || seen.has(s.shape)) continue
+      seen.add(s.shape)
+      shapes.set(s.symbol,seen)
       samples.push(s)
     }
   }
@@ -56,8 +58,14 @@ export function rememberDiagram(book,page,box,fen,orientation,gray,initial) {
   const samples = new Map((prior?.samples || []).map(s=>[s.tile,s]))
   for (let tile=0; tile<64; tile++) {
     const symbol = final[SQUARES[orientation==='black' ? 63-tile : tile]] || '.'
-    if ((initial[tile]?.symbol === symbol && !initial[tile].inferred) || (!initial.length && symbol === '.')) continue
-    samples.set(tile,{ tile,symbol,shape:encodeShape(gray,tile) })
+    if ((initial[tile]?.symbol === symbol && !initial[tile].inferred) || (!initial.length && symbol === '.')) {
+      // A rescan may have replaced a previous correction. Never keep a
+      // conflicting label for a tile the reader just confirmed.
+      if (samples.get(tile)?.symbol !== symbol) samples.delete(tile)
+      continue
+    }
+    const from = initial[tile]?.symbol
+    samples.set(tile,{ tile,symbol,shape:encodeShape(gray,tile), ...(from && from!==symbol && { from }) })
   }
   return { [key]:{ ...box, fen, orientation, samples:[...samples.values()] } }
 }

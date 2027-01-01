@@ -369,6 +369,8 @@ export default function PdfPane({ file, cache, retryOnline, ...props }) {
     }
   }, [file, openingPage, bookId, cache])
   if (error && file.online) return <div className="pane-status online-error" role="status">
+    {file.fromCache && snapshot?.page === locationOf(props.book).page &&
+      <img className="cached-page" src={snapshot.src} alt={snapshot.page + '쪽 미리보기'} />}
     <p>{error}</p>
     <button className="quiet-btn" disabled={retrying} onClick={reconnect}>
       <RotateCw size={16} />{retrying ? '연결 중…' : 'Drive에서 다시 읽기'}

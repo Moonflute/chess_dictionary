@@ -3,6 +3,12 @@ import { play, seek } from '../position.js'
 
 export const startingBoard = { fen: DEFAULT_POSITION, moves: [], cursor: 0, orientation: 'white' }
 
+const names = { k: '킹', q: '퀸', r: '룩', b: '비숍', n: '나이트', p: '폰' }
+export function pieceName(symbol) {
+  if (!symbol || symbol === '.') return '빈 칸'
+  return (symbol === symbol.toUpperCase() ? '백 ' : '흑 ') + names[symbol.toLowerCase()]
+}
+
 // Lines are independent of the opening database. A book can start on Black's 37th move.
 export function replayBoard({ fen, moves, cursor }) {
   const game = new Chess(fen)

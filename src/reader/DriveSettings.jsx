@@ -17,8 +17,15 @@ export function DriveButton({ shelf, onClick, compact }) {
 
 export function DriveSettings({ shelf, close, logout }) {
   const { account, config, error, syncing, synced, syncError, folder, connected, connecting, until } = shelf.state
+  const id = shelf.state.reader?.id
+  const cache = shelf.state.cacheBooks.get(id)
   const [apiKey, setKey] = useState(config.apiKey)
   return <Modal title="Google Drive" close={close}>
+    {id && (shelf.state.caching === id || cache) && <p role="status">
+      {shelf.state.caching === id ? '이 책의 남은 쪽을 기기에 저장하고 있어요.'
+        : cache?.complete ? '캐시 완료 · 이 책은 Drive 없이도 바로 열 수 있어요.'
+        : '일부 캐시 · 아직 저장되지 않은 쪽은 Drive 연결이 필요해요.'}
+    </p>}
     {connected ? <p><b>{account}</b> 계정에 연결되어 있습니다.</p>
       : <p>지금은 이 기기에 기록을 저장해요. Drive를 다시 연결하면 새 책을 받고 진도와 메모를 다른 기기와 동기화할 수 있어요.</p>}
     <p>{syncing ? '학습 기록을 동기화하고 있습니다.' : synced ? '최근 동기화 · ' + new Date(synced).toLocaleString('ko-KR')

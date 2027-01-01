@@ -5,7 +5,7 @@ import { paint } from './pdf'
 import { locatePage, newDetector, pageBox } from './diagrams'
 import { Modal } from './controls'
 import Setup from './Setup'
-import { setupFen, setupPieces } from './study'
+import { pieceName, setupFen, setupPieces } from './study'
 import { bookSamples, matchingBoard, rememberDiagram, savedBoards } from './diagramMemory'
 import { classifier, scanCandidates, grayscale, piecesFrom, readDiagram } from '../learning/recognition'
 import weights from '../learning/pieces.bin?url'
@@ -30,6 +30,12 @@ function relativeBox(canvas,box) {
     height:(box.height || box.size)/canvas.height }
 }
 
+function corrections(cells, reverse) {
+  const edits = cells.flatMap((cell,i) => cell.learned
+    ? [SQUARES[reverse ? 63-i : i] + ' ' + pieceName(cell.was) + ' → ' + pieceName(cell.symbol)] : [])
+  return edits.slice(0,2).join(' · ') + (edits.length > 2 ? ' 외 ' + (edits.length-2) + '칸' : '')
+}
+
 function Results({ options, source, box, reverse, close, apply, retry, chooseBoard, rescan, forget }) {
   const [index, choose] = useState(0)
   const [compare, toggle] = useState(false)
@@ -39,11 +45,11 @@ function Results({ options, source, box, reverse, close, apply, retry, chooseBoa
   const saved = result.saved
   return <>
     <div className="scan-choices">
-      {options.map((_,i) => <button key={i} aria-pressed={index === i} onClick={() => {
+      {options.map((option,i) => <button key={i} aria-pressed={index === i} onClick={() => {
         choose(i)
         if (matchMedia('(max-width: 759px)').matches) toggle(false)
       }}>
-        {saved ? '저장한 판' : '후보 ' + (i+1)}
+        {saved ? '저장한 판' : option.learned ? '보정 ' + option.learned + '칸' : '후보 ' + (i+1)}
       </button>)}
       {saved && <button onClick={rescan}>다시 인식</button>}
       <button aria-pressed={compare} onClick={() => toggle(!compare)}>
@@ -52,7 +58,7 @@ function Results({ options, source, box, reverse, close, apply, retry, chooseBoa
     </div>
     <p role="status">{saved ? '이 판에 저장한 배치와 차례를 불러왔어요. 수정한 뒤 다시 적용할 수 있어요.'
       : result.opening ? '시작 배치로 보여요. 주황색 칸은 모양과 위치를 보고 추정했으니 원본과 비교하세요.'
-      : result.learned ? '이 책에서 기억한 기물 모양으로 ' + result.learned + '칸을 보정했어요. 주황색 칸을 확인하세요.'
+      : result.learned ? '이 책에서 배운 모양으로 보정했어요. ' + corrections(result.cells,reverse)
       : !options.length ? '기물 수를 올바르게 읽지 못했어요. 원본을 보고 직접 배치하거나 영역을 다시 선택하세요.'
       : result.invalid ? '기물 수나 폰 위치가 맞지 않아요. 다른 후보를 고르거나 원본과 비교해 수정하세요.'
       : result.cells.some(c => c.score < .85) ? '주황색 칸은 판독이 불확실해요. 원본과 비교하고 둘 차례를 선택하세요.'
@@ -67,7 +73,7 @@ function Results({ options, source, box, reverse, close, apply, retry, chooseBoa
         const { pieces, unsure } = piecesFrom(cells, reverse)
         return <div className="scan-draft" key={i} hidden={i !== index}>
           <Setup fen={saved?.fen || setupFen(pieces,'w','')} orientation={orientation} unsure={unsure}
-            close={close} apply={fen => apply(fen,orientation)} />
+            close={close} apply={fen => apply(fen,orientation,cells)} />
         </div>
       })}
     </div>
@@ -183,13 +189,13 @@ export default function DiagramScan({ doc, page, regions = empty, index, book, c
     select({ x: clamp(a.x-(a.x>b.x?s:0),size.w-s), y:clamp(a.y-(a.y>b.y?s:0),size.h-s), size:s })
   }
   const picking = choosing && !!size
-  function confirm(fen,orientation) {
+  function confirm(fen,orientation,cells) {
     const canvas = image.current
     // Reuse the exact same aligned squares for book-specific corrections.
     const tiles = scanned.current || readDiagram(grayscale(canvas.getContext('2d')
       .getImageData(0,0,canvas.width,canvas.height)),canvas.width,canvas.height,box).tiles
-    const changes = rememberDiagram(book,page,relativeBox(canvas,box),fen,orientation,tiles,options[0]?.cells || [])
-    apply(fen,orientation,changes)
+    const changes = rememberDiagram(book,page,relativeBox(canvas,box),fen,orientation,tiles,cells)
+    apply(fen,orientation,changes,Object.values(changes)[0].samples.length)
   }
   return <Modal className="scan-modal" title={options ? (options[0]?.saved ? '저장한 배치 확인' : '인식 결과 확인') : page + (choosing ? '쪽 체스판 선택' : '쪽 체스판 인식')} close={close}>
     <div hidden={!!options}>

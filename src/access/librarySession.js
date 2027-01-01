@@ -1,5 +1,5 @@
 import { authorize, prepareLogin } from '../reader/drive.js'
-import { loginKey, openLocalLibrary, rememberedDevice, unlockStorage } from '../reader/storage.js'
+import { cacheEnabled, loginKey, openLocalLibrary, rememberedDevice, unlockStorage } from '../reader/storage.js'
 import { deviceLifetime } from './deviceSession.js'
 import { forgetSession, hasSession, logoutStamp, readSession, rememberSession } from './tabSession.js'
 
@@ -33,13 +33,19 @@ async function silentGrant(hint, valid) {
   }
 }
 
-// A live Google grant is always checked online. A remembered library can
-// also open locally after normal expiry or a temporary connection failure.
+// Device trust and Drive access are independent. A trusted device with
+// caching enabled can display its local books while Drive is verified.
 export async function resumeLibrary(stamp, stale, prepareApp) {
   const saved = await rememberedDevice(stamp)
   const inTab = hasSession()
   if (!saved && !inTab) return null
   prepareApp?.()
+  if (saved && await cacheEnabled()) {
+    const storage = await openLocalLibrary(saved)
+    if (stale()) return null
+    if (saved.until <= Date.now()) return { expired: true }
+    return { drive: null, user: saved.user, storage, until: saved.until }
+  }
   const grants = (saved?.grants && await readSession(stamp, loginKey, saved.grants)) ||
     (inTab ? await readSession(stamp, loginKey) : null)
   let local
@@ -156,7 +162,8 @@ export class LibrarySession extends EventTarget {
     if (this.closed || this.drive || !this.until || !visible()) return
     const saved = await rememberedDevice(this.stamp)
     if (!saved || this.closed) return
-    const grants = saved.grants && await readSession(this.stamp, loginKey, saved.grants)
+    const grants = (saved.grants && await readSession(this.stamp, loginKey, saved.grants)) ||
+      (hasSession() ? await readSession(this.stamp, loginKey) : null)
     const valid = () => !this.closed && !this.drive && this.until > Date.now() &&
       logoutStamp() === this.stamp && visible()
     if (!valid()) {

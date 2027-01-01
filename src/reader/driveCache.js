@@ -1,12 +1,33 @@
 import { openBytes, sealBytes } from '../access/sealed.js'
 import { pageCache } from './pageCache.js'
 
-// Unlike offline copies these entries are usable only after Drive has
-// confirmed the file is still private and its content hash still matches.
+// Cache records are encrypted with the unlocked library key. Their names
+// bind the exact file hash, size, block layout and position in the PDF.
 const MiB = 1024 * 1024
 export const cacheLimit = 2 * 1024 * MiB
 const prefix = 'drive-pdf:'
 const sizeOf = entries => entries.reduce((sum, entry) => sum + entry.bytes, 0)
+
+// Older versions kept only ranges requested by PDF.js. Recover the layout
+// from those same names without decrypting an entire book at startup.
+function cachedBooks(index) {
+  const books = new Map()
+  if (!index?.generation) return books
+  for (const { name, bytes } of index.entries) {
+    const match = /^drive-pdf:([a-f0-9]{64}):(\d+):(\d+):(\d+)$/.exec(name)
+    if (!match) continue
+    const [, hash, length, block, position] = match
+    const size = Number(length), chunkSize = Number(block), i = Number(position)
+    if (!Number.isSafeInteger(size) || size <= 0 || chunkSize !== 512 * 1024 ||
+        i * chunkSize >= size || bytes !== Math.min(chunkSize, size - i * chunkSize) + 28) continue
+    const book = books.get(hash) || { size, chunkSize, count: Math.ceil(size / chunkSize), saved: 0 }
+    if (book.size !== size) continue
+    book.saved++
+    book.complete = book.saved === book.count
+    books.set(hash, book)
+  }
+  return books
+}
 
 // Storage estimates include our existing cache. Leave room for progress,
 // notes and other origin data without reserving any actual disk space.
@@ -45,6 +66,9 @@ export function driveCache(key, readIndex, get, update, limit = cacheLimit) {
     })
   }
   return {
+    async books() {
+      return cachedBooks(await readIndex())
+    },
     async status() {
       const index = await readIndex()
       return { enabled: !!index?.generation, bytes: sizeOf(index?.entries || []) }
@@ -67,6 +91,7 @@ export function driveCache(key, readIndex, get, update, limit = cacheLimit) {
       // can proceed even while the browser is calculating origin usage.
       const budget = cacheBudget(sizeOf(index.entries), limit)
       let quotaExceeded = false
+      const writes = new Map()
       const book = prefix + hash + ':'
       const chunk = book + size + ':' + chunkSize + ':'
       const names = new Set(index.entries.filter(entry => entry.name.startsWith(book)).map(entry => entry.name))
@@ -82,7 +107,8 @@ export function driveCache(key, readIndex, get, update, limit = cacheLimit) {
       async function save(name, value) {
         const bytes = value.data.byteLength + value.iv.byteLength
         const capacity = await budget
-        if (quotaExceeded) return
+        if (quotaExceeded) return false
+        let stored = false
         try {
           await update((current, table) => {
             if (current.generation !== index.generation) return
@@ -96,8 +122,10 @@ export function driveCache(key, readIndex, get, update, limit = cacheLimit) {
             evict(entries, table, sizeOf(entries) + bytes - capacity)
             entries.push({ name, bytes })
             table.put(value, name)
+            stored = true
           })
-          if (bytes <= capacity) names.add(name)
+          if (stored) names.add(name)
+          return stored
         } catch (error) {
           if (error?.name !== 'QuotaExceededError' || quotaExceeded) throw error
           quotaExceeded = true
@@ -106,24 +134,41 @@ export function driveCache(key, readIndex, get, update, limit = cacheLimit) {
           await update((current, table) => {
             if (current.generation === index.generation) evict(current.entries, table, 16 * MiB)
           })
+          return false
         }
       }
       return {
         pageCache: pageCache(key, load, save, book + 'preview:'),
+        has: i => names.has(chunk + i),
+        async canFill() {
+          return !quotaExceeded && size + Math.ceil(size / chunkSize) * 28 <= await budget &&
+            (await readIndex())?.generation === index.generation
+        },
+        flush: () => Promise.all(writes.values()),
         async read(i) {
           try {
             const name = chunk + i
-            const record = await load(name)
-            if (!record) return null
+            const record = await get(name)
+            if (!record) {
+              names.delete(name)
+              return null
+            }
             const bytes = await openBytes(key, name, record)
-            return bytes.byteLength === Math.min(chunkSize, size - i * chunkSize) ? bytes : null
-          } catch { return null }
+            if (bytes.byteLength === Math.min(chunkSize, size - i * chunkSize)) return bytes
+            names.delete(name)
+            return null
+          } catch {
+            names.delete(chunk + i)
+            return null
+          }
         },
-        async write(i, bytes) {
-          try {
-            const name = chunk + i
-            await save(name, await sealBytes(key, name, bytes))
-          } catch { /* A full disk must not interrupt the reader. */ }
+        write(i, bytes) {
+          if (writes.has(i)) return writes.get(i)
+          const name = chunk + i
+          const saving = sealBytes(key, name, bytes).then(value => save(name, value))
+            .catch(() => false).finally(() => writes.delete(i))
+          writes.set(i, saving)
+          return saving
         },
       }
     },

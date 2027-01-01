@@ -34,6 +34,7 @@ const getSetting = key => read('settings', key)
 export const putSetting = (key, value) => run('settings', 'readwrite', get => get('settings').put(value, key))
 
 const cacheIndex = 'drivePdfCache'
+export const cacheEnabled = async () => !!(await getSetting(cacheIndex))?.generation
 function updateCache(change) {
   return run('settings', 'readwrite', get => {
     const table = get('settings')
@@ -160,7 +161,7 @@ async function loadLibrary(key, keyId) {
     books, device, apiKey: config?.apiKey, practice, folders, newBookIds,
     workbooks: await readBank('workbooks'), problemLog: await readBank('problemLog'), openingLog: await readBank('openingLog'),
     saveBank: (part, value) => enqueue(async () => putSetting(part, await sealRecord(key, part, value))),
-    pageCache: pageCache(key, getSetting, putSetting), pdfCache,
+    pageCache: pageCache(key, getSetting, putSetting), pdfCache, cacheBooks: await pdfCache.books().catch(() => new Map()),
     fileIds: await run('files', 'readonly', get => get('files').getAllKeys()),
     labels: labels && await openRecord(key, 'labels', labels),
     saveLabels: value => enqueue(async () => putSetting('shelfLabels', await sealRecord(key, 'labels', value))),

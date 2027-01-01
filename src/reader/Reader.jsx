@@ -251,10 +251,10 @@ export default function Reader({ shelf, showDrive, exit }) {
         if (!window.confirm('이 판의 저장 배치와 보정을 지울까요? 현재 체스판과 기보는 그대로 남아요.')) return
         update({ [key]:null })
         close()
-      }} apply={(fen, orientation, changes) => {
+      }} apply={(fen, orientation, changes, samples) => {
         update({ ...changes, ['board:' + modal.page]: { ...moveBoard(boardAt(book, modal.page), { type: 'edit', fen }), orientation },
           [viewKey]: { ...view, folded: false } })
-        report('배치와 차례를 저장했어요. 수정한 기물은 이 책에서 기억해요.')
+        report(samples ? '배치 저장 완료 · 이 판에서 ' + samples + '칸의 모양을 기억해요.' : '배치와 차례를 저장했어요.')
         close()
       }} />}
     {modal.line && <CreateCard board={modal.line} close={close} save={card => {

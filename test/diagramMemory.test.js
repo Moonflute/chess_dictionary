@@ -5,7 +5,7 @@ import { bookSamples, matchingBoard, pageRegions, rememberDiagram, savedBoards }
 import { patchFields, setupFen } from '../src/reader/study.js'
 import { readRecord } from '../src/reader/sync.js'
 import { scanCandidates } from '../src/learning/recognition.js'
-import { correctedCells } from '../src/learning/printStyle.js'
+import { correctedCells, descriptor } from '../src/learning/printStyle.js'
 
 const fresh = { schema:1,id:'1'.repeat(64),name:'Example',fields:{},fileId:'book',count:2 }
 const box = { x:.1,y:.2,size:.3,height:.2 }
@@ -21,6 +21,71 @@ function page(index, offset=0) {
   }
   return gray
 }
+
+// White ink on shaded squares produces both positive and negative samples.
+function printed(pawn, bishop, dx=0, dy=0, bg=165) {
+  const gray = new Uint8Array(320*320).fill(bg)
+  for (const tile of [pawn,bishop]) {
+    const offset = Math.floor(tile/8)*40*320 + (tile%8)*40
+    for (let y=1; y<36; y++) for (let x=6; x<34; x++) {
+      const w = Math.abs(x-20)
+      const head = tile===pawn ? 6-Math.hypot(w,y-14) : 8-w-Math.abs(y-11)*.78
+      const body = y>=19 ? (y>29 ? 11 : (y-19)*.4+4)-w : -1
+      const ink = Math.max(head,body)
+      if (ink>=0) gray[offset+(y+dy)*320+x+dx] = ink<2 || y>=34 ? 12 : 251
+    }
+  }
+  return gray
+}
+
+test('signed print corrections survive sync and distinguish pawns and bishops on new squares',()=>{
+  const p = SQUARES.indexOf('c3'), b = SQUARES.indexOf('e2')
+  const image = printed(p,b)
+  const position = setupFen({ ...pieces,c3:'P',e2:'B' },'b','')
+  const wrong = (p,b) => cells.map((c,i)=>({ symbol:i===p ? 'B' : i===b ? 'P' :
+    SQUARES[i]==='e8' ? 'k' : SQUARES[i]==='e1' ? 'K' : '.', score:.99 }))
+  const patch = rememberDiagram(fresh,1,box,position,'white',image,wrong(p,b))
+  const restored = readRecord(JSON.parse(JSON.stringify(patchFields(fresh,patch))),fresh.id)
+  const samples = bookSamples(restored)
+  assert.equal(samples.length,2)
+  for (const s of samples) {
+    assert.equal(s.from,s.symbol==='P' ? 'B' : 'P')
+    const raw = descriptor(image,s.tile)
+    assert.ok(raw.some(n=>n<0) && raw.some(n=>n>0))
+    assert.deepEqual(Int8Array.from(atob(s.shape),c=>c.charCodeAt(0)),raw)
+  }
+  const a = SQUARES.indexOf('a4'), d = SQUARES.indexOf('d5')
+  for (const next of [printed(a,d),printed(a,d,2,-1,175),printed(a,d,2,-1,195)]) {
+    let i=0
+    const draft = wrong(a,d)
+    const [learned, original] = scanCandidates(next,()=>draft[i++%64],samples)
+    assert.equal(learned.learned,2)
+    assert.equal(learned.cells[a].symbol,'P')
+    assert.equal(learned.cells[a].was,'B')
+    assert.equal(learned.cells[d].symbol,'B')
+    assert.equal(learned.cells[d].was,'P')
+    assert.equal(original.cells[a].symbol,'B')
+    assert.equal(original.cells[d].symbol,'P')
+    assert.deepEqual(correctedCells(next,draft,bookSamples(fresh)),draft)
+  }
+  // A prior correction is not a general instruction to swap every P/B.
+  const draft = wrong(a,d)
+  const legacy = samples.map(({ symbol,shape,tile })=>({ symbol,shape,tile }))
+  assert.equal(correctedCells(printed(a,d),draft,legacy)[a].symbol,'P')
+  assert.deepEqual(correctedCells(printed(a,d,2,-1,195),draft,legacy),draft)
+  assert.deepEqual(correctedCells(printed(d,a),draft,samples),draft)
+  assert.deepEqual(correctedCells(printed(a,d,2,-1,245),draft,samples),draft)
+})
+
+test('confirming a new reading removes obsolete labels without teaching other candidates',()=>{
+  const original = patchFields(fresh,rememberDiagram(fresh,1,box,fen,'white',page(tile),cells))
+  const duplicate = patchFields(original,rememberDiagram(original,2,box,fen,'white',page(tile),cells))
+  assert.equal(bookSamples(duplicate).length,1)
+  const bishop = setupFen({ ...pieces,c3:'B' },'b','')
+  const updated = patchFields(original,rememberDiagram(original,1,box,bishop,'white',page(tile),cells))
+  assert.equal(bookSamples(updated).length,0)
+  assert.equal(savedBoards(updated,1)[0].fen,bishop)
+})
 
 test('a confirmed diagram remembers only corrections and ranks a matching glyph on a later page',()=>{
   const changes = rememberDiagram(fresh,1,box,fen,'white',page(tile),cells)
@@ -74,7 +139,8 @@ test('confirming a suggested starting array teaches only the inferred shapes in 
 test('bad Drive records cannot supply out-of-page crops, invalid samples or impossible positions',()=>{
   const [value] = Object.values(rememberDiagram(fresh,1,box,fen,'white',page(tile),cells))
   for (const patch of [{ x:1 },{ height:-1 },{ orientation:'any' },{ fen:'8/8/8/8/8/8/8/8 w - - 0 1' },
-    { samples:[{ tile:1,shape:'bad',symbol:'N' }] }, { samples:Array(65).fill(value.samples[0]) }]) {
+    { samples:[{ tile:1,shape:'bad',symbol:'N' }] }, { samples:[{ ...value.samples[0],from:'wrong' }] },
+    { samples:Array(65).fill(value.samples[0]) }]) {
     const invalid = patchFields(fresh,{ 'diagram:1:bad':{ ...value,...patch },'diagram:3:test':value })
     assert.deepEqual(readRecord(invalid,fresh.id).fields,{})
   }

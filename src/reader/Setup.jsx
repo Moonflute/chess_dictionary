@@ -5,11 +5,9 @@ import { boardProps } from '../themes/looks'
 import Piece from '../themes/Piece'
 import { Check, Eraser, Settings2, Undo2, X } from 'lucide-react'
 import { boardSquares, squareAt } from '../boardMoves'
-import { checkSetup, placePiece, setupFen, setupPieces } from './study'
+import { checkSetup, pieceName, placePiece, setupFen, setupPieces } from './study'
 import { Modal, Tool } from './controls'
 
-const names = { k: '킹', q: '퀸', r: '룩', b: '비숍', n: '나이트', p: '폰' }
-const name = symbol => symbol ? (symbol === symbol.toUpperCase() ? '백 ' : '흑 ') + names[symbol.toLowerCase()] : '빈 칸'
 function Shape({ symbol }) {
   return <Piece color={symbol === symbol.toUpperCase() ? 'w' : 'b'} type={symbol.toLowerCase()} />
 }
@@ -151,7 +149,7 @@ export default function Setup({ fen, orientation, apply, close, unsure = [] }) {
           className={['square', (i + Math.floor(i / 8)) % 2 ? 'dark' : 'light',
             pieces[s] && 'own', drag?.from === s && 'ghost', drag?.to === s && 'over'].filter(Boolean).join(' ')}
           data-uncertain={(unsure.includes(s) && original[s] === pieces[s]) || undefined}
-          aria-label={s + ' ' + name(pieces[s])} {...gestures(pieces[s], s)}>
+          aria-label={s + ' ' + pieceName(pieces[s])} {...gestures(pieces[s], s)}>
           {pieces[s] && <Shape symbol={pieces[s]} />}
           {i % 8 === 0 && <span className="rank">{s[1]}</span>}
           {i >= 56 && <span className="file">{s[0]}</span>}
@@ -164,7 +162,7 @@ export default function Setup({ fen, orientation, apply, close, unsure = [] }) {
       {error && <button className="floating-message" role="alert" onClick={() => report('')}>{error}</button>}
     </div>
     <div className="palette" role="group" aria-label="기물 선택">
-      {'KQRBNPkqrbnp'.split('').map(s => <button key={s} aria-pressed={selected === s} aria-label={name(s)}
+      {'KQRBNPkqrbnp'.split('').map(s => <button key={s} aria-pressed={selected === s} aria-label={pieceName(s)}
         {...gestures(s)}><Shape symbol={s} /></button>)}
       <Tool label="기물 지우기" icon={Eraser} aria-pressed={!selected} data-erase-piece="" data-over={drag?.erase || undefined}
         ref={touchButton} onClick={() => tap('')} />

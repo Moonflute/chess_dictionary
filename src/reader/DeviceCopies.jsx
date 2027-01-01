@@ -21,8 +21,7 @@ function CacheSettings({ shelf }) {
     report('')
     show({ ...status, enabled })
     try {
-      await cache.reset(enabled)
-      shelf.pdfMemory.clear()
+      await shelf.resetCache(enabled)
       show({ enabled, bytes: 0 })
     } catch {
       show(status)
@@ -36,8 +35,8 @@ function CacheSettings({ shelf }) {
         onChange={e => reset(e.target.checked)} />
       이 기기에 캐시 유지
     </label>
-    <p>Drive 책을 더 빨리 열 수 있도록 읽은 부분과 마지막 쪽 미리보기를 암호화해 저장해요. 끄면 캐시만 지워져요.</p>
-    <p>최대 {cacheLimit / (1024 ** 3)}GB까지 사용하고, 공간이 부족하면 오래된 캐시부터 지워요.</p>
+    <p>열어 본 Drive 책은 읽는 동안 나머지 쪽도 내려받아 암호화해요. ‘캐시 완료’가 표시되면 Drive 연결 없이 바로 열 수 있어요.</p>
+    <p>최대 {cacheLimit / (1024 ** 3)}GB까지 보관하고 공간이 부족하면 오래된 캐시부터 지워요. 끄면 캐시만 지워져요.</p>
     {status?.enabled && <div>
       <span role="status">캐시 사용량 · {status.bytes ? fileSize(status.bytes) : '0 KB'}</span>
       <button className="quiet-btn" disabled={busy || !status.bytes} onClick={() => reset(true)}>캐시 비우기</button>

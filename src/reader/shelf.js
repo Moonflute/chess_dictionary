@@ -9,7 +9,7 @@ import { samples } from './samples.js'
 import { locationOf, pageChange, patchFields, startingBoard, titleOf, valueOf } from './study.js'
 import { labelKey, mergeLabels, withLabels } from './organization.js'
 import { downloadBatch, downloadRows } from './bulk.js'
-import { onlinePdf } from './onlinePdf.js'
+import { cachedPdf, onlinePdf } from './onlinePdf.js'
 
 // Drive can omit checksums in a folder listing. Once two downloads have
 // proved identical, remember both IDs locally even on later index refreshes.
@@ -28,8 +28,10 @@ export class Shelf {
     this.device = storage.device
     this.cached = new Set(storage.fileIds)
     this.pdfMemory = new Map()
+    this.cacheQueue = new Map()
     const labels = storage.labels?.values || {}
     this.state = {
+      cacheBooks: storage.cacheBooks || new Map(), caching: null,
       workbooks: storage.workbooks || emptyIndex(), problemLog: storage.problemLog || emptyIndex(), openingLog: storage.openingLog || emptyIndex(),
       labels, labelsDirty: storage.labels?.dirty || false,
       catalog: null, catalogBusy: '', catalogError: '',
@@ -62,17 +64,25 @@ export class Shelf {
     const { drive, until, warning } = this.session
     const changed = drive !== this.drive
     this.drive = drive
-    if (!drive) this.pdfMemory.clear()
+    if (!drive) {
+      this.pdfMemory.clear()
+      // Pending downloads must never reuse a closed Drive session.
+      for (const id of this.cacheQueue.keys()) this.cacheQueue.set(id, null)
+    }
     this.set({ until, connected: !!drive?.token, error: warning || '',
       ...(changed && { syncing: false, syncError: '', folderError: '', checkingFolders: false }) })
     if (changed && drive) {
       this.autoTried = false
       this.studyPack()
       this.refreshLibrary()
+      this.fillNext()
+    } else if (changed && this.state.reader?.file.pageCache) {
+      this.refreshLibrary()
     }
   }
   reconnect = () => this.connectDrive('manual')
-  canRestore = () => this.inLibrary && navigator.onLine && !document.hidden && !document.querySelector('dialog[open]')
+  canRestore = () => navigator.onLine && !document.hidden &&
+    (!!this.state.reader?.file.pageCache || (this.inLibrary && !document.querySelector('dialog[open]')))
   connectDrive(mode) {
     if (!this.connection) this.connection = this.tryConnection(mode).finally(() => {
       this.connection = null
@@ -188,6 +198,7 @@ export class Shelf {
     const book = known || { ...info, name: name.replace(/\.pdf$/i, '') || '제목 없음', fields: {} }
     const next = { ...patchFields(includeSource(book, fileId), { hidden: false }), bytes: file.size, dirty: true }
     // Commit the PDF and its metadata atomically before advertising it on the shelf.
+    this.stopCache(next.id)
     try { await this.storage.saveBook(next, file) }
     catch { throw Error('PDF를 기기에 저장할 수 없습니다. 브라우저 저장 공간을 확인하세요.') }
     this.cached.add(next.id)
@@ -282,6 +293,7 @@ export class Shelf {
     const book = withLabels(known ? { ...includeSource(known, fileId), cover: info.cover, bytes: file.size }
       : { ...info, name, fileId, parent, bytes: file.size, fields: {}, dirty: direct }, this.state.labels)
     report?.({ phase: '기기에 저장 중', received: file.size, bytes: file.size })
+    this.stopCache(book.id)
     try { await this.storage.saveBook(book, file) }
     catch { throw Object.assign(Error('PDF를 저장하지 못했어요. 기기 저장 공간을 확인하세요.'), { stopBatch: true }) }
     this.cached.add(book.id)
@@ -315,6 +327,7 @@ export class Shelf {
     if (!ids.length) return 0
     await this.storage.removeCopies(ids)
     this.pdfMemory.clear()
+    await this.refreshCache()
     for (const id of ids) this.cached.delete(id)
     this.set({ message: '이 기기에서 PDF ' + ids.length + '권을 삭제했어요. Drive 원본과 학습 기록은 그대로예요.' })
     return ids.length
@@ -354,6 +367,77 @@ export class Shelf {
     return this.state.folders.flatMap(f => f.files).find(f => f.fileId === book.fileId)?.parent || book.parent
   }
 
+  async refreshCache() {
+    if (!this.storage.pdfCache) return
+    try {
+      const cacheBooks = await this.storage.pdfCache.books()
+      this.set({ cacheBooks })
+      return cacheBooks
+    } catch { /* Unavailable cache storage must not block a Drive read. */ }
+  }
+
+  stopCache(id) {
+    if (id) this.cacheQueue.delete(id)
+    else this.cacheQueue.clear()
+    if (!id || this.state.caching === id) this.cacheTask?.abort()
+  }
+
+  async resetCache(enabled) {
+    this.stopCache()
+    await this.storage.pdfCache.reset(enabled)
+    this.pdfMemory.clear()
+    this.set({ cacheBooks: new Map() })
+  }
+
+  // Keep completing opened books when the reader returns to the shelf.
+  // Never start a download for a book the user has only seen in the index.
+  queueCache(id, file) {
+    if (!file.fill || this.cached.has(id) || this.state.caching === id) return
+    this.cacheQueue.set(id, file)
+    this.fillNext()
+  }
+
+  async fillNext() {
+    if (this.cacheTask || !this.cacheQueue.size || !this.drive?.token || !navigator.onLine) return
+    const drive = this.drive
+    const [id, file] = this.cacheQueue.entries().next().value
+    this.cacheQueue.delete(id)
+    const task = this.cacheTask = new AbortController()
+    this.set({ caching: id })
+    try {
+      // Give the current page priority over the remaining PDF.
+      await new Promise(resolve => setTimeout(resolve, 600))
+      task.signal.throwIfAborted()
+      const source = file || await this.localPdf(this.find(id))
+      await source?.fill?.(task.signal)
+    } catch {
+      // Resume the same book on a network/session change. Do not loop on
+      // permission, content, storage or other persistent failures.
+      if (!task.signal.aborted && (!navigator.onLine || this.drive !== drive)) this.cacheQueue.set(id, null)
+    }
+    finally {
+      await this.refreshCache()
+      this.cacheTask = null
+      this.set({ caching: null })
+      this.fillNext()
+    }
+  }
+
+  async localPdf(book) {
+    const layout = (await this.refreshCache())?.get(book.id)
+    if (!layout) return null
+    return cachedPdf(this.storage.pdfCache, book.id, layout, async signal => {
+      // Only a missing range may wait for an already running reconnection.
+      if (!this.drive && this.connection) await this.connection
+      signal?.throwIfAborted()
+      const parent = this.parentOf(book)
+      const drive = parent ? this.drive?.folderReader : this.drive
+      if (!drive?.token || !navigator.onLine) throw Error('이 부분은 아직 저장되지 않았어요. Drive를 연결해 주세요.')
+      return onlinePdf(drive, book.fileId, parent, book.id, signal,
+        { disk: this.storage.pdfCache, memory: this.pdfMemory })
+    }).catch(() => null)
+  }
+
   async retryOnline(signal) {
     const reader = this.state.reader
     const book = this.find(reader.id)
@@ -363,7 +447,10 @@ export class Shelf {
     if (parent) await this.drive.connectFolder()
     signal.throwIfAborted()
     const { file } = await this.onlineBook({ ...book, parent, hash: book.id }, signal, true)
-    if (this.state.reader === reader) this.set({ reader: { ...reader, file, attempt: (reader.attempt || 0) + 1 } })
+    if (this.state.reader === reader) {
+      this.set({ reader: { ...reader, file, attempt: (reader.attempt || 0) + 1 } })
+      this.queueCache(book.id, file)
+    }
   }
 
   async open(id, allowFolder = false, targetPage) {
@@ -380,13 +467,14 @@ export class Shelf {
       } else {
         // Keep the book click's user activation for GIS, especially in Safari.
         // Local books must never wait on Google or trigger an OAuth popup.
-        const onlineOnly = book.fileId && !this.cached.has(id) && !this.drive && this.session.until && navigator.onLine
+        if (!book.linked && book.fileId && !this.cached.has(id)) file = await this.localPdf(book)
+        const onlineOnly = !file && book.fileId && !this.cached.has(id) && !this.drive && this.session.until && navigator.onLine
         if (onlineOnly) {
           this.set({ busy: 'Drive에 연결하는 중…', cancelOpen: () => task.abort() })
           await this.connectDrive('book')
           task.signal.throwIfAborted()
         }
-        file = book.linked ? null : await this.storage.getFile(id, { forReading: true })
+        if (!file && !book.linked) file = await this.storage.getFile(id, { forReading: true })
         if (!file) {
           this.cached.delete(id)
           const parent = this.parentOf(book)
@@ -396,13 +484,19 @@ export class Shelf {
           const loaded = await this.onlineBook({ ...book, parent, hash: book.linked ? book.hash : book.id }, task.signal, true)
           id = loaded.book.id
           file = loaded.file
-        } else this.cached.add(id)
+        } else if (!file.fromCache) this.cached.add(id)
       }
       const latest = this.find(id)
       const current = targetPage && targetPage <= latest.count ? { page: targetPage, offset: 0 } : locationOf(latest)
       const key = 'board:' + current.page
-      this.change(id, { current, ...(valueOf(latest, 'boardEnabled') !== false && !valueOf(latest, key) && { [key]: startingBoard }) })
+      // A local reopen must not timestamp the old reading point over
+      // a newer position still arriving from another device.
+      if (!file.fromCache || targetPage || !valueOf(latest, 'current')) {
+        this.change(id, { current, ...(valueOf(latest, 'boardEnabled') !== false && !valueOf(latest, key) && { [key]: startingBoard }) })
+      }
       this.set({ reader: { id, file } })
+      this.queueCache(id, file)
+      if (file.fromCache && !this.drive) this.refreshLibrary()
     } catch (error) {
       if (!task.signal.aborted) this.set({ error: error instanceof TypeError
         ? 'Drive에 연결할 수 없어요. 인터넷 연결을 확인하고 다시 열어 주세요.' : error.message })
@@ -418,6 +512,7 @@ export class Shelf {
   visitLibrary() {
     this.inLibrary = true
     this.autoTried = false
+    this.refreshCache()
     this.refreshLibrary()
     return () => { this.inLibrary = false }
   }
@@ -493,9 +588,10 @@ export class Shelf {
     if (this.drive !== this.session.drive) this.sessionChanged()
     this.studyPack()
     const resume = event => {
-      if (document.hidden) return
       if (event.type === 'online') this.autoTried = false
-      if (this.inLibrary && !this.state.busy && !document.querySelector('dialog[open]')) this.refreshLibrary()
+      if (document.hidden) return
+      this.fillNext()
+      if (this.canRestore() && !this.state.busy) this.refreshLibrary()
       else this.sync()
     }
     const options = { signal: events.signal }
@@ -508,6 +604,7 @@ export class Shelf {
       clearTimeout(this.timer)
       clearInterval(interval)
       events.abort()
+      this.stopCache()
       this.state.cancelOpen?.()
       this.state.reader?.file.prepared?.destroy()?.catch(() => {})
     }

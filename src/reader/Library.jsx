@@ -171,6 +171,9 @@ export default function Library({ shelf, showDrive, showBank }) {
   const featured = recent || books.find(book => !book.sample && !valueOf(book, 'hidden')) ||
     books.find(book => !valueOf(book, 'hidden'))
   function renderBook(book) {
+    const cache = shelf.state.cacheBooks.get(book.id)
+    const source = book.sample ? '예제' : shelf.cached.has(book.id) ? book.fileId ? '오프라인' : '기기 저장'
+      : shelf.state.caching === book.id ? '캐시 중' : cache?.complete ? '캐시 완료' : cache ? '일부 캐시' : 'Drive'
     return <article key={book.id}>
       <button className="open-book" disabled={!!handling} onClick={() => openBook(book.id)} aria-label={titleOf(book) + ' 열기'}>
         <Cover book={book} />
@@ -181,7 +184,7 @@ export default function Library({ shelf, showDrive, showBank }) {
           <div>
             {entriesFor(book).some(row => row.mark) && <Bookmark size={14} fill="currentColor" />}
             {arrivals.has(book.fileId) && <em>새 책</em>}
-            {book.sample ? '예제' : shelf.cached.has(book.id) ? book.fileId ? '오프라인' : '기기 저장' : 'Drive'} · {book.linked
+            {source} · {book.linked
               ? fileSize(book.bytes)
               : <>{!!lastRead(book) && locationOf(book).page + ' / '}{book.count}쪽</>}
             {lastRead(book) > 0 && <b>{progress(book)}%</b>}
@@ -251,7 +254,7 @@ export default function Library({ shelf, showDrive, showBank }) {
           <Tool label="시리즈 보기" icon={LibraryBig} aria-pressed={layout === 'series'} onClick={() => layoutTo('series')} />
         </div>
       </div>
-      {books.some(book => book.fileId) && <div className="shelf-downloads">
+      <div className="shelf-downloads">
         {pending.length > 0 && <button disabled={!!handling || connecting} aria-haspopup="dialog"
           onClick={() => showDownloads(new Set(pending.map(row => row.fileId)))}>
           <Download size={16} />오프라인 저장
@@ -259,7 +262,7 @@ export default function Library({ shelf, showDrive, showBank }) {
         <button disabled={!!handling} aria-haspopup="dialog" onClick={() => showRemoval('all')}>
           <HardDrive size={16} />저장 관리 {copies.length > 0 && <b>{copies.length}권</b>}
         </button>
-      </div>}
+      </div>
       {layout === 'series'
         ? <Series shelf={shelf} books={books} filtered={filtered} renderBook={renderBook} searching={!!query.trim()} />
         : <div className={'book-list ' + layout}>{filtered.map(renderBook)}</div>}
