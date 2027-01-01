@@ -269,7 +269,8 @@ export default function Library({ shelf, showDrive, showBank }) {
       {!busy && <Tool label="알림 닫기" icon={X} onClick={() => shelf.set({ message: '' })} />}</div>}
     {menu && <BookOptions shelf={shelf} book={menu} manage={manageBook} close={() => showMenu(null)}
       convert={() => { convertBook(menu); showMenu(null) }} />}
-    {workbook && <ImportBook shelf={shelf} book={workbook} close={() => convertBook(null)} showBank={showBank} />}
+    {workbook && <ImportBook shelf={shelf} book={workbook} close={() => convertBook(null)}
+      manage={id => showBank(id,true)} showBank={showBank} />}
     {download && <BulkImport shelf={shelf} downloadIds={download} close={() => showDownloads(null)} />}
     {remove && <DeviceCopies shelf={shelf} single={remove === 'all' ? null : remove} close={() => showRemoval(null)} />}
     {importing && <DriveImport shelf={shelf} close={() => showImport(false)} settings={showDrive}

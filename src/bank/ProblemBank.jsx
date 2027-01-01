@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, ChevronLeft, ChevronRight, LibraryBig, Puzzle, Search, Shuffle, Star } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, LibraryBig, Puzzle, ScanLine, Search, Shuffle, Star } from 'lucide-react'
 import { Modal, Tool } from '../reader/controls'
 import { changeProblem, levels, problems, selfCheck } from './store'
 import Problem from './Problem'
+import Conversions from './Conversions'
 import './bank.css'
 
 const labels = { all:'전체', new:'미풀이', wrong:'오답', right:'정답', revealed:'정답 열람', star:'즐겨찾기', manual:'직접 채점', review:'검토 필요' }
@@ -12,9 +13,9 @@ const stateOf = row => row.review && row.status==='new' ? (selfCheck(row) ? 'man
 const choose = rows => rows[Math.floor(Math.random()*rows.length)]
 const initial = { book:'', level:'', topic:'', query:'', state:'all', page:0 }
 
-function ProblemList({ shelf, rows, initialBook, source, analyze }) {
+function ProblemList({ shelf, rows, initialBook, initialProblem, manage, source, analyze }) {
   const [filters,set] = useState({ ...initial, book:initialBook })
-  const [key,open] = useState('')
+  const [key,open] = useState(initialProblem)
   const update = patch => set({ ...filters,page:0,...patch })
   const { book, level, topic, query, state, page } = filters
   const books = new Map(rows.map(r => [r.bookId,r.title]))
@@ -46,6 +47,7 @@ function ProblemList({ shelf, rows, initialBook, source, analyze }) {
     <div className="bank-heading">
       <div><h1>문제은행</h1><p>{books.size}권에서 모은 {format(rows.length)}문제</p></div>
       <div>
+        <button className="quiet-btn" onClick={() => manage(book)}><ScanLine size={16} />변환 관리</button>
         <button className="quiet-btn" disabled={!playable.length} onClick={() => open(choose(playable).key)}><Shuffle size={16} />무작위</button>
         <button className="forest-btn" disabled={!playable.length} onClick={() => open((playable.find(r => r.status==='new') || playable[0]).key)}>문제 풀기<ArrowRight size={16} /></button>
       </div>
@@ -74,7 +76,7 @@ function ProblemList({ shelf, rows, initialBook, source, analyze }) {
           <button onClick={() => open(r.key)}>
             <span className="bank-number">#{r.number}<small>{r.id}</small></span>
             <span className="bank-title"><strong>{r.topic} · {r.fen.split(' ')[1]==='b'?'흑':'백'} 차례</strong>
-              <small>{r.title} · {r.page}쪽</small></span>
+              <small>{r.review && !selfCheck(r) && r.review+' · '}{r.title} · {r.page}쪽</small></span>
             <span className="bank-level">{r.level}</span>
             <span className={'bank-badge '+stateOf(r)}>{labels[stateOf(r)]}</span>
           </button>
@@ -94,12 +96,21 @@ function ProblemList({ shelf, rows, initialBook, source, analyze }) {
   </>
 }
 
-export default function ProblemBank({ shelf, initialBook, source, library, analyze }) {
+export default function ProblemBank({ shelf, initialBook, initialProblem, management, source, library, analyze }) {
+  const [view,show] = useState({ book:initialBook, management, key:initialProblem })
+  function switchView(book,management) {
+    show({book,management,key:''})
+    window.scrollTo(0,0)
+  }
   const { workbooks,problemLog,books } = shelf.state
   const rows = useMemo(() => problems(workbooks.fields,problemLog.fields,books)
     .map((r,order) => ({ ...r,order })),[workbooks.fields,problemLog.fields,books])
   return <main className="library-view bank-view"><div className="shelf-content">
-    {rows.length ? <ProblemList shelf={shelf} rows={rows} initialBook={initialBook} source={source} analyze={analyze} />
+    {rows.length ? view.management
+      ? <Conversions shelf={shelf} rows={rows} initialBook={view.book} labels={labels} source={source} analyze={analyze}
+          open={id => switchView(id,false)} />
+      : <ProblemList shelf={shelf} rows={rows} initialBook={view.book} initialProblem={view.key} source={source}
+          analyze={analyze} manage={id => switchView(id,true)} />
       : <><h1>문제은행</h1><div className="bank-empty">
         <Puzzle size={38} strokeWidth={1.5} />
         <h2>책 속 문제를 한곳에서 풀어보세요</h2>

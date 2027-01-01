@@ -41,19 +41,31 @@ export function cardsFor(books) {
   return cards.sort((a,b) => a.due - b.due || b.created - a.created)
 }
 
-export function monthStats(books, month) {
+export function monthStats(books, month, bank = [], openings = []) {
   const days = {}
   const pages = new Set()
-  const get = day => days[day] ??= { seconds: 0, pages: new Set(), solved: 0, correct: 0 }
+  const activity = [], reading = new Map()
+  const get = day => days[day] ??= { seconds:0, pages:new Set(), solved:0, correct:0,
+    bank:0, wins:0, revealed:0, rounds:0, moves:0, first:0, views:0 }
   for (const book of books) {
     for (const [key, { value, at }] of Object.entries(book.fields)) {
-      const [type, date] = key.split(':')
+      const [type, date,id] = key.split(':')
       if (type === 'activity' && date.startsWith(month + '-')) {
         const item = get(date)
         item.seconds += value.seconds
+        const ref = book.id+'/'+date
+        if (!reading.has(ref)) reading.set(ref,{ key:ref, type:'reading',bookId:book.id, title:titleOf(book),
+          day:date, at:0, seconds:0, pages:new Set() })
+        const session = reading.get(ref)
+        session.seconds += value.seconds
+        if (at >= session.at) {
+          session.at = at
+          session.page = value.pages.at(-1) || session.page || 1
+        }
         for (const page of value.pages) {
           pages.add(book.id + '/' + page)
           item.pages.add(book.id + '/' + page)
+          session.pages.add(page)
         }
       }
       if (type === 'answer') {
@@ -61,12 +73,40 @@ export function monthStats(books, month) {
         if (day.startsWith(month + '-')) {
           get(day).solved++
           if (value) get(day).correct++
+          const quiz = book.fields['quiz:'+date+':'+id]?.value
+          activity.push({ key:book.id+'/'+key, type:'review', day,at,bookId:book.id,page:Number(date),
+            title:titleOf(book), id:quiz && id,prompt:quiz?.prompt,value })
         }
       }
     }
   }
+  activity.push(...reading.values())
+  for (const event of bank) {
+    const day = dayKey(new Date(event.at))
+    if (!day.startsWith(month+'-')) continue
+    const stats = get(day)
+    if (event.value==='revealed') stats.revealed++
+    else {
+      stats.bank++
+      if (event.value==='right') stats.wins++
+    }
+    activity.push({ ...event,day })
+  }
+  for (const event of openings) {
+    if (!event.day.startsWith(month+'-')) continue
+    const stats = get(event.day)
+    if (event.total) {
+      stats.rounds++
+      stats.moves += event.total
+      stats.first += event.correct
+    } else stats.views++
+    activity.push({ ...event,type:'opening' })
+  }
+  activity.sort((a,b) => b.day.localeCompare(a.day) || b.at-a.at)
   const sum = k => Object.values(days).reduce((n, item) => n + item[k], 0)
-  return { days, pages: pages.size, seconds: sum('seconds'), correct: sum('correct'), solved: sum('solved') }
+  return { days, pages:pages.size, seconds:sum('seconds'), correct:sum('correct'), solved:sum('solved'),
+    bank:sum('bank'), wins:sum('wins'), revealed:sum('revealed'), rounds:sum('rounds'), moves:sum('moves'),
+    first:sum('first'), views:sum('views'), activity }
 }
 
 // One counter per device/day. Flush changes on page exit and periodically,

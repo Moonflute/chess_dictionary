@@ -79,7 +79,8 @@ dialog.bank-solve { width:min(900px,96vw); max-height:94dvh }
   .bank-title small { grid-area:book; margin:0 }
   .bank-number small { grid-area:id; margin:0; font-size:11px }
   .bank-title strong { grid-area:topic }
-  .bank-badge { grid-area:badge; font-size:11px; padding:4px 7px }
+  .bank-item .bank-badge { grid-area:badge }
+  .bank-badge { font-size:11px; padding:4px 7px }
   .bank-level { display:none }
   .bank-layout { grid-template-columns:minmax(0,1fr); gap:4px }
   .bank-solve .modal-body { padding:10px 14px 18px }
@@ -92,4 +93,67 @@ dialog.bank-solve { width:min(900px,96vw); max-height:94dvh }
   .bank-heading > div:last-child { width:100% }
   .bank-heading button { flex:1 }
   .bank-actions .quiet-btn { padding:0 5px; gap:4px; font-size:13px }
+}
+
+/* Conversion reports use the same widths and buttons as the problem list. */
+.conversion-view { max-width:900px; margin:auto }
+.conversion-top, .conversion-actions, .conversion-actions > div, .conversion-tools,
+.conversion-row, .conversion-summary > div:first-child { display:flex; align-items:center; gap:10px }
+.conversion-top { margin-bottom:22px; gap:18px }
+.conversion-top h1 { margin:0 }
+.conversion-name { font-size:18px; line-height:1.45; margin:22px 0 12px; overflow-wrap:anywhere }
+.conversion-summary > div:first-child { justify-content:space-between; flex-wrap:wrap }
+.conversion-summary h2 { display:flex; align-items:center; gap:10px; font-size:16px }
+.conversion-summary b { font-size:28px; font-variant-numeric:tabular-nums }
+.conversion-summary span { font-size:14px }
+.conversion-summary p { font-size:13px }
+.conversion-meter { display:flex; gap:2px; height:12px; border-radius:20px; overflow:hidden; margin:14px 0 18px }
+.conversion-summary .ok { background:#236451 }
+.conversion-summary .fixed { background:#89b09a }
+.conversion-summary .manual { background:#748eaf }
+.conversion-summary .issue { background:#d49a45 }
+.conversion-counts { display:grid; grid-template-columns:repeat(4,1fr); gap:12px 24px }
+.conversion-counts span { display:flex; gap:6px; align-items:center }
+.conversion-counts i { width:10px; height:10px; border-radius:50% }
+.conversion-counts strong { margin-left:auto; font-size:16px; font-variant-numeric:tabular-nums }
+.conversion-book, .conversion-row button {
+  display:grid; width:100%; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center;
+  text-align:left; gap:16px; padding:19px 22px; line-height:1.5; font-size:15px
+}
+.conversion-book:hover, .conversion-row:hover { background:#eef4ec }
+.conversion-book + .conversion-book, .conversion-row + .conversion-row { border-top:1px solid var(--line) }
+.conversion-book strong { display:block; color:var(--deep) }
+.conversion-book b { font-size:19px }
+.conversion-book small, .conversion-row small { display:block; margin-top:4px; font-size:13px; color:var(--sub) }
+.conversion-row { padding-inline:10px 18px }
+.conversion-row button { grid-template-columns:minmax(0,1fr) auto auto; padding:14px 0; font-size:14px; gap:9px }
+.conversion-row strong { font-size:16px; margin-right:7px }
+.conversion-actions, .conversion-tools { justify-content:space-between; flex-wrap:wrap; font-size:13px; color:var(--sub); margin-top:14px }
+.conversion-actions button { padding:0 12px; min-height:36px; font-size:13px }
+.conversion-reasons { margin:24px 0 12px }
+.conversion-reasons button { font-size:13px; padding:7px 11px }
+.conversion-tools { margin-bottom:12px; border-top:1px solid var(--line); padding-top:14px }
+.conversion-tools label, .conversion-row label { display:flex; align-items:center; gap:6px; min-height:44px; color:var(--forest); cursor:pointer }
+.conversion-row label { padding-inline:8px }
+.conversion-tools input, .conversion-row input { width:18px; height:18px; margin:0; accent-color:var(--forest) }
+.conversion-clear { padding:30px 0; display:flex; align-items:center; justify-content:center; gap:8px; font-size:15px }
+@media (max-width:760px) {
+  .bank-heading > div:last-child { flex-wrap:wrap }
+  .bank-heading button { padding-inline:9px; gap:5px }
+  .conversion-counts { grid-template-columns:repeat(2,1fr) }
+  .conversion-book { gap:9px; padding:15px; grid-template-columns:minmax(0,1fr) auto auto }
+  .conversion-book svg:first-child { display:none }
+  .conversion-row { padding-inline:4px 9px; gap:4px }
+  .conversion-row button { gap:4px; font-size:12px }
+  .conversion-row strong { font-size:14px; margin-right:3px }
+  .conversion-row small { font-size:11px; overflow-wrap:anywhere }
+  .conversion-tools .forest-btn { padding:0 10px; font-size:13px }
+}
+@media (max-width:380px) {
+  .bank-heading button svg, .conversion-row button svg { display:none }
+  .bank-heading > div:last-child { width:100% }
+  .bank-heading button { flex:auto; padding-inline:6px }
+  .conversion-counts { gap:10px 15px }
+  .conversion-summary span { font-size:12px }
+  .conversion-counts strong { font-size:14px }
 }

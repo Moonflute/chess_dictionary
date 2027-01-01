@@ -1,9 +1,11 @@
 import { mergeFields, patchFields, titleOf } from '../reader/study.js'
+import { validOpeningLog } from '../learning/openings.js'
 
 // Extracted positions and personal edits have different lifetimes. A retry
 // replaces the immutable PDF snapshot but never the notes, attempts or deletes.
 const bookTag = 'workbook-v1'
 const logTag = 'problem-log-v1'
+const openingTag = 'opening-log-v1'
 const hash = /^[a-f0-9]{64}$/
 const positive = n => Number.isSafeInteger(n) && n > 0
 const string = (v, limit) => typeof v === 'string' && v.length <= limit
@@ -21,6 +23,11 @@ function validLine(row) {
 function validSet(entry) {
   const set = entry?.value
   if (!positive(entry?.at) || !string(set?.title, 1000) || !Array.isArray(set.rows)) return false
+  if (set.retry !== undefined) {
+    const retry = set.retry
+    if (!positive(retry?.requested) || ![retry.matched,retry.recovered,retry.selfCheck].every(n => Number.isSafeInteger(n) && n>=0) ||
+        retry.matched > retry.requested || retry.recovered+retry.selfCheck > retry.matched) return false
+  }
   const seen = new Set()
   for (const row of set.rows) {
     if (!validLine(row) || !positive(row.page) || !positive(row.slot) || !positive(row.number) ||
@@ -65,7 +72,7 @@ export function problems(sets, log, books) {
       if (get('deleted')) continue
       const edit = get('edit')
       const attempts = (history.get(key) || []).sort((a,b) => a.at - b.at)
-      rows.push({ ...row, key, bookId, title: titles.get(bookId) || value.title, id: displayId(key),
+      rows.push({ ...row, key, bookId, title: titles.get(bookId) || value.title, id: displayId(key), originalIssue:row.review,
         ...(edit && { fen: edit.fen, moves: edit.moves, topic: edit.topic, level: edit.level, review: '' }),
         note: get('note') || '', star: !!get('star'), attempts, status: attempts.at(-1)?.value || 'new' })
     }
@@ -76,24 +83,34 @@ export function problems(sets, log, books) {
 function save(shelf, part, index) {
   shelf.set({ [part]: index })
   return shelf.storage.saveBank(part, index).catch(error => {
-    shelf.set({ storageError: '문제은행을 저장하지 못했어요. 기기 저장 공간을 확인하세요.' })
+    shelf.set({ storageError: '학습 기록을 저장하지 못했어요. 기기 저장 공간을 확인하세요.' })
     throw error
   })
 }
 
-export async function register(shelf, book, rows) {
+export async function register(shelf, book, rows, targets) {
   const id = book.id
-  if (!rows.length) throw Error('인식할 수 있는 문제를 찾지 못했어요. 문제 페이지를 확인하세요.')
+  if (!rows.length && !targets) throw Error('인식할 수 있는 문제를 찾지 못했어요. 문제 페이지를 확인하세요.')
   const current = shelf.state.workbooks
   const prev = current.fields[id]?.value.rows || []
-  const byKey = new Map(rows.map(r => [problemKey(id, r), r]))
-  // An incomplete or poorer scan should not remove a working question.
-  for (const old of prev) {
-    const key = problemKey(id, old), next = byKey.get(key)
-    if (!next || (next.review && !old.review)) byKey.set(key, old)
+  const byKey = new Map(prev.map(r => [problemKey(id,r), r]))
+  const requested = targets && new Set(targets.map(r => r.key))
+  const personal = shelf.state.problemLog.fields
+  const retry = requested && { requested:requested.size, recovered:0, selfCheck:0, matched:0 }
+  for (const row of rows) {
+    const key = problemKey(id,row), old = byKey.get(key)
+    if (requested && (!requested.has(key) || !old?.review || old.number !== row.number)) continue
+    if (personal[key+':edit']?.value || personal[key+':deleted']?.value) continue
+    if (retry) retry.matched++
+    // Never lose a playable solution or an answer image on a weaker scan.
+    if (old && row.review && (!old.review || (selfCheck(old) && !selfCheck(row)))) continue
+    if (retry && !row.review) retry.recovered++
+    if (retry && selfCheck(row) && !selfCheck(old)) retry.selfCheck++
+    byKey.set(key, row)
   }
+  if (!byKey.size) throw Error('등록된 문제를 찾지 못했어요.')
   const sorted = [...byKey.values()].sort((a,b) => a.page - b.page || a.slot - b.slot)
-  const { fields } = patchFields(current, { [id]: { title: titleOf(book), rows: sorted } })
+  const { fields } = patchFields(current, { [id]: { title: titleOf(book), rows: sorted, ...(retry && { retry }) } })
   if (!hash.test(id) || !validSet(fields[id])) throw Error('문제 데이터 형식을 확인해 주세요.')
   await save(shelf, 'workbooks', { fields, dirty: [...new Set([...current.dirty, id])] })
   shelf.schedule()
@@ -102,7 +119,13 @@ export async function register(shelf, book, rows) {
   const pending = active.filter(r => r.review && !log[problemKey(id,r)+':edit']?.value)
   const manual = pending.filter(selfCheck).length
   return { added: sorted.length - prev.length, total: active.length, automatic: active.length - pending.length,
-    manual, review: pending.length - manual }
+    manual, review: pending.length - manual, ...(retry && { retry }) }
+}
+
+export function recordOpening(shelf,key,value) {
+  const { fields } = patchFields(shelf.state.openingLog, { [key]:value })
+  save(shelf, 'openingLog', { fields,dirty:['opening'] }).catch(() => {})
+  shelf.schedule()
 }
 
 export function changeProblem(shelf, key, change) {
@@ -116,30 +139,31 @@ export function changeProblem(shelf, key, change) {
 // small per-device file. All remote files live in Drive's hidden appDataFolder.
 export async function syncBank(shelf, drive) {
   const own = new Map(), device = shelf.device
-  for (const file of await drive.privateFiles(bookTag, logTag)) {
+  for (const file of await drive.privateFiles(bookTag, logTag, openingTag)) {
     const { chessPrivate: tag, book, device: writer } = file.appProperties
     const isBook = tag === bookTag && hash.test(book)
-    if (!isBook && tag !== logTag) continue
-    if (writer === device) own.set(isBook ? book : 'log', file.id)
+    const opening = tag === openingTag
+    if (!isBook && !opening && tag !== logTag) continue
+    if (writer === device) own.set(isBook ? book : opening ? 'opening' : 'log', file.id)
     if (drive.versions.get(file.id) === file.version) continue
     const data = await (await drive.download(file.id)).json()
-    if (data?.schema !== 1 || !(isBook ? validSet(data.entry) : validLog(data.fields))) {
-      throw Error('Drive 문제은행 파일의 형식을 확인하세요.')
+    if (data?.schema !== 1 || !(isBook ? validSet(data.entry) : opening ? validOpeningLog(data.fields) : validLog(data.fields))) {
+      throw Error('Drive 학습 기록 파일의 형식을 확인하세요.')
     }
-    const part = isBook ? 'workbooks' : 'problemLog'
-    const index = shelf.state[part]
+    const part = isBook ? 'workbooks' : opening ? 'openingLog' : 'problemLog'
+    const index = shelf.state[part] || emptyIndex()
     const fields = mergeFields(index.fields, isBook ? { [book]: data.entry } : data.fields)
     await save(shelf, part, { ...index, fields })
     drive.versions.set(file.id, file.version)
   }
-  for (const part of ['workbooks', 'problemLog']) {
-    for (const id of shelf.state[part].dirty) {
+  for (const [part,tag] of [['workbooks',bookTag], ['problemLog',logTag], ['openingLog',openingTag]]) {
+    for (const id of shelf.state[part]?.dirty || []) {
       const { fields } = shelf.state[part]
       const isBook = part === 'workbooks'
       const body = isBook ? { entry: fields[id] } : { fields }
       const bytes = new Blob([JSON.stringify({ schema: 1, ...body })], { type: 'application/octet-stream' })
       const result = own.has(id) ? await drive.replace(own.get(id), bytes)
-        : await drive.savePrivate(isBook ? bookTag : logTag, bytes, { device, ...(isBook && { book: id }) })
+        : await drive.savePrivate(tag, bytes, { device, ...(isBook && { book: id }) })
       drive.versions.set(result.id, result.version)
       const latest = shelf.state[part]
       if (isBook ? fields[id] === latest.fields[id] : fields === latest.fields) {

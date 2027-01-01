@@ -100,3 +100,37 @@ main.library-view { display: block; padding-inline: 0; margin: 0; max-width: non
 @media (max-width:359px) {
   .study-bar nav button { font-size:11px; padding-inline:2px }
 }
+
+.statistics-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px }
+.statistics-heading h2 { font-size:17px; font-variant-numeric:tabular-nums }
+.stat-strip.monthly { grid-template-columns:repeat(4,minmax(0,1fr)); padding:22px 0; gap:0; align-items:stretch }
+.stat-strip.monthly > div { grid-column:auto; align-content:start; padding:0 12px }
+.stat-strip.monthly > div + div { border-left:1px solid var(--line) }
+.monthly span { display:flex; align-items:center; justify-content:center; gap:6px; font-weight:600 }
+.monthly small, .activity-link small { color:var(--sub); font-size:13px; line-height:1.45 }
+.activity .learn-switch { margin:14px 0; gap:3px }
+.activity .learn-switch button { padding:6px 11px; font-size:13px; min-height:36px }
+.activity-scroll { max-height:390px; overflow-y:auto; scrollbar-gutter:stable }
+.activity-link {
+  width:100%; border-top:1px solid var(--line); padding:13px 3px; display:grid; align-items:center; gap:10px;
+  grid-template-columns:20px minmax(0,1fr) 16px; text-align:left; color:var(--forest)
+}
+.activity-link:hover { background:#f2f3eb }
+.activity-link span { display:grid; gap:4px }
+.activity-link strong { font-size:15px; color:var(--deep); overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.learn-calendar [aria-current=date] { text-decoration:underline; text-underline-offset:4px; font-weight:700 }
+.learn-calendar button:disabled { color:#85948d; opacity:.8 }
+@media (max-width:840px) {
+  .stat-strip.monthly { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:22px }
+  .stat-strip.monthly > div:nth-child(3) { border:0 }
+  .stats-grid .stat-note { font-size:13px; margin-bottom:0 }
+}
+@media (max-width:520px) {
+  .statistics-heading .month-bar { gap:0 }
+  .statistics-heading h2 { font-size:15px }
+  .stat-strip.monthly { margin:14px 0 }
+  .stat-strip.monthly > div { gap:5px; padding:0 7px }
+  .monthly small { font-size:12px }
+  .activity .learn-switch button { padding-inline:7px; font-size:12px; flex:auto }
+  .activity-scroll { max-height:58dvh; scrollbar-gutter:auto }
+}

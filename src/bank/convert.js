@@ -3,6 +3,7 @@ import { loadPdf, paint } from '../reader/pdf.js'
 import { bookSamples } from '../reader/diagramMemory.js'
 import { grayscale } from '../learning/recognition.js'
 import { categorize, collectAnswers, diagrams } from './extract.js'
+import { retryPlan } from './management.js'
 
 function operators(list) {
   let raw = ''
@@ -113,7 +114,7 @@ export async function answerClips(doc,rows,signal,report) {
   }
 }
 
-async function readImages(doc, rows, work, report, signal, samples) {
+async function readImages(doc, rows, work, report, signal, samples, retry) {
   const pages = new Map()
   for (const row of rows) {
     if (row.box) {
@@ -124,11 +125,11 @@ async function readImages(doc, rows, work, report, signal, samples) {
   let done = 0
   for (const [n, group] of pages) {
     signal.throwIfAborted()
-    report('기물 인식',done++,pages.size)
+    report(retry ? '고해상도로 기물 재인식' : '기물 인식',++done,pages.size)
     const page = await doc.getPage(n)
     try {
       const { width } = page.getViewport({ scale:1 })
-      const pixels = await image(page,1800)
+      const pixels = await image(page,retry ? 2400 : 1800)
       const k = pixels.width/width
       const boxes = group.map(({ box:b }) => ({ x:b.x*k, y:b.y*k, size:b.size*k, height:(b.height || b.size)*k }))
       const found = await work.run({ ...pixels,boxes,samples })
@@ -137,7 +138,7 @@ async function readImages(doc, rows, work, report, signal, samples) {
   }
 }
 
-async function indexPages(doc,work,report,signal) {
+async function indexPages(doc,work,report,signal,plan) {
   const byRef = new Map(), all = [], chapters = new Map()
   const outline = await doc.getOutline().catch(() => null)
   function visit(items) {
@@ -148,9 +149,12 @@ async function indexPages(doc,work,report,signal) {
   }
   visit(outline)
   let previous, chapter = ''
-  for (let n=1; n<=doc.numPages; n++) {
+  const pages = Array.from({length:doc.numPages},(_,i) => i+1).filter(n => !plan || plan.include(n))
+  let done = 0
+  for (const n of pages) {
     signal.throwIfAborted()
-    if (n===1 || n%5===0 || n===doc.numPages) report('문제와 해답 연결',n,doc.numPages)
+    done++
+    if (done===1 || done%5===0 || done===pages.length) report('문제와 해답 연결',done,pages.length)
     const page = await doc.getPage(n)
     try {
       const data = await readPage(page)
@@ -161,7 +165,8 @@ async function indexPages(doc,work,report,signal) {
       const meta = categorize(data,chapter)
       byRef.set(data.ref,rows)
       for (const [j,row] of rows.entries()) {
-        Object.assign(row,{ page:n,slot:j+1,number:row.number || all.length+1,...meta })
+        Object.assign(row,{ page:n,slot:j+1,...meta })
+        row.number ||= plan?.match(row)?.number || all.length+1
         if (row.kind === 'scan') row.turn = /흑|black/i.test(chapter) ? 'b' : 'w'
         all.push(row)
       }
@@ -169,14 +174,28 @@ async function indexPages(doc,work,report,signal) {
   }
   // Exclude demonstration diagrams in prefaces and repeated game listings.
   const paired = all.filter(r => r.answerPage)
-  if (paired.length) return paired
+  if (paired.length) {
+    const pairedPages = new Set(paired.map(r => r.page))
+    const answerRefs = new Set(paired.map(r => r.to))
+    return all.filter(r => {
+      if (r.answerPage) return true
+      // Keep a broken reciprocal link amongst known exercises visible for
+      // repair. Don't silently use an unrelated answer from the next number.
+      if (r.to && (pairedPages.has(r.page) || answerRefs.has(r.to))) {
+        r.issue = '해답 연결 확인'
+        return true
+      }
+      return false
+    })
+  }
   if (all.length) return all
   // Other scanned PDFs have neither font diagrams nor linked numbers.
   // Use the reader's general board detector and preserve every candidate
   // for manual correction rather than inventing an answer.
-  for (let n=1; n<=doc.numPages; n++) {
+  const scans = plan ? [...plan.pages] : pages
+  for (const [i,n] of scans.entries()) {
     signal.throwIfAborted()
-    report('체스판 찾기',n,doc.numPages)
+    report('체스판 찾기',i+1,scans.length)
     const page = await doc.getPage(n)
     try {
       const thumb = await image(page,288)
@@ -191,7 +210,7 @@ async function indexPages(doc,work,report,signal) {
   return all
 }
 
-export async function convert(file,book,signal,report) {
+export async function convert(file,book,signal,report,targets,previous = []) {
   const task = file.prepared || loadPdf(file)
   let work, failure
   const destroy = () => task.destroy()?.catch(() => {})
@@ -202,9 +221,23 @@ export async function convert(file,book,signal,report) {
     const doc = await task.promise
     signal.throwIfAborted()
     work = processor(signal)
-    const rows = await indexPages(doc,work,report,signal)
+    const plan = targets && retryPlan(targets,previous)
+    let rows = await indexPages(doc,work,report,signal,plan)
+    if (plan) {
+      rows = rows.filter(row => {
+        const old = plan.match(row)
+        if (!old || row.kind!=='image' && old.number!==row.number || old.answerPage && row.answerPage!==old.answerPage) return false
+        if (row.kind === 'scan') row.turn = old.fen.split(' ')[1]
+        // A subset starts partway through the book. Keep the original
+        // sequential number, chapter and level from the full traversal.
+        row.number = old.number
+        row.topic = old.topic
+        row.level = old.level
+        return true
+      })
+    }
     await answerClips(doc,rows,signal,report)
-    await readImages(doc,rows,work,report,signal,bookSamples(book))
+    await readImages(doc,rows,work,report,signal,bookSamples(book),!!plan)
     const checked = []
     for (let i=0; i<rows.length; i+=50) {
       report('수순 검증',i,rows.length)

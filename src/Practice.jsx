@@ -3,7 +3,7 @@ import Board from './Board'
 import Icon from './Icon'
 import { lookup } from './library'
 import { moveKey, moveLabel, notation, replay } from './position'
-import { answer, begin, limitOf, recordResult } from './practice.js'
+import { answer, begin, limitOf } from './practice.js'
 
 const sides = { both: '양쪽', white: '백만', black: '흑만' }
 
@@ -38,7 +38,7 @@ export default function Practice({ ref, data, study, previous, save, close, revi
   function play(san) {
     if (done) return
     const next = answer(item, session, san)
-    if (next.done) save(recordResult(previous, next))
+    if (next.done) save(next)
     report('')
     setSession(next)
   }
@@ -103,7 +103,7 @@ export default function Practice({ ref, data, study, previous, save, close, revi
           <button className="secondary" onClick={() => start(begin(item, side))}>처음부터</button>
           {fromHere && <button className="secondary" onClick={() => start(fromHere)}>보던 장면부터</button>}
         </div>
-        <p className="muted">선택한 기보와 같은 수를 두면 넘어갑니다. 다른 수를 두거나 힌트를 본 장면은 한 번만 기록하고 연습을 마치면 이 브라우저에 저장합니다.</p>
+        <p className="muted">선택한 기보와 같은 수를 두면 넘어갑니다. 다른 수를 두거나 힌트를 본 장면은 한 번만 기록해요. 연습을 마치면 결과를 저장하고 Drive 연결 시 동기화해요.</p>
       </div>
     </aside>
   </>

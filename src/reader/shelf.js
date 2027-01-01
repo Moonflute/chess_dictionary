@@ -1,4 +1,5 @@
-import { emptyIndex, syncBank } from '../bank/store.js'
+import { emptyIndex, recordOpening, syncBank } from '../bank/store.js'
+import { legacyPractice } from '../learning/openings.js'
 import { clientId } from '../access/owner.js'
 import { installCatalog, loadCatalog } from '../access/catalogAccess.js'
 import { pickPdf } from './drive.js'
@@ -28,7 +29,7 @@ export class Shelf {
     this.cached = new Set(storage.fileIds)
     const labels = storage.labels?.values || {}
     this.state = {
-      workbooks: storage.workbooks || emptyIndex(), problemLog: storage.problemLog || emptyIndex(),
+      workbooks: storage.workbooks || emptyIndex(), problemLog: storage.problemLog || emptyIndex(), openingLog: storage.openingLog || emptyIndex(),
       labels, labelsDirty: storage.labels?.dirty || false,
       catalog: null, catalogBusy: '', catalogError: '',
       books: [...storage.books.map(book => withLabels(book, labels)), ...samples.filter(s => !storage.books.some(b => b.id === s.id))],
@@ -85,7 +86,7 @@ export class Shelf {
     return [...available, ...newLinks(available, folders).map(book => withLabels(book, this.state.labels))]
   }
   pending = () => this.state.labelsDirty || this.dirty().length > 0 ||
-    this.state.workbooks.dirty.length > 0 || this.state.problemLog.dirty.length > 0
+    this.state.workbooks.dirty.length > 0 || this.state.problemLog.dirty.length > 0 || this.state.openingLog.dirty.length > 0
 
   async saveLabels(labels, dirty) {
     this.set({ labels, labelsDirty: dirty, books: this.state.books.map(book => withLabels(book, labels)) })
@@ -122,7 +123,14 @@ export class Shelf {
     this.set({ catalogBusy: file ? '학습 자료를 등록하고 있어요…' : '저장한 학습 자료를 확인하고 있어요…', catalogError: '' })
     try {
       const catalog = file ? await installCatalog(drive, file, this.storage) : await loadCatalog(drive, this.storage)
-      if (drive === this.drive) this.set({ catalog })
+      if (drive === this.drive) {
+        const key = 'legacy:'+this.device
+        if (catalog && this.storage.practice && !this.state.openingLog.fields[key]) {
+          const records = legacyPractice(this.storage.practice,catalog.data.guides)
+          if (Object.keys(records).length) recordOpening(this,key,records)
+        }
+        this.set({ catalog })
+      }
     } catch (error) {
       if (drive === this.drive) this.set({ catalogError: error.message })
     } finally {

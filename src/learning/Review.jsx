@@ -92,9 +92,9 @@ function Solve({ card, shelf, close, next, source }) {
   </Modal>
 }
 
-export default function Review({ shelf, source, library }) {
+export default function Review({ shelf, source, library, initialCard }) {
   const [filter, change] = useState('due')
-  const [active, select] = useState(null)
+  const [active, select] = useState(initialCard)
   const [now, refresh] = useState(Date.now)
   useEffect(() => {
     const timer = setInterval(() => refresh(Date.now()), 30000)

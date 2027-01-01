@@ -1,10 +1,12 @@
-import { createElement, Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { createElement, Component, lazy, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import Board from './Board.jsx'
 import Icon from './Icon'
 import OpeningStudy from './OpeningStudy'
 import Lectures from './Lectures'
 import Practice from './Practice.jsx'
-import { readProgress } from './practice.js'
+import { recordOpening } from './bank/store.js'
+import { openingHistory, roundEntry } from './learning/openings.js'
+import { dayKey } from './learning/records.js'
 import { SampleFilter, MoveStats } from './Rapid'
 import { moveLabel, notation, play, positionKey, replay, seek, start } from './position'
 import { candidates, displayName, guideMatch, lookup, rapidStats, search, searchGuide, searchIndex, videoLine } from './library'
@@ -279,16 +281,11 @@ function InstallHelp({ installed, install, status }) {
   </section>
 }
 
-function Workspace({ data, pwa, tab, selectTab, storage }) {
+function Workspace({ ref, data, pwa, tab, selectTab, shelf, progress }) {
   const [line, setLine] = useState(start)
   const [original, saveOriginal] = useState(null)
   const [study, setStudy] = useState(null)
   const [mode, setMode] = useState('explore')
-  const [progress, setProgress] = useState(() => {
-    try { return readProgress(storage.practice, data.guides) }
-    catch { return {} }
-  })
-  const [memoryOnly, setMemoryOnly] = useState(false)
   const [query, setQuery] = useState('')
   const [band, setBand] = useState('book')
   const [orientation, orient] = useState('white')
@@ -342,16 +339,19 @@ function Workspace({ data, pwa, tab, selectTab, storage }) {
     setter(current => seek(current, cursor))
   }
 
+  const viewed = tab==='dictionary' && reading && study?.item.section && study.item.id
+  useEffect(() => {
+    if (!viewed) return
+    const key = 'view:'+viewed+':'+dayKey(new Date())
+    if (!shelf.state.openingLog.fields[key]) recordOpening(shelf,key,true)
+  },[viewed,shelf])
+
   function open(item, cursor = 0, origin) {
     setStudy({ item, moves: item.moves, cursor: Math.min(cursor, item.moves.length), origin })
     navigate('study')
   }
 
-  function save(record) {
-    const next = { ...progress, [study.item.id]: record }
-    setProgress(next)
-    storage.savePractice(JSON.stringify(next)).catch(() => setMemoryOnly(true))
-  }
+  useImperativeHandle(ref,() => ({ open }))
 
   function retry(item) {
     setStudy({ item, moves: item.moves, cursor: progress[item.id].missed[0] })
@@ -417,9 +417,9 @@ function Workspace({ data, pwa, tab, selectTab, storage }) {
         <button className="help" aria-label="사용법" title="사용법" onClick={() => help.current.showModal()}><Icon name="help" size={20} /></button>
       </div>
     </div></header>
-    {memoryOnly && <p className="memory-warning" role="status">브라우저 저장소를 쓸 수 없어 이번 방문 동안만 학습 기록을 유지합니다.</p>}
     <main className={mode === 'catalog' ? 'catalog-view' : undefined}>
-      {practicing ? <Practice ref={practice} data={data} study={study} previous={progress[study.item.id]} save={save}
+      {practicing ? <Practice ref={practice} data={data} study={study} previous={progress[study.item.id]}
+        save={session => recordOpening(shelf,'round:'+crypto.randomUUID(),roundEntry(study.item.id,session))}
         retry={mode === 'retry'} close={() => navigate('study')} review={ply => open(study.item, ply)} /> : <>
       <section className="workspace" aria-label="체스판과 기보">
         <div className="board-head">
@@ -453,7 +453,8 @@ function Workspace({ data, pwa, tab, selectTab, storage }) {
           open={open} onPlay={makeMove} onPreview={setPreview} browse={() => navigate('catalog')} />}
         {mode === 'catalog' && <Catalog data={data} query={query} onQuery={setQuery} open={open} progress={progress} retry={retry} />}
         {reading && study.item.section && <OpeningStudy key={study.item.id} data={data} study={study} history={history}
-          record={progress[study.item.id]} save={save} practice={() => navigate('practice')}
+          record={progress[study.item.id]} save={record => recordOpening(shelf,'saved:'+study.item.id,record.saved)}
+          practice={() => navigate('practice')}
           jump={jump} branch={() => branch()} back={() => navigate('catalog')} open={open} />}
         {reading && !study.item.section && <Study study={study} data={data} game={game} history={history}
           jump={jump} branch={() => branch()} back={() => {
@@ -485,7 +486,7 @@ function Workspace({ data, pwa, tab, selectTab, storage }) {
       <h3>체스판 속으로</h3>
       <p>휴대폰은 상단 ‘오프닝 사전’ 오른쪽의 ‘체스판 속으로’를, PC는 판 위의 ‘체스판 속으로’ 또는 ‘3D’를 누르세요. 산책에서 기보를 재생하며 오르골과 공간 음향을 켜 보세요. 멀티버스에서는 오프닝 분기를 탐색하고 레이저 미로에서는 공격 칸을 피해 이동합니다. 사전으로 돌아오면 원래 기보와 위치가 유지됩니다.</p>
       <h3>수순 연습</h3>
-      <p>해설에서 ‘수순 연습’을 눌러 백, 흑 또는 양쪽을 연습하세요. 실전은 수별 해설이 있는 초반까지 연습합니다. 마친 연습의 오답과 힌트를 본 수는 사전의 ‘다시 풀기’에 모입니다. 저장한 수순과 연습 기록은 현재 브라우저에만 남습니다.</p>
+      <p>해설에서 ‘수순 연습’을 눌러 백, 흑 또는 양쪽을 연습하세요. 실전은 수별 해설이 있는 초반까지 연습합니다. 마친 연습의 오답과 힌트를 본 수는 사전의 ‘다시 풀기’에 모입니다. 저장한 수순과 연습 기록은 내 Drive에 동기화돼요.</p>
       <h3>자료 출처</h3>
       <p>리체스 기보 {data.openings.length.toLocaleString('ko-KR')}개 중 {data.guides.length}개 오프닝 계열에 한국어 학습 자료를 제공하고 있습니다. 사전에서는 학습할 수를 먼저 보여줍니다. 실전 빈도는 리체스의 2025년 9월 래피드 일부를 집계한 값입니다. 두 순서 모두 엔진 평가와 무관합니다.</p>
       <a className="link" href={data.source} target="_blank" rel="noreferrer">Lichess Chess Openings · {data.license} <Icon name="external" size={14} /></a>
@@ -536,12 +537,15 @@ function StudyPack({ shelf, back }) {
 
 export default function App({ session, logout, pwa }) {
   const [shelf] = useState(() => new Shelf(session))
-  const { reader, storageError, error, syncError, catalog } = useSyncExternalStore(shelf.subscribe, shelf.snapshot)
+  const { reader, storageError, error, syncError, catalog, openingLog } = useSyncExternalStore(shelf.subscribe, shelf.snapshot)
+  const history = useMemo(() => openingHistory(openingLog.fields,catalog?.data.guides),[openingLog.fields,catalog])
+  const workspace = useRef(null)
   const notice = storageError || error || syncError
   const needsUpdate = isModuleFailure(notice)
   const [tab, selectTab] = useState(() => location.pathname.endsWith('/3d.html') ? 'dictionary' : 'library')
   const [opening, setOpening] = useState(false)
-  const [bankBook, focusBook] = useState('')
+  const [bank, focusBank] = useState({})
+  const [card, focusCard] = useState('')
   const [analysis, analyze] = useState(startingBoard)
   const review = tab === 'practice' && !opening
   const packTab = !review && ['dictionary','lectures','practice','exercise'].includes(tab)
@@ -554,7 +558,8 @@ export default function App({ session, logout, pwa }) {
   const close = () => show('')
   function switchTab(next) {
     if (next !== tab) shelf.state.cancelOpen?.()
-    if (next !== 'bank') focusBook('')
+    if (next !== 'bank') focusBank({})
+    if (next !== 'practice') focusCard('')
     window.scrollTo(0, 0)
     if (tab === 'library' && next === 'library') shelf.refreshLibrary()
     selectTab(next)
@@ -591,26 +596,34 @@ export default function App({ session, logout, pwa }) {
     {tab === 'library' && (reader ? <Suspense fallback={<div className="loading">책을 여는 중…</div>}>
       <Reader shelf={shelf} showDrive={showDrive} exit={() => window.history.back()} />
     </Suspense> : <Library shelf={shelf} showDrive={showDrive}
-      showBank={id => { focusBook(id); switchTab('bank') }} />)}
+      showBank={(id,management) => { focusBank({ initialBook:id,management }); switchTab('bank') }} />)}
     {tab === 'practice' && <div className="practice-switch">
       <div className="learn-switch">
         <button aria-pressed={!opening} onClick={() => setOpening(false)}>내 문제</button>
         <button aria-pressed={opening} onClick={() => setOpening(true)}>오프닝 연습</button>
       </div>
     </div>}
-    {review && <Review shelf={shelf} source={source} library={() => switchTab('library')} />}
+    {review && <Review shelf={shelf} source={source} initialCard={card} library={() => switchTab('library')} />}
     {tab === 'bank' && <Suspense fallback={<div className="loading">문제은행을 여는 중…</div>}>
-      <ProblemBank shelf={shelf} initialBook={bankBook} source={source} library={() => switchTab('library')}
+      <ProblemBank shelf={shelf} initialBook="" {...bank} source={source} library={() => switchTab('library')}
         analyze={board => { analyze(board); switchTab('analysis') }} />
     </Suspense>}
-    {tab === 'stats' && <Stats shelf={shelf} source={source} />}
+    {tab === 'stats' && <Stats shelf={shelf} source={source} openings={history}
+      problem={(book,key) => { focusBank({ initialBook:book,initialProblem:key }); switchTab('bank') }}
+      review={id => { setOpening(false); focusCard(id); switchTab('practice') }}
+      study={line => {
+        switchTab('dictionary')
+        if (line) workspace.current?.open(line,line.start)
+      }} />}
     {tab === 'analysis' && <Analysis board={analysis} update={analyze} />}
-    {catalog ? <Workspace data={catalog.data} storage={session.storage} pwa={pwa} tab={packTab ? tab : 'library'} selectTab={selectTab} />
+    {catalog ? <Workspace ref={workspace} data={catalog.data} shelf={shelf} progress={history.progress}
+      pwa={pwa} tab={packTab ? tab : 'library'} selectTab={selectTab} />
       : packTab && <StudyPack shelf={shelf} back={() => switchTab('library')} />}
     {modal === 'help' && <Modal title="체스 서재 사용법" close={close}>
       <p>‘Drive에서 추가’에서 폴더를 확인한 뒤 책을 체크하지 않고 ‘서재에 추가’를 누르세요. 서재를 열 때 새 책이 자동으로 등록돼요. 책을 열면 Drive에서 바로 읽고 진도와 메모를 저장해요.</p>
       <p>인터넷 없이 읽고 싶은 책만 ‘⋯ → 오프라인 저장’으로 받으세요. 책 목록 위 ‘오프라인 저장’에서는 여러 권을 고를 수 있어요. 기기에 있는 원본은 ‘PDF 추가’로 등록하세요.</p>
       <p>문제집에서 ‘⋯ → 문제집으로 변환’을 누르면 문제은행에서 책별 또는 전체 문제를 풀 수 있어요. ‘검토 필요’ 문제는 배치와 정답을 확인하고 저장하세요.</p>
+      <p>문제은행의 ‘변환 관리’에서 책을 고르면 인식률과 검토 사유가 보여요. 목록에서 문제를 골라 재처리하거나 직접 수정하세요.</p>
       <p>‘저장 관리’에서 일부 또는 전체를 선택하고 삭제하면 이 기기의 사본만 지워져요. Drive 원본과 학습 기록은 유지돼요. 한 권만 지우려면 ‘⋯ → 이 기기에서 삭제’를 누르세요.</p>
       <p>검색창 옆 책장 아이콘을 누르면 시리즈별로 볼 수 있어요. ‘시리즈 만들기’에서 여러 권을 묶거나 책 옆 ‘⋯’에서 표시 제목과 권 번호를 바꿀 수 있어요. 원래 파일명은 유지됩니다.</p>
       <p>개인 기기는 구름 아이콘에서 30일간 로그인 유지를 켤 수 있어요. Drive 권한이 만료돼도 기기에 받은 책을 읽을 수 있습니다. 기기를 바꾸기 전에는 Drive를 다시 연결해 동기화 완료를 확인하세요.</p>
@@ -634,7 +647,7 @@ export default function App({ session, logout, pwa }) {
       <p>화살표로 한 수씩 넘기거나 재생 버튼으로 자동 진행하세요. 위쪽 목록에서 변형 수순을 바꿀 수 있어요. ‘복귀’는 원래 판으로 돌아가고 ‘이어서 두기’는 선택한 수순을 기보에 남겨요.</p>
       <h3>분석과 복습</h3>
       <p>체스판 위 칩 아이콘으로 Stockfish를 실행하고, 목록에 +가 있는 버튼으로 복습 문제를 만드세요. 연습 탭의 ‘내 문제’에서 다시 풀 수 있어요.</p>
-      <p>통계에서 독서 시간과 복습 결과를 보고, 필기한 페이지로 돌아가거나 기록을 백업할 수 있어요.</p>
+      <p>통계에서 날짜를 누르면 그날의 독서, 문제풀이, 오프닝, 복습 기록이 모여요. 기록을 눌러 이어 보거나 아래에서 메모를 찾고 독서 기록을 백업할 수 있어요.</p>
       <ThemeButton text onOpen={close} />
       <InstallHelp {...pwa} />
     </Modal>}

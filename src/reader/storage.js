@@ -140,7 +140,7 @@ async function loadLibrary(key, keyId) {
   }
   return {
     books, device, apiKey: config?.apiKey, practice, folders, newBookIds,
-    workbooks: await readBank('workbooks'), problemLog: await readBank('problemLog'),
+    workbooks: await readBank('workbooks'), problemLog: await readBank('problemLog'), openingLog: await readBank('openingLog'),
     saveBank: (part, value) => enqueue(async () => putSetting(part, await sealRecord(key, part, value))),
     pageCache: pageCache(key, getSetting, putSetting),
     fileIds: await run('files', 'readonly', get => get('files').getAllKeys()),
@@ -166,7 +166,6 @@ async function loadLibrary(key, keyId) {
       return file && openFile(key, id, file)
     },
     flush: () => pending,
-    savePractice: raw => enqueue(async () => putSetting('practice', await sealRecord(key, 'practice', raw))),
     saveBook: (book, file) => enqueue(() => writeBook(key, book, file)),
     // Delete the local PDF and its resume image together. The book (including
     // its Drive reference and possibly unsynced notes) stays intact.
