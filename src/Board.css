@@ -81,3 +81,43 @@
 @media (pointer: coarse) {
   .held .piece { transform: translateY(-26%) scale(1.25) }
 }
+
+/* A single transform keeps all squares, keyboard focus and arrows aligned
+   with the orthographic camera. The setup editor stays on a square grid. */
+.board-plane, .board-ink, .board-scene {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.board-plane { display: grid; grid-template: repeat(8, minmax(0,1fr)) / repeat(8, minmax(0,1fr)) }
+.board-ink, .board-scene { pointer-events: none }
+.board-ink { z-index: 2 }
+.piece .portrait {
+  display: block; width: 100%; height: 100%; background-size: 600% 200%;
+  background-repeat: no-repeat; filter: drop-shadow(0 1px 1px #121f2044);
+}
+.board[data-view=three] { box-shadow: none; touch-action: none }
+.board[data-view=three] :is(.file,.rank) { display: none }
+.board[data-view=three] .board-plane { box-shadow: 0 0 0 1px #315647, 0 6px 14px #0d201a30 }
+.board[data-view=three] .board-scene { z-index: 1 }
+.board[data-view=three] .held { width: 10% }
+.board[data-view=three][data-turning] :is(.board-plane,.square) { cursor: grab }
+.board[data-view=three][data-turning]:active .square { cursor: grabbing }
+.view-tools {
+  position: absolute; z-index: 4; bottom: 0; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  color: #194538; font-size: clamp(11px,3.3cqi,13px); font-weight: 600;
+  background: #f6f8f2ee; border-radius: 12px; box-shadow: 0 0 0 1px #20483324;
+}
+.view-tools button {
+  color: inherit; background: none; display: flex; align-items: center; justify-content: center;
+  border: 0; gap: 5px; padding: 0 9px; height: clamp(26px,10cqi,38px); min-width: 30px;
+  font: inherit; border-radius: 12px; cursor: pointer; touch-action: manipulation;
+}
+.view-tools button:hover { background: #dfeee4 }
+.view-tools button[aria-pressed=true] { background: #174838; color: #fff }
+.view-tools span { font-variant-numeric: tabular-nums; font-size: .94em; color: #496b5b }
+.view-fallback {
+  pointer-events: none; position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  padding: 6px 10px; background: #132b24e0; color: white; font-size: 12px; border-radius: 6px;
+  animation: view-notice 4s forwards; width: max-content; max-width: 100%;
+}
+@keyframes view-notice { 0%,78%{opacity:1} 100%{opacity:0;visibility:hidden} }

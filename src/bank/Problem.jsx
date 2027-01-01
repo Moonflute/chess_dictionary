@@ -27,8 +27,8 @@ function Source({ row, source }) {
 }
 
 function Position({ game, fen, onPlay, report, hint }) {
-  return <div className="mini-position" inert={!onPlay}>
-    <Board key={game.fen()} game={game} orientation={orientation(fen)} preview={hint}
+  return <div className="mini-position">
+    <Board positionKey={game.fen()} game={game} orientation={orientation(fen)} preview={hint}
       last={game.history({ verbose:true }).at(-1)} onPlay={onPlay} onMessage={report} />
   </div>
 }

@@ -17,7 +17,15 @@ export const surfaces = {
 export const styles = {
   original:'기본', classic:'클래식', bold:'볼드', print:'활자', carved:'조각목', modern:'모던', pixel:'픽셀',
 }
-export const defaults = { surface:'auto', pieces:'original', size:96, coordinates:true, recent:'', target:'' }
+export const views = { flat:'2D', relief:'2.5D', three:'전체 3D' }
+export const sculptures = {
+  club:'클럽', prism:'프리즘', toy:'토이', marble:'대리석', crystal:'크리스탈', knights:'중세 기사단', staunton:'원목 스타운턴',
+}
+export const homeCamera = { pitch:54, yaw:10 }
+export const defaults = {
+  surface:'auto', view:'flat', pieces:'original', sculpture:'club', ...homeCamera,
+  size:96, coordinates:true, recent:'', target:'',
+}
 const key = 'chess-board-appearance-v1'
 const color = value => typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value) ? value.toLowerCase() : ''
 const contains = (map, name) => typeof name === 'string' && Object.hasOwn(map, name)
@@ -26,6 +34,10 @@ export function cleanLook(value) {
   return {
     surface: contains(surfaces,value?.surface) ? value.surface : defaults.surface,
     pieces: contains(styles,value?.pieces) ? value.pieces : defaults.pieces,
+    view: contains(views,value?.view) ? value.view : defaults.view,
+    sculpture: contains(sculptures,value?.sculpture) ? value.sculpture : defaults.sculpture,
+    pitch: Number.isInteger(value?.pitch) && value.pitch>=30 && value.pitch<=76 ? value.pitch : defaults.pitch,
+    yaw: Number.isInteger(value?.yaw) && Math.abs(value.yaw)<=180 ? value.yaw : defaults.yaw,
     size: Number.isInteger(value?.size) && value.size >= 75 && value.size <= 105 ? value.size : defaults.size,
     coordinates: value?.coordinates !== false,
     recent: color(value?.recent),
@@ -33,7 +45,12 @@ export function cleanLook(value) {
   }
 }
 
-export const sameLook = (a,b) => Object.keys(defaults).every(k => a[k] === b[k])
+export function sameLook(a,b) {
+  const shared = ['view','surface','size','coordinates','recent','target']
+  if (!shared.every(key => a[key] === b[key])) return false
+  if (a.view==='flat') return a.pieces===b.pieces
+  return a.sculpture===b.sculpture && (a.view!=='three' || (a.pitch===b.pitch && a.yaw===b.yaw))
+}
 
 export function readLooks(storage) {
   const fallback = { current:defaults, favorites:[] }

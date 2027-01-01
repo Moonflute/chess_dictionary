@@ -19,7 +19,7 @@ function Candidate({ fen, orientation, line, apply, quiz }) {
     return () => clearTimeout(id)
   }, [cursor, playing, moves.length])
   return <>
-    <div className="mini-position" inert>
+    <div className="mini-position">
       <Board game={game} last={game.history({ verbose:true }).at(-1)} orientation={orientation} preview={arrows[cursor]} />
     </div>
     {line && <div className="play-tools">

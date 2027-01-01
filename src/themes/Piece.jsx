@@ -2,6 +2,8 @@ import { memo, useContext, useId } from 'react'
 import { defaultPieces } from 'react-chessboard'
 import { BoardLook } from './context'
 
+const portraits = import.meta.glob('./portraits/*.webp', { eager:true, import:'default' })
+
 // Original silhouettes, drawn on the same 48-unit square as the theme samples.
 const modern = {
   k:'M21 4H27V9H32V14H27V18H38L34 36H14L10 18H21V14H16V9H21Z',
@@ -134,8 +136,13 @@ function Glyph({ set, color, type }) {
 }
 
 export default memo(function Piece({ color, type, set }) {
-  const { pieces } = useContext(BoardLook)
-  return <span className="piece" aria-hidden="true" data-set={set || pieces} data-color={color}>
-    <Glyph color={color} type={type} set={set || pieces} />
+  const look = useContext(BoardLook)
+  const design = set || (look.view === 'flat' ? look.pieces : look.sculpture)
+  const sheet = portraits['./portraits/'+design+'.webp']
+  return <span className="piece" aria-hidden="true" data-set={design} data-color={color}>
+    {sheet ? <span className="portrait" style={{
+      backgroundImage:'url('+sheet+')',
+      backgroundPosition:('kqrbnp'.indexOf(type)*20)+'% '+(color==='w'?'0%':'100%'),
+    }} /> : <Glyph color={color} type={type} set={design} />}
   </span>
 })

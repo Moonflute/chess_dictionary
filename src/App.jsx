@@ -444,7 +444,7 @@ function Workspace({ ref, data, pwa, tab, selectTab, shelf, progress }) {
             else { setLine(start); clear() }
           }}><Icon name="reset" size={16} /><span>{reading ? '처음으로' : '초기화'}</span></button>
         </div>
-        <Board key={mode + orientation + game.fen()} game={game} last={history.at(-1)} orientation={orientation}
+        <Board positionKey={mode + orientation + game.fen()} game={game} last={history.at(-1)} orientation={orientation}
           preview={preview} onPlay={makeMove} onMessage={report} />
         <MoveBar line={active} jump={jump} message={message} report={report} />
       </section>

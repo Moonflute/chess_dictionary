@@ -14,8 +14,8 @@ function from(board, cursor) {
 
 function PracticeBoard({ line, cursor, onPlay, onMessage, preview }) {
   const game = replayBoard({ ...line, cursor })
-  return <div className="mini-position" inert={!onPlay}>
-    <Board key={game.fen()} orientation={side(line.fen) === '백' ? 'white' : 'black'} game={game}
+  return <div className="mini-position">
+    <Board positionKey={game.fen()} orientation={side(line.fen) === '백' ? 'white' : 'black'} game={game}
       last={game.history({ verbose:true }).at(-1)} onMessage={onMessage} onPlay={onPlay} preview={preview} />
   </div>
 }

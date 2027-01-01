@@ -57,13 +57,13 @@ dialog.study-modal.appearance {
   display: grid; grid-template-columns: repeat(4,1fr); grid-template-rows: 1fr 1fr;
   height: clamp(34px,5dvh,43px); width: 100%; border-radius: 6px; overflow: hidden;
 }
-.piece-options button:first-child { grid-column: span 2 }
+.piece-options .wide-sample { grid-column: span 2 }
 .piece-sample {
   display: flex; align-items: center; justify-content: center; width: 100%; background: #dfdfd6;
   min-height: 42px; border-radius: 6px; padding: 2px 0;
 }
 .piece-sample .piece { position: static; width: min(48%,36px); height: auto; aspect-ratio: 1 }
-.piece-options button:first-child .piece { width: min(24%,36px) }
+.piece-options .wide-sample .piece { width: min(24%,36px) }
 .appearance-details { grid-area: details; padding-top: 4px; border-top: 1px solid var(--line) }
 .appearance-details output { font-variant-numeric: tabular-nums; font-weight: 650; color: var(--forest) }
 .appearance .appearance-details input[type=range] {
@@ -117,7 +117,7 @@ dialog.study-modal.appearance {
   .appearance-grid :is(.surface-options,.piece-options,.appearance-details) { grid-area: choices; align-self: start }
   .appearance-grid:not([data-show=surface]) .surface-options,
   .appearance-grid:not([data-show=pieces]) .piece-options,
-  .appearance-grid:not([data-show=details]) .appearance-details { visibility: hidden }
+  .appearance-grid:not([data-show=details]) .appearance-details { display: none }
   .appearance-details { border: 0; padding-top: 0 }
   .appearance .appearance-details input[type=range] { height: 40px }
   .appearance-colors button, .appearance .appearance-colors label { min-height: 44px }
@@ -169,4 +169,36 @@ dialog.study-modal.appearance {
   .study-bar .study-brand { font-size: 18px; gap: 4px }
   .study-bar .study-brand img { width: 23px }
   .study-bar .study-settings { gap: 0 }
+}
+.view-select {
+  display: flex; gap: 5px; padding: 4px; border-radius: 11px; background: #eaf0e8;
+  margin: -2px 0 14px;
+}
+.view-select button {
+  flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 650; color: #35594d; border-radius: 8px; gap: 7px; min-height: 37px;
+}
+.view-select button[aria-pressed=true] { background: var(--forest); color: #fff }
+.camera-settings { margin-top: 10px; border-top: 1px solid var(--line); font-size: 13px }
+.camera-settings .appearance-row { min-height: 34px }
+.camera-settings button { color: var(--forest); gap: 5px; font-size: 12px; padding: 6px 1px }
+.camera-settings label { white-space: nowrap }
+.appearance .camera-settings input[type=range] { flex: 1; min-width: 32px; margin: 0 }
+.camera-settings output { min-width: 36px; text-align: right }
+@media (min-width:700px) and (min-height:546px) {
+  .appearance-grid:has(.camera-settings) .surface-sample { height: 52px }
+  .appearance-grid:has(.camera-settings) .piece-sample { min-height: 49px }
+  .appearance-grid:has(.camera-settings) .appearance-tip {
+    display: block; margin-top: 12px; color: var(--sub); font-size: 13px; line-height: 1.5;
+  }
+}
+@media (max-width:699px), (max-height:545px) {
+  .view-select { margin-bottom: 9px }
+  .view-select button { font-size: 13px; gap: 5px; min-height: 34px }
+  .appearance-preview { width: clamp(126px,min(34dvh,96dvh - 457px), min(100%,292px)) }
+  .appearance-choices button { padding-inline: 1px; white-space: nowrap }
+  .appearance-grid .piece-sample { min-height: 36px }
+}
+@media (max-height:545px) and (min-width:550px) {
+  .appearance-preview { width: min(100%,max(126px,100dvh - 219px)) }
 }

@@ -111,7 +111,7 @@ export default memo(function StudyBoard({ board, update, onQuiz, allowDiagram = 
         </Tool>
       </div>}
       <div className="board-size">
-        <Board key={orientation + position + drawing} game={game} diagram={diagram && setupPieces(fen)}
+        <Board positionKey={orientation + position + drawing} game={game} diagram={diagram && setupPieces(fen)}
           last={game?.history({ verbose: true }).at(-1)}
           marks={{ active: drawing, shapes: current, draw, colorFor }}
           orientation={orientation} onPlay={game && (san => dispatch('play', { san }))} onMessage={report} />

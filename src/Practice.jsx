@@ -60,9 +60,9 @@ export default function Practice({ ref, data, study, previous, save, close, revi
           <Icon name="flip" size={17} />판 뒤집기
         </button>
       </div>
-      <div inert={done}>
-        <Board key={orientation + game.fen()} game={game} last={history.at(-1)} orientation={orientation}
-          preview={target ? moveKey(target) : null} onPlay={play} onMessage={report} />
+      <div>
+        <Board positionKey={orientation + game.fen()} game={game} last={history.at(-1)} orientation={orientation}
+          preview={target ? moveKey(target) : null} onPlay={done ? undefined : play} onMessage={report} />
       </div>
       <div className="practice-feedback" role="status">
         <span>{feedback}</span>

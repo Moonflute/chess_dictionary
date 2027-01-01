@@ -42,7 +42,7 @@ function join(parts) {
 }
 
 // Profiles are measured in board squares. Keep the two finishes separate to share all six moulds.
-function carve(type) {
+export function carve(type) {
   const body = [lathe([[0, 0], [.31, 0], [.33, .022], [.33, .067], [.315, .084],
     [.306, .095], [.31, .11], [.297, .14], [.255, .17], [.238, .18], [.24, .205], [0, .205]])]
   const trim = [ring(.077, .318), ring(.172, .25, .009)]

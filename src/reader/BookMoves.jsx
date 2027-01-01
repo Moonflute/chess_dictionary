@@ -131,7 +131,7 @@ export function Playback({ preview, setPreview, close, keep }) {
       <button className="active" onClick={keep}>이어서 두기</button>
     </div>
     <div className="board-size">
-      <Board key={game.fen()} game={game} last={game.history({ verbose:true }).at(-1)}
+      <Board positionKey={game.fen()} game={game} last={game.history({ verbose:true }).at(-1)}
         orientation={point.line.orientation || 'white'} onMessage={()=>{}} />
       {step===total && line.error && <div className="floating-message" role="status">{line.error}</div>}
     </div>

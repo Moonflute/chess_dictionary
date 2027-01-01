@@ -1,11 +1,11 @@
 import { useContext, useEffect, useState } from 'react'
 import { Chess } from 'chess.js'
-import { Check, ChevronRight, Palette, RotateCcw, Star } from 'lucide-react'
+import { Box, Check, ChevronRight, Grid2X2, Layers, Palette, RotateCcw, Star } from 'lucide-react'
 import Board from '../Board'
 import { Modal, Tool } from '../reader/controls'
 import Piece from './Piece'
-import { BoardLook, OpenThemes } from './context'
-import { colorsFor, defaults, readLooks, sameLook, styles, surfaces, writeLooks } from './looks'
+import { BoardLook, OpenThemes, SaveCamera } from './context'
+import { colorsFor, defaults, homeCamera, readLooks, sameLook, sculptures, styles, surfaces, views, writeLooks } from './looks'
 import './appearance.css'
 
 export function ThemeButton({ text = false, onOpen }) {
@@ -36,7 +36,7 @@ function Preview({ look, marked }) {
   })
   return <div className="appearance-preview" inert>
     <BoardLook.Provider value={look}>
-      <Board key={String(marked)} game={game} last={marked ? last : null} initialSelection={marked ? 'f3' : null} />
+      <Board sample positionKey={marked} game={game} last={marked ? last : null} initialSelection={marked ? 'f3' : null} />
     </BoardLook.Provider>
   </div>
 }
@@ -58,13 +58,22 @@ function Details({ look, change }) {
           onClick={() => change({[id]:''})}><RotateCcw size={14} /></button>
       </div>)}
     </div>
-    <small className="appearance-tip">이 기기의 모든 2D 체스판에 적용돼요.</small>
+    {look.view==='three' && <div className="camera-settings">
+      <div className="appearance-row">
+        <strong>3D 시점</strong>
+        <button type="button" onClick={()=>change(homeCamera)}><RotateCcw size={14} />시점 복귀</button>
+      </div>
+      {[['pitch','내려다보는 각도',30,76],['yaw','좌우 회전',-180,180]].map(([key,name,min,max]) =>
+        <label key={key}>{name}<input type="range" min={min} max={max} value={look[key]} aria-label={name}
+          onChange={e=>change({[key]:Number(e.target.value)})} /><output>{look[key]}°</output></label>)}
+    </div>}
   </div>
 }
 
-const labelOf = look => surfaces[look.surface].name+' · '+styles[look.pieces]
+const labelOf = look => surfaces[look.surface].name+' · '+(look.view==='flat' ? styles[look.pieces] : sculptures[look.sculpture])
 const favoriteLabel = item => [
-  labelOf(item), item.size+'%', item.coordinates ? '좌표 표시' : '좌표 숨김',
+  views[item.view], labelOf(item), item.size+'%', item.coordinates ? '좌표 표시' : '좌표 숨김',
+  item.view==='three' && item.pitch+'° / '+item.yaw+'°',
   item.recent && '마지막 수 '+item.recent, item.target && '이동 가능 칸 '+item.target,
 ].filter(Boolean).join(' · ')
 function Picker({ settings, close, apply }) {
@@ -72,6 +81,8 @@ function Picker({ settings, close, apply }) {
   const [favorites,setFavorites] = useState(settings.favorites)
   const [section,show] = useState('surface')
   const [marked,mark] = useState(true)
+  const flat = look.view==='flat'
+  const choice = flat ? 'pieces' : 'sculpture'
   const saved = favorites.some(item => sameLook(item,look))
   function change(patch) {
     setLook({ ...look, ...patch })
@@ -81,10 +92,17 @@ function Picker({ settings, close, apply }) {
     setFavorites(saved ? favorites.filter(item => !sameLook(item,look)) : [look,...favorites])
   }
   return <Modal title="체스판 꾸미기" className="appearance" close={close}>
+    <div className="view-select" role="group" aria-label="체스판 보기">
+      {Object.entries(views).map(([view,name]) => {
+        const Glyph = {flat:Grid2X2,relief:Layers,three:Box}[view]
+        return <button key={view} type="button" aria-pressed={look.view===view}
+          onClick={()=>{ change({view}); show('pieces') }}><Glyph size={16} />{name}</button>
+      })}
+    </div>
     {!!favorites.length && <div className="appearance-favorites" role="group" aria-label="즐겨찾는 조합">
       {favorites.map((item,i) => <button key={i} aria-pressed={sameLook(look,item)} onClick={() => setLook(item)}
         title={favoriteLabel(item)} aria-label={favoriteLabel(item)}>
-        <Swatch surface={item.surface} />{labelOf(item)} <small>{item.size}%</small>
+        <Swatch surface={item.surface} />{labelOf(item)} <small>{views[item.view]} · {item.size}%</small>
         {!item.coordinates && <s>a1</s>}
         {item.recent && <i className="favorite-recent" style={{background:item.recent}} />}
         {item.target && <i className="favorite-target" style={{background:item.target}} />}
@@ -118,16 +136,18 @@ function Picker({ settings, close, apply }) {
       <div className="piece-options">
         <h3>기물</h3>
         <div className="appearance-choices" role="group" aria-label="기물 테마">
-          {Object.entries(styles).map(([id,name]) => <button key={id} aria-pressed={look.pieces===id}
-            onClick={() => change({pieces:id})}>
+          {Object.entries(flat ? styles : sculptures).map(([id,name]) => <button key={id} aria-pressed={look[choice]===id}
+            className={id==='original' || id==='staunton' ? 'wide-sample' : ''}
+            onClick={() => change({[choice]:id})}>
             <span className="piece-sample">
-              {Array.from(id==='original'?'rNqK':'Nq',symbol =>
+              {Array.from(id==='original'||id==='staunton'?'rNqK':'Nq',symbol =>
                 <Piece key={symbol} color={symbol===symbol.toUpperCase()?'w':'b'} type={symbol.toLowerCase()} set={id} />)}
             </span>
-            {name}{look.pieces===id && <Check size={16} aria-hidden="true" />}
+            {name}{look[choice]===id && <Check size={16} aria-hidden="true" />}
           </button>)}
         </div>
-        <small className="appearance-tip">별표로 즐겨찾기에 넣거나 뺀 뒤 ‘적용’을 누르세요.</small>
+        <small className="appearance-tip"> {flat ? '별표를 눌러 즐겨찾기에 저장할 수 있어요.'
+          : look.view==='three' ? '적용 후 판 돌리기를 눌러 시점을 바꿀 수 있어요.' : '평면 체스판에 입체 기물을 올려요.'}</small>
       </div>
       <Details look={look} change={change} />
     </div>
@@ -135,7 +155,7 @@ function Picker({ settings, close, apply }) {
       <button className="study-tool" onClick={() => { setLook(defaults); mark(true) }}>
         <RotateCcw size={15} />기본값
       </button>
-      <span>이 기기의 모든 2D 체스판에 적용돼요.</span>
+      <span>이 기기의 학습 체스판에 적용돼요.</span>
       <button className="quiet-btn" onClick={close}>취소</button>
       <button className="forest-btn" onClick={() => apply({ current:look,favorites })}><Check size={16} />적용</button>
     </div>
@@ -152,14 +172,22 @@ export function BoardThemes({ children }) {
     document.documentElement.dataset.theme = wood ? 'wood' : 'mono'
     document.querySelector('meta[name="theme-color"]').content = wood ? '#faf6ed' : '#ffffff'
   }, [current.surface])
-  function apply(next) {
+  function persist(next) {
     setSettings(next)
     warn(!writeLooks(next))
+  }
+  function apply(next) {
+    persist(next)
     show(false)
   }
+  function saveCamera(camera) {
+    persist({ ...settings, current:{ ...current, ...camera } })
+  }
   return <BoardLook.Provider value={current}>
+    <SaveCamera.Provider value={saveCamera}>
     <OpenThemes.Provider value={() => show(true)}>{children}</OpenThemes.Provider>
     {open && <Picker settings={settings} close={() => show(false)} apply={apply} />}
+    </SaveCamera.Provider>
     {warning && <Modal title="테마 저장" close={() => warn(false)}>
       <p>기기에 설정을 저장할 수 없어 지금 열려 있는 화면에만 적용했어요.</p>
     </Modal>}
