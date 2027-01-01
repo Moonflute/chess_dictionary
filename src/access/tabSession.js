@@ -27,13 +27,14 @@ const grant = drive => ({ token:drive.token, expiresAt:drive.expiresAt, canReadF
 // expiration is preserved in both copies, even when a tab is restored.
 export async function rememberSession(drive,stamp,getKey) {
   const reader = drive.reader
+  const token = drive.token
   try {
     const key = await getKey(true)
     if (!drive.token || !key || !drive.permissionId) return
     const { iv,data } = await sealRecord(key,binding(stamp),{
       main:grant(drive), folder:reader?.token ? grant(reader) : null,
     })
-    if (drive.token && reader===drive.reader && stamp===logoutStamp() && Date.now()<drive.expiresAt) {
+    if (token && drive.token===token && reader===drive.reader && stamp===logoutStamp() && Date.now()<drive.expiresAt) {
       try { sessionStorage.setItem(tabKey,JSON.stringify({ iv:[...iv],data:[...new Uint8Array(data)] })) }
       catch { /* Some browsers disable tab storage. */ }
       return { iv, data }

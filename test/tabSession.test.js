@@ -268,3 +268,98 @@ test('automatic reconnection verifies the same vault, respects logout and does n
   await session.connect(late, null, false)
   assert.equal(late.token, null)
 })
+
+test('early renewal checks the owner and vault before replacing the live token without interrupting reads', async t => {
+  const { drive } = await fixture(t)
+  const until = Date.now() + deviceLifetime
+  const user = { permissionId:'owner', hint:'subject' }
+  const locks = []
+  const session = new LibrarySession({ drive, until, user, storage: {
+    async verifyDrive(candidate) {
+      assert.equal(candidate.token, 'renewed')
+      assert.equal(drive.token, 'private-grant')
+    },
+    async remember(stamp, profile, deadline) { assert.equal(deadline, until) },
+  } }, '', message => locks.push(message))
+  t.after(() => session.close())
+  await session.start()
+  const controller = drive.controller
+  drive.versions.set('file', '1')
+  let now = drive.expiresAt - 6 * 60000
+  t.mock.method(Date, 'now', () => now)
+  assert.equal(session.renewalDue, false)
+  now += 60000
+  assert.equal(session.renewalDue, true)
+  const renewed = new Drive('renewed', 3600, true)
+  renewed.account = async () => { renewed.permissionId = 'owner'; return user }
+  await session.connect(renewed, null, false, drive)
+  assert.equal(session.drive, drive)
+  assert.equal(drive.token, 'renewed')
+  assert.equal(drive.folderReader, drive)
+  assert.equal(drive.controller, controller)
+  assert.equal(controller.signal.aborted, false)
+  assert.equal(drive.versions.get('file'), '1')
+  assert.equal(session.renewalDue, false)
+  assert.equal(session.until, until)
+  assert.equal(renewed.token, null)
+  const other = new Drive('wrong-user', 3600)
+  other.account = async () => ({ permissionId:'different' })
+  await assert.rejects(session.connect(other, null, false, drive), /같은 계정/)
+  assert.equal(locks.length, 1)
+  assert.equal(other.token, null)
+  assert.equal(drive.token, 'renewed')
+})
+
+test('a delayed 401 for an old grant retries a read but cannot revoke its replacement or replay a write', async t => {
+  const { drive } = await fixture(t)
+  drive.onExpired = () => assert.fail('new grant is still valid')
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url, { headers, method }) => {
+    calls.push([headers.Authorization, method])
+    if (headers.Authorization === 'Bearer private-grant') return new Response(null, {status:401})
+    return new Response()
+  })
+  const read = drive.request('file')
+  const write = drive.request('file', { method:'POST' })
+  drive.renew(Object.assign(new Drive('new', 3600), { permissionId:'owner' }))
+  assert.equal((await read).status, 200)
+  await assert.rejects(write, {status:401})
+  assert.deepEqual(calls, [
+    ['Bearer private-grant', undefined], ['Bearer private-grant', 'POST'], ['Bearer new', undefined],
+  ])
+})
+
+test('renewal backs off on network errors and waits for an explicit Drive gesture after popup blocking', async t => {
+  let visible = false, now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const attempts = []
+  const drive = new Drive('live', 300)
+  const session = {
+    user:{}, storage:{books:[]}, until:now + deviceLifetime, drive, renewalDue:true,
+    async restoreConnection(canRestore, gesture) {
+      attempts.push(gesture)
+      if (attempts.length === 1) throw new TypeError('network down')
+      if (!gesture) throw Object.assign(Error('blocked'), {popupBlocked:true})
+      this.renewalDue = false
+    },
+  }
+  const shelf = new Shelf(session)
+  shelf.canRestore = () => visible
+  await shelf.maintainConnection()
+  assert.equal(attempts.length, 0)
+  visible = true
+  await shelf.maintainConnection()
+  await shelf.maintainConnection()
+  assert.deepEqual(attempts, [false])
+  now += 60000
+  await shelf.maintainConnection()
+  now += 60000
+  await shelf.maintainConnection()
+  assert.deepEqual(attempts, [false, false])
+  assert.equal(shelf.state.connected, true)
+  assert.equal(shelf.state.popupBlocked, true)
+  await shelf.maintainConnection(true)
+  assert.deepEqual(attempts, [false, false, true])
+  assert.equal(shelf.state.popupBlocked, false)
+  assert.equal(shelf.state.connecting, false)
+})

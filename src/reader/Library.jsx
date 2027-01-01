@@ -126,6 +126,10 @@ export default function Library({ shelf, showDrive, showBank }) {
     try { localStorage.setItem('chess-shelf-layout', next) } catch { /* Session only. */ }
   }
   const [importing, showImport] = useState(false)
+  function openImport() {
+    shelf.maintainConnection(true)
+    showImport(true)
+  }
   const [download, showDownloads] = useState(null)
   const [remove, showRemoval] = useState(null)
   const [workbook, convertBook] = useState(null)
@@ -204,12 +208,13 @@ export default function Library({ shelf, showDrive, showBank }) {
         <input ref={input} type="file" accept=".pdf,application/pdf" multiple hidden onChange={e => {
           add(e.target.files); e.target.value = ''
         }} />
-        <button className="quiet-btn" disabled={!!handling} onClick={() => showImport(true)}>
+        <button className="quiet-btn" disabled={!!handling} onClick={openImport}>
           <Cloud size={18} />Drive에서 추가</button>
         <button className="forest-btn" disabled={!!handling} onClick={pick}><Plus size={20} />PDF 추가</button>
       </div>
       {!connected ? !connecting && <aside className="folder-access" aria-live="polite">
-        <p>{shelf.pending() ? '기기에 저장된 기록이 있어요. Drive를 연결하면 동기화돼요.'
+        <p>{shelf.state.popupBlocked ? '브라우저가 자동 연결을 막았어요. 이 사이트의 팝업을 허용해 주세요.'
+          : shelf.pending() ? '기기에 저장된 기록이 있어요. Drive를 연결하면 동기화돼요.'
           : '저장한 책은 바로 읽을 수 있어요. 새 책과 진도를 받으려면 Drive를 연결하세요.'}</p>
         <button className="quiet-btn" disabled={connecting || !!handling} onClick={shelf.reconnect}>
           Drive 다시 연결
@@ -228,7 +233,7 @@ export default function Library({ shelf, showDrive, showBank }) {
             <span>{locationOf(recent).page} / {recent.count}쪽</span><progress value={progress(recent)} max="100" />{progress(recent)}%
           </div> : <p>{featured ? '책마다 읽던 위치와 기보, 메모를 저장할 수 있어요.'
             : 'Drive 폴더를 연결하면 서재를 열 때 새 PDF를 자동으로 찾아요.'}</p>}
-          <button disabled={!!handling} onClick={() => featured ? openBook(featured.id) : showImport(true)}>
+          <button disabled={!!handling} onClick={() => featured ? openBook(featured.id) : openImport()}>
             {recent ? '계속 읽기' : featured?.sample ? '예제 책 열기' : featured ? '책 열기' : 'Drive 폴더 연결'} <ArrowRight size={17} />
           </button>
         </div>

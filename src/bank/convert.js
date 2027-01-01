@@ -129,9 +129,10 @@ async function withSourcePdf(shelf,bookId,signal,read) {
   if (!file) file = await shelf.localPdf(book)
   if (!file) {
     const parent = shelf.parentOf(book)
-    const drive = parent ? shelf.drive?.folderReader : shelf.drive
-    if (!book.fileId || !drive?.token || !navigator.onLine) return
-    file = await onlinePdf(drive,book.fileId,parent,book.id,signal,{memory:shelf.pdfMemory})
+    if (!book.fileId || !navigator.onLine) return
+    const drive = await shelf.pdfConnection(parent)
+    if (!drive?.token) return
+    file = await onlinePdf(drive,book.fileId,parent,book.id,signal,{memory:shelf.pdfMemory,reconnect:shelf.pdfConnection})
   }
   signal.throwIfAborted()
   const task = loadPdf(file)

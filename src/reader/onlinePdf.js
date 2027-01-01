@@ -52,7 +52,7 @@ export async function cachedPdf(disk, hash, layout, connect) {
 
 // Keep the same content ID as an imported PDF. A Drive file ID alone isn't
 // enough: replacing the contents must never attach the old notes to new text.
-export async function onlinePdf(drive, id, parent, expected, signal, { disk, memory = new Map(), inspect = false } = {}) {
+export async function onlinePdf(drive, id, parent, expected, signal, { disk, memory = new Map(), inspect = false, reconnect } = {}) {
   const meta = await drive.pdfInfo(id, parent, signal)
   let checksum = /^[a-f0-9]{64}$/.test(meta.sha256Checksum) ? meta.sha256Checksum : null
   let size = Number(meta.size)
@@ -79,10 +79,28 @@ export async function onlinePdf(drive, id, parent, expected, signal, { disk, mem
   const cache = await disk?.forBook(checksum, size, chunkSize).catch(() => null)
   signal?.throwIfAborted()
   async function block(index, cancel, stop = index + 1) {
+    const current = drive
+    try { return await readBlock(current, index, cancel, stop) }
+    catch (error) {
+      // The browser may have slept through the whole renewal window. A
+      // resumed PDF may switch sessions only for the very same private file.
+      if (!reconnect || current.token || cancel?.aborted) throw error
+      const next = await reconnect(parent)
+      cancel?.throwIfAborted()
+      if (!next?.token || next === current) throw error
+      if (drive !== next) {
+        const latest = await next.pdfInfo(id, parent, cancel)
+        if (latest.sha256Checksum !== checksum || Number(latest.size) !== size) throw Error(changed)
+        drive = next
+      }
+      return readBlock(next, index, cancel, stop)
+    }
+  }
+  async function readBlock(connection, index, cancel, stop) {
     const start = index * chunkSize
     const end = Math.min(stop * chunkSize, size) - 1
     if (complete) return complete.slice(start, end + 1).arrayBuffer()
-    const response = await drive.download(id, cancel, size <= chunkSize ? undefined : 'bytes=' + start + '-' + end)
+    const response = await connection.download(id, cancel, size <= chunkSize ? undefined : 'bytes=' + start + '-' + end)
     if (response.status === 200) {
       complete = await whole(response, cancel)
       return complete.slice(start, end + 1).arrayBuffer()

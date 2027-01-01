@@ -23,7 +23,7 @@ function loadScript(url) {
     element.onload = resolve
     element.onerror = () => {
       scripts.delete(url)
-      reject(Error('Google에 연결할 수 없습니다. 인터넷 연결을 확인하세요.'))
+      reject(new TypeError('Google에 연결할 수 없습니다. 인터넷 연결을 확인하세요.'))
     }
     document.head.append(element)
   }))
@@ -40,13 +40,19 @@ function requestAccess(scopes, denied, reuseGrants = false, hint, silent = false
       callback: result => {
         const granted = new Set(result.scope?.split(' '))
         if (result.error === 'access_denied') reject(Error(denied))
+        else if (['temporarily_unavailable','server_error'].includes(result.error)) {
+          reject(new TypeError('Google 인증 서버에 연결하지 못했어요.'))
+        }
         else if (result.error || !result.access_token || !(Number(result.expires_in) > 0)) {
           reject(Error('인증을 완료하지 못했습니다. Google 로그인과 Drive 권한을 확인하세요.'))
         } else if (!scopes.every(item => granted.has(item))) {
           reject(Error(denied))
         } else resolve(new Drive(result.access_token, Number(result.expires_in), granted.has(readScope)))
       },
-      error_callback: () => reject(Error('로그인 창을 열지 못했거나 닫았습니다. 팝업 허용 후 다시 시도하세요.')),
+      error_callback: error => reject(Object.assign(
+        Error('로그인 창을 열지 못했거나 닫았습니다. 팝업 허용 후 다시 시도하세요.'),
+        { popupBlocked: error?.type === 'popup_failed_to_open' },
+      )),
     })
     client.requestAccessToken({ prompt: silent ? 'none' : hint ? '' : 'select_account' })
   })
@@ -98,6 +104,17 @@ export class Drive {
     this.controller.abort()
   }
 
+  // Called only after verifying the new identity and vault. Keep the same
+  // controller, version history and references used by live PDF range reads.
+  renew(next) {
+    if (!this.permissionId || this.permissionId !== next.permissionId || !next.token ||
+        next.expiresAt <= Date.now() || !this.token) throw Error('Drive 연결을 확인하세요.')
+    this.token = next.token
+    this.expiresAt = next.expiresAt
+    this.canReadFolders = next.canReadFolders
+    next.close()
+  }
+
   async request(url, options = {}) {
     if (!this.token || Date.now() >= this.expiresAt) {
       this.onExpired?.()
@@ -106,11 +123,16 @@ export class Drive {
     options.signal?.throwIfAborted()
     const signal = options.signal && AbortSignal.any
       ? AbortSignal.any([options.signal, this.controller.signal]) : this.controller.signal
+    const token = this.token
     const response = await fetch(url, {
       ...options, cache: 'no-store', signal,
-      headers: { Authorization: 'Bearer ' + this.token, ...options.headers },
+      headers: { Authorization: 'Bearer ' + token, ...options.headers },
     })
-    if (response.status === 401) this.onExpired?.(true)
+    if (response.status === 401) {
+      // A late response for the previous token cannot revoke a new login.
+      if (this.token === token) this.onExpired?.(Date.now() < this.expiresAt)
+      else if (this.token && (!options.method || options.method === 'GET')) return this.request(url, options)
+    }
     if (!response.ok) {
       const message = {
         401: 'Google 인증이 만료됐습니다. Drive를 다시 연결하세요.',

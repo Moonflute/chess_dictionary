@@ -118,6 +118,28 @@ test('private PDF identity, ownership and parent are checked before reading. Bad
   await assert.rejects(onlinePdf(drive, 'pdf', 'books', hash, signal), /읽지/)
 })
 
+test('a suspended reader can resume missing ranges only from the same private PDF after Drive reconnects', async () => {
+  const original = new Drive('old', 1)
+  original.info = async () => meta
+  original.download = async (id, cancel, range) => media(range)
+  const replacement = new Drive('replacement', 3600)
+  let metadata = { ...meta, shared:true }, downloads = 0
+  replacement.info = async () => metadata
+  replacement.download = async (id, cancel, range) => { downloads++; return media(range) }
+  const file = await onlinePdf(original, 'pdf', 'books', hash, signal, {
+    reconnect: async parent => { assert.equal(parent, 'books'); return replacement },
+  })
+  original.close()
+  delete original.download
+  await assert.rejects(file.readChunk(2, signal), /공유/)
+  metadata = { ...meta, sha256Checksum:'b'.repeat(64) }
+  await assert.rejects(file.readChunk(2, signal), /변경/)
+  assert.equal(downloads, 0)
+  metadata = meta
+  assert.deepEqual(new Uint8Array(await file.readChunk(2, signal)), bytes.slice(block * 2, block * 3))
+  assert.equal(downloads, 1)
+})
+
 test('closing an online book aborts outstanding page reads', async () => {
   const drive = new Drive('test', 60)
   drive.info = async () => meta

@@ -27,10 +27,13 @@ export function DriveSettings({ shelf, close, logout }) {
         : '일부 캐시 · 아직 저장되지 않은 쪽은 Drive 연결이 필요해요.'}
     </p>}
     {connected ? <p><b>{account}</b> 계정에 연결되어 있습니다.</p>
+      : connecting ? <p role="status">Drive에 연결하고 있어요.</p>
       : <p>지금은 이 기기에 기록을 저장해요. Drive를 다시 연결하면 새 책을 받고 진도와 메모를 다른 기기와 동기화할 수 있어요.</p>}
     <p>{syncing ? '학습 기록을 동기화하고 있습니다.' : synced ? '최근 동기화 · ' + new Date(synced).toLocaleString('ko-KR')
       : !connected && !shelf.pending() ? 'Drive 연결 대기 중' : '동기화 대기 중'}</p>
-    {until ? <p><b>이 기기에서 로그인 유지 중</b> · {new Date(until).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}까지</p>
+    {until ? <p><b>이 기기에서 로그인 유지 중</b> · {new Date(until).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}까지<br />
+      {shelf.state.popupBlocked ? '브라우저가 자동 연결을 막았어요. 이 사이트의 팝업을 허용해 주세요.'
+        : '앱을 사용하는 동안 Drive 권한이 만료되기 전에 자동 갱신을 시도해요. Google에서 다시 확인을 요청할 수 있어요.'}</p>
       : <><p>잠금이 풀린 기기에서는 누구나 저장된 책과 기록을 볼 수 있어요. 개인 기기에서만 켜세요.</p>
         <button className="quiet-btn wide" onClick={() => shelf.session.save(true)}>이 기기에서 30일간 로그인 유지</button></>}
     {folder && <a className="inline-link" target="_blank" rel="noreferrer"

@@ -6,6 +6,7 @@ import { forgetSession, hasSession, logoutStamp, readSession, rememberSession } 
 export const expired = '인증이 만료됐습니다. 다시 로그인하세요.'
 export const temporary = error => error instanceof TypeError || error.status >= 500 || error.status === 429
 const day = 86400000
+const renewAhead = 5 * 60000
 
 // The GIS token client can require a popup even with prompt=none. Do not
 // block local reading, leave a stalled attempt active or prompt for consent.
@@ -22,11 +23,9 @@ async function silentGrant(hint, valid) {
   }
   try {
     return await Promise.race([
-      new Promise(resolve => { timer = setTimeout(() => resolve(null), 6000) }),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new TypeError('Google 연결 시간 초과')), 10000) }),
       request(),
     ])
-  } catch {
-    return null
   } finally {
     clearTimeout(timer)
     timer = null
@@ -105,6 +104,10 @@ export class LibrarySession extends EventTarget {
     this.connecting?.close()
   }
 
+  get renewalDue() {
+    return !!this.drive && this.until > this.drive.expiresAt && this.drive.expiresAt <= Date.now() + renewAhead
+  }
+
   check = () => {
     clearTimeout(this.timer)
     if (this.closed) return
@@ -141,8 +144,9 @@ export class LibrarySession extends EventTarget {
     const drive = this.drive
     if (!drive?.token || this.closed) return
     if (Date.now() >= drive.expiresAt) return this.check()
+    const token = drive.token
     const grants = await rememberSession(drive, this.stamp, loginKey)
-    if (!drive.token || this.closed || this.stamp !== logoutStamp()) return
+    if (drive.token !== token || this.closed || this.stamp !== logoutStamp()) return
     const until = remember ? Date.now() + deviceLifetime : this.until
     if (!until) return
     try {
@@ -157,22 +161,30 @@ export class LibrarySession extends EventTarget {
 
   // A trusted device may have started offline, or another tab may already
   // have refreshed the encrypted grants. Try those before asking Google.
-  async restoreConnection(visible) {
+  async restoreConnection(visible, gesture = false) {
     this.check()
-    if (this.closed || this.drive || !this.until || !visible()) return
-    const saved = await rememberedDevice(this.stamp)
-    if (!saved || this.closed) return
-    const grants = (saved.grants && await readSession(this.stamp, loginKey, saved.grants)) ||
-      (hasSession() ? await readSession(this.stamp, loginKey) : null)
-    const valid = () => !this.closed && !this.drive && this.until > Date.now() &&
+    if (this.closed || (this.drive && !this.renewalDue) || !this.until || !visible()) return
+    const previous = this.drive
+    const valid = () => !this.closed && (!this.drive || this.drive === previous) && this.until > Date.now() &&
       logoutStamp() === this.stamp && visible()
-    if (!valid()) {
-      grants?.drive.close()
-      grants?.folder?.close()
-      return
+    // After popup blocking, use the explicit shelf/Drive click immediately.
+    // Waiting for IndexedDB again can lose browser user activation.
+    if (!gesture) {
+      const saved = await rememberedDevice(this.stamp)
+      if (!saved || !valid()) return
+      const grants = (saved.grants && await readSession(this.stamp, loginKey, saved.grants)) ||
+        (!previous && hasSession() ? await readSession(this.stamp, loginKey) : null)
+      if (grants) {
+        if (valid() && (!previous || grants.drive.expiresAt > previous.expiresAt)) {
+          return this.connect(grants.drive, grants.folder, false, previous)
+        }
+        grants.drive.close()
+        grants.folder?.close()
+      }
     }
-    const drive = grants?.drive || await silentGrant(this.user.hint, valid)
-    if (drive) await this.connect(drive, grants?.folder, false)
+    if (!valid()) return
+    const drive = await silentGrant(this.user.hint, valid)
+    if (drive) await this.connect(drive, null, false, previous)
   }
 
   // Only a user action can open an interactive sign-in or extend device trust.
@@ -184,8 +196,8 @@ export class LibrarySession extends EventTarget {
     await this.connect(await authorize(this.user.hint), null, remember)
   }
 
-  async connect(drive, folder, remember) {
-    if (this.closed || this.drive) {
+  async connect(drive, folder, remember, previous) {
+    if (this.closed || (this.drive && this.drive !== previous)) {
       folder?.close()
       return drive.close()
     }
@@ -193,13 +205,18 @@ export class LibrarySession extends EventTarget {
     try {
       const user = await drive.account()
       if (user.permissionId !== this.user.permissionId) throw Error('서재와 같은 계정으로 로그인하세요.')
-      await Promise.all([
-        this.storage.verifyDrive(drive),
-        folder && drive.attachFolder(folder).catch(() => folder.close()),
-      ])
+      await this.storage.verifyDrive(drive)
       this.check()
-      if (this.closed) return drive.close()
-      this.drive = drive
+      if (this.closed || (this.drive && this.drive !== previous)) {
+        folder?.close()
+        return drive.close()
+      }
+      if (this.drive) this.drive.renew(drive)
+      else this.drive = drive
+      if (folder) {
+        if (this.drive.folderReader) folder.close()
+        else await this.drive.attachFolder(folder).catch(() => folder.close())
+      }
       this.user = user
       await this.start(remember)
     } catch (error) {

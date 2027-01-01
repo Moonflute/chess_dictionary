@@ -214,7 +214,6 @@ test('a shelf opens the local book even during stalled reauthorization without o
     getFile:() => assert.fail('no offline pin needed'),
   } })
   shelf.connection = new Promise(() => {})
-  shelf.autoTried = true
   shelf.connectDrive = () => assert.fail('no interactive reconnect')
   await shelf.open(hash)
   assert.equal(shelf.state.needPdf, null)

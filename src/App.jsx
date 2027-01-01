@@ -564,6 +564,10 @@ export default function App({ session, logout, pwa }) {
     if (tab === 'library' && next === 'library') shelf.refreshLibrary()
     selectTab(next)
   }
+  function navigate(next) {
+    if (next === 'library' && shelf.state.popupBlocked) shelf.maintainConnection(true)
+    switchTab(next)
+  }
   useEffect(() => shelf.monitor(), [shelf])
 
   const readerId = reader?.id
@@ -578,12 +582,12 @@ export default function App({ session, logout, pwa }) {
   return <BoardThemes>
     {!reader && <header className="study-header">
       <div className="study-bar">
-        <button className="study-brand" onClick={() => switchTab('library')}>
+        <button className="study-brand" onClick={() => navigate('library')}>
           <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" />Chess Study
         </button>
         <nav aria-label="주 메뉴">{tabs.map(([key, label, glyph]) =>
           <button key={key} aria-pressed={(tab === 'exercise' ? 'practice' : tab) === key}
-            onClick={() => switchTab(key)}>{createElement(glyph, { size: 18 })}{label}</button>)}
+            onClick={() => navigate(key)}>{createElement(glyph, { size: 18 })}{label}</button>)}
         </nav>
         <div className="study-settings">
           <DriveButton shelf={shelf} onClick={showDrive} />

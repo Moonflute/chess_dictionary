@@ -1,6 +1,7 @@
 import { emptyIndex, recordOpening, syncBank } from '../bank/store.js'
 import { legacyPractice } from '../learning/openings.js'
 import { clientId } from '../access/owner.js'
+import { temporary } from '../access/librarySession.js'
 import { installCatalog, loadCatalog } from '../access/catalogAccess.js'
 import { pickPdf } from './drive.js'
 import { discoverBooks, folderAdditions, newLinks, readFolders, saveFolder, savePicked } from './folders.js'
@@ -44,6 +45,8 @@ export class Shelf {
   }
 
   listeners = new Set()
+  retryAt = 0
+  retryCount = 0
   snapshot = () => this.state
   subscribe = fn => {
     this.listeners.add(fn)
@@ -72,17 +75,24 @@ export class Shelf {
     this.set({ until, connected: !!drive?.token, error: warning || '',
       ...(changed && { syncing: false, syncError: '', folderError: '', checkingFolders: false }) })
     if (changed && drive) {
-      this.autoTried = false
+      this.retryAt = 0
       this.studyPack()
       this.refreshLibrary()
       this.fillNext()
-    } else if (changed && this.state.reader?.file.pageCache) {
-      this.refreshLibrary()
-    }
+    } else if (changed) this.maintainConnection()
   }
   reconnect = () => this.connectDrive('manual')
-  canRestore = () => navigator.onLine && !document.hidden &&
-    (!!this.state.reader?.file.pageCache || (this.inLibrary && !document.querySelector('dialog[open]')))
+  canRestore = () => navigator.onLine && !document.hidden
+
+  // Run on every screen, including an uncached PDF and the problem bank.
+  // Focus and visibility can both fire when an OAuth popup closes.
+  maintainConnection(gesture = false) {
+    if (this.connection || !this.session.until || (this.drive && !this.session.renewalDue) || !this.canRestore()) return
+    const retryBlocked = gesture && this.state.popupBlocked
+    if (!retryBlocked && Date.now() < this.retryAt) return
+    this.retryAt = Infinity
+    return this.connectDrive(retryBlocked ? 'gesture' : 'auto')
+  }
   connectDrive(mode) {
     if (!this.connection) this.connection = this.tryConnection(mode).finally(() => {
       this.connection = null
@@ -91,14 +101,26 @@ export class Shelf {
     return this.connection
   }
   async tryConnection(mode) {
-    const automatic = mode === 'auto'
+    const automatic = mode === 'auto' || mode === 'gesture'
     this.set({ connecting: true, ...(!automatic && { error: '' }) })
     try {
-      if (automatic) await this.session.restoreConnection(this.canRestore)
+      if (automatic) await this.session.restoreConnection(this.canRestore, mode === 'gesture')
       else await this.session.reconnect(mode === 'manual')
+      if (!this.canRestore()) this.retryAt = 0
+      if (this.drive?.token) {
+        this.retryAt = this.session.renewalDue ? Math.min(this.drive.expiresAt, Date.now() + 60000) : 0
+        this.retryCount = 0
+        this.set({ popupBlocked: false })
+      }
       return !!this.drive?.token
     } catch (error) {
       if (!automatic) this.set({ error: error.message })
+      else if (temporary(error)) {
+        // Back off after network errors. A blocked window or required consent
+        // must never open repeatedly from the one-minute sync timer.
+        this.retryCount++
+        if (this.retryCount <= 3) this.retryAt = Date.now() + 60000 * 2 ** (this.retryCount - 1)
+      } else this.set({ popupBlocked: !!error.popupBlocked })
       return false
     }
   }
@@ -333,6 +355,11 @@ export class Shelf {
     return ids.length
   }
 
+  pdfConnection = async parent => {
+    if (!this.drive && this.connection) await this.connection
+    return parent ? this.drive?.folderReader : this.drive
+  }
+
   async onlineBook({ fileId, name, parent, hash }, signal, reading = false) {
     const drive = parent ? this.drive?.folderReader : this.drive
     if (!drive?.token) throw Error('Drive 읽기 권한을 다시 연결하세요.')
@@ -341,7 +368,7 @@ export class Shelf {
     const inspect = !this.find(hash)
     const [file, renderer] = await Promise.all([
       onlinePdf(drive, fileId, parent, hash, signal, {
-        inspect, ...(reading && { disk: this.storage.pdfCache, memory: this.pdfMemory }),
+        inspect, reconnect: this.pdfConnection, ...(reading && { disk: this.storage.pdfCache, memory: this.pdfMemory }),
       }),
       inspect && import('./pdf.js'),
     ])
@@ -428,13 +455,12 @@ export class Shelf {
     if (!layout) return null
     return cachedPdf(this.storage.pdfCache, book.id, layout, async signal => {
       // Only a missing range may wait for an already running reconnection.
-      if (!this.drive && this.connection) await this.connection
-      signal?.throwIfAborted()
       const parent = this.parentOf(book)
-      const drive = parent ? this.drive?.folderReader : this.drive
+      const drive = await this.pdfConnection(parent)
+      signal?.throwIfAborted()
       if (!drive?.token || !navigator.onLine) throw Error('이 부분은 아직 저장되지 않았어요. Drive를 연결해 주세요.')
       return onlinePdf(drive, book.fileId, parent, book.id, signal,
-        { disk: this.storage.pdfCache, memory: this.pdfMemory })
+        { disk: this.storage.pdfCache, memory: this.pdfMemory, reconnect: this.pdfConnection })
     }).catch(() => null)
   }
 
@@ -511,19 +537,15 @@ export class Shelf {
 
   visitLibrary() {
     this.inLibrary = true
-    this.autoTried = false
+    if (!this.drive && !this.state.popupBlocked && !this.connection) this.retryAt = 0
     this.refreshCache()
     this.refreshLibrary()
     return () => { this.inLibrary = false }
   }
 
   refreshLibrary = () => {
-    if (!this.drive && this.session.until && !this.autoTried && this.canRestore()) {
-      // Focus and visibility can both fire when a GIS popup closes. Never
-      // re-open it in a loop or on the periodic sync timer.
-      this.autoTried = true
-      return this.connectDrive('auto')
-    }
+    const restoring = this.maintainConnection()
+    if (!this.drive) return restoring
     this.checkOnSync = true
     return this.sync()
   }
@@ -587,19 +609,27 @@ export class Shelf {
     this.session.addEventListener('change', this.sessionChanged, { signal: events.signal })
     if (this.drive !== this.session.drive) this.sessionChanged()
     this.studyPack()
+    const tick = () => {
+      if (document.hidden) return
+      this.maintainConnection()
+      this.sync()
+    }
     const resume = event => {
-      if (event.type === 'online') this.autoTried = false
+      if (event.type === 'online') {
+        this.retryAt = 0
+        this.retryCount = 0
+      }
       if (document.hidden) return
       this.fillNext()
-      if (this.canRestore() && !this.state.busy) this.refreshLibrary()
-      else this.sync()
+      if (this.inLibrary) this.checkOnSync = true
+      tick()
     }
     const options = { signal: events.signal }
     window.addEventListener('online', resume, options)
     window.addEventListener('focus', resume, options)
     document.addEventListener('visibilitychange', resume, options)
-    this.sync()
-    const interval = setInterval(() => { if (!document.hidden) this.sync() }, 60000)
+    tick()
+    const interval = setInterval(tick, 60000)
     return () => {
       clearTimeout(this.timer)
       clearInterval(interval)
