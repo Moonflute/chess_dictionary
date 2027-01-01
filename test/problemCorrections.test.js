@@ -6,7 +6,7 @@ import { setupFen } from '../src/reader/study.js'
 import { fontCells, scanCandidates } from '../src/learning/recognition.js'
 import { changedTiles, learnTiles, missingSamples, prepareEdit } from '../src/bank/corrections.js'
 import { gradeRow } from '../src/bank/grade.js'
-import { printedBox } from '../src/bank/extract.js'
+import { previewRegion, printedBox, sourceBox } from '../src/bank/extract.js'
 import { changeProblem, emptyIndex, pendingCorrections, problems, register, rememberCorrections, saveProblemEdit, syncBank } from '../src/bank/store.js'
 import { conversionReport } from '../src/bank/management.js'
 
@@ -160,4 +160,26 @@ test('font diagrams match a unique source region rather than an adjacent board',
   assert.equal(printedBox(point,[left,right]),right)
   assert.equal(printedBox(point,[left]),undefined)
   assert.equal(printedBox(point,[right,{...right,x:102}]),undefined)
+})
+
+test('the reference uses the saved question region or its one-based page slot on old workbooks',()=>{
+  const page = {width:600,height:800}
+  const boxes = [{x:0,y:10,size:200},{x:300,y:20,size:200,height:190}]
+  assert.equal(sourceBox(page,row,boxes),row.box)
+  const old = {...row,box:undefined,answerPage:99,answerBox:boxes[0]}
+  const box = sourceBox(page,old,boxes)
+  assert.equal(box,boxes[1])
+  assert.deepEqual(previewRegion(page,box),{x:293,y:13,width:214,height:204,whole:false})
+  assert.deepEqual(previewRegion(page,sourceBox(page,old,[boxes[0]])),{...page,x:0,y:0,whole:true})
+})
+
+test('the printed frame stays on the page and invalid crops fall back to the original page',()=>{
+  const page = {width:300,height:500}
+  const box = {x:0,y:304,size:200,height:196}
+  assert.deepEqual(previewRegion(page,box),{x:0,y:297,width:207,height:203,whole:false})
+  for (const change of [{x:-1},{y:320},{height:0},{size:302},{x:NaN}]) {
+    const invalid = sourceBox(page,{...row,box:{...box,...change}},[box,box])
+    assert.equal(invalid,undefined)
+    assert.equal(previewRegion(page,invalid).whole,true)
+  }
 })

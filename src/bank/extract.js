@@ -83,6 +83,43 @@ export function printedBox(anchor, boxes) {
   if (matches.length===1) return matches[0]
 }
 
+// Some fonts don't draw alternating squares. A full-board link (Merida)
+// or eight aligned ranks (Skak) can still frame the illustration for a
+// person. These bounds include margins and must not train the recognizer.
+export function fontPreview(page,kind,index) {
+  if (kind==='merida') {
+    const a = page.links.filter(a=>a.h>page.height*.2)[index]
+    if (a && a.w/a.h>.7 && a.w/a.h<1.4) return { x:a.x,y:a.y,size:a.w,height:a.h }
+  } else if (kind==='skak') {
+    const ranks = skakRanks(page.runs).slice(index*8,index*8+8)
+    if (ranks.length!==8) return
+    const { x,y,w } = ranks[0]
+    const step = (ranks[7].y-y)/7
+    if (step>0 && Math.abs(w/step-8)<1 && ranks.every((r,i)=>
+      Math.abs(r.x-x)<step*.1 && Math.abs(r.w-w)<step*.1 && Math.abs(r.y-y-i*step)<step*.1)) {
+      return { x,y:y-step,size:w,height:step*8.25 }
+    }
+  }
+}
+
+// The slot is local to the question page. Book numbers and answer clips
+// aren't coordinates, even when the two pages have the same layout.
+export function sourceBox({ width,height }, row, boxes) {
+  const box = row.box || boxes[row.slot-1]
+  if (!box) return
+  const { x,y,size,height:h=size } = box
+  if (x>=0 && y>=0 && size>0 && h>0 && x+size<=width+1 && y+h<=height+1) return box
+}
+
+export function previewRegion({ width,height }, box) {
+  if (!box) return { x:0,y:0,width,height,whole:true }
+  // Leave room for the frame and small offsets in scans near the page edge.
+  const pad = box.size*.035
+  const x = Math.max(0,box.x-pad), y = Math.max(0,box.y-pad)
+  return { x,y, width:Math.min(width,box.x+box.size+pad)-x,
+    height:Math.min(height,box.y+(box.height || box.size)+pad)-y, whole:false }
+}
+
 const figurines = { '¢':'K', '£':'Q', '¦':'R', '¥':'B', '¤':'N', '\u0085':'N', '†':'+', '‡':'#' }
 function join(runs) {
   let text = '', last

@@ -56,12 +56,84 @@ dialog.bank-solve { width:min(900px,96vw); max-height:94dvh }
 .bank-solve details { margin-top:6px }
 .bank-solve textarea { margin-bottom:8px }
 .bank-layout .engine-modal .mini-position { width:min(100%,37dvh) }
-.bank-editor .setup { height:clamp(420px,65dvh,560px); padding:0 }
 .bank-meta { display:grid; grid-template-columns:1.5fr 1fr; gap:12px }
 .bank-meta select { min-height:47px }
 .bank-editor .modal-actions { justify-content:space-between }
 .bank-editor .play-tools { margin-top:10px }
 .bank-editor .play-tools span { margin-right:auto; font-size:13px }
+
+dialog.study-modal.bank-placing {
+  --side:clamp(265px, 96dvh - 260px, 460px);
+  width:min(96vw, var(--side) * 2 + 62px); max-width:96vw; max-height:96dvh
+}
+.bank-placing > .modal-body { padding:12px 20px 16px }
+.bank-placing > .modal-body > .modal-heading { margin:0; padding-bottom:6px; border-bottom:1px solid var(--line) }
+.bank-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; align-items:start }
+.bank-comparison .setup { grid-template-rows:44px auto auto auto; padding:0 }
+.bank-comparison .board-toolbar { height:100% }
+.bank-comparison .board-size { width:100%; aspect-ratio:1; margin:auto }
+.bank-reference { min-width:0; color:var(--forest); font-size:14px }
+.bank-thumbnail { display:grid; width:100%; grid-template:44px auto / 1fr auto; gap:0; text-align:left; cursor:zoom-in }
+.bank-thumbnail strong span { font-weight:500; color:var(--sub); margin-left:5px }
+.bank-thumbnail img {
+  display:block; grid-area:2 / 1 / 3 / -1; width:100%; min-width:0; aspect-ratio:1;
+  object-fit:contain; background:white; box-shadow:0 0 0 1px var(--line)
+}
+.bank-thumbnail > span { display:flex; gap:6px; font-size:13px; align-items:center; font-weight:600 }
+.bank-reference-status {
+  display:flex; flex-direction:column; justify-content:center; gap:5px; align-items:center; text-align:center;
+  padding:10px; margin-top:44px; aspect-ratio:1; background:var(--linen); border:1px dashed var(--line); border-radius:10px
+}
+.bank-reference-status span { color:var(--sub); line-height:1.6; font-size:13px }
+.bank-reference-status button { margin-top:5px }
+dialog.study-modal.bank-enlarged { width:min(96vw,1000px); max-height:96dvh }
+.bank-enlarged .modal-body { padding:8px 16px 14px }
+.bank-enlarged .modal-heading { margin-bottom:6px }
+.bank-enlarged .quiet-btn { display:flex; margin:10px auto 0 }
+.bank-image-scroll { overflow:auto; max-height:calc(96dvh - 120px); overscroll-behavior:contain }
+.bank-image-scroll img { display:block; width:100%; max-height:calc(96dvh - 120px); object-fit:contain }
+.bank-image-scroll img.zoomed { width:200%; max-height:none }
+@media (max-width:679px) and (min-height:531px), (max-width:559px) {
+  dialog.study-modal.bank-placing { width:min(96vw,480px) }
+  .bank-placing > .modal-body { padding:5px 12px 10px }
+  .bank-placing > .modal-body > .modal-heading { padding:0; border:0 }
+  .bank-placing .modal-heading h2 { font-size:17px }
+  .bank-comparison {
+    --board:clamp(210px,min(44dvh,96dvh - 335px),min(96vw - 24px,456px));
+    --preview:clamp(128px,96dvh - var(--board) - 238px,294px);
+    grid-template-columns:minmax(0,1fr); gap:4px
+  }
+  .bank-comparison .setup { grid-template-rows:40px auto auto auto }
+  .bank-comparison .board-size { width:min(100%,var(--board)) }
+  .bank-thumbnail {
+    grid-template:var(--preview) / 1fr min(var(--preview),100% - 115px) 1fr;
+    text-align:center; background:var(--linen); border-radius:8px; font-size:12px
+  }
+  .bank-thumbnail strong span { display:block; margin:5px 0 0 }
+  .bank-thumbnail img { grid-area:auto; max-height:100% }
+  .bank-thumbnail > span { flex-direction:column; font-size:12px }
+  .bank-reference-status { aspect-ratio:auto; min-height:var(--preview); margin:0; font-size:13px }
+}
+@media (min-width:560px) and (max-height:530px) {
+  dialog.study-modal.bank-placing {
+    --side:clamp(170px,96dvh - 92px,(96vw - 196px) / 2);
+    width:calc(var(--side) * 2 + 196px)
+  }
+  .bank-placing > .modal-body { padding:3px 12px 8px }
+  .bank-placing > .modal-body > .modal-heading { padding:0; border:0 }
+  .bank-placing .modal-heading h2 { font-size:17px }
+  .bank-comparison { grid-template-columns:var(--side) minmax(0,1fr); gap:14px }
+  .bank-thumbnail { grid-template-rows:40px auto; font-size:12px }
+  .bank-reference-status { margin-top:40px }
+  .bank-comparison .setup { grid-template:40px 1fr auto / var(--side) 1fr; column-gap:12px }
+  .bank-comparison .board-toolbar { grid-column:1 / -1 }
+  .bank-comparison .board-size { grid-area:2 / 1 / 4 / 2; margin:0; align-self:start }
+  .bank-comparison .palette { grid-template-columns:repeat(3,1fr); margin:0; align-self:center }
+  .bank-comparison .palette button { height:clamp(24px,(var(--side) - 86px) / 5,41px) }
+  .bank-comparison .palette .study-tool { grid-area:auto / 1 / auto / -1; min-height:26px }
+  .bank-comparison .setup-bottom { flex-direction:column; height:auto; gap:0; font-size:12px }
+  .bank-comparison .setup-bottom button { padding:0 6px; min-height:32px }
+}
 @media (max-width:760px) {
   .bank-heading { flex-wrap:wrap; margin-bottom:16px }
   .bank-heading > div:last-child { gap:6px }

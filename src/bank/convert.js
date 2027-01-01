@@ -3,7 +3,7 @@ import { loadPdf, paint } from '../reader/pdf.js'
 import { bookSamples } from '../reader/diagramMemory.js'
 import { onlinePdf } from '../reader/onlinePdf.js'
 import { grayscale, readDiagram } from '../learning/recognition.js'
-import { categorize, collectAnswers, diagrams, printedBox } from './extract.js'
+import { categorize, collectAnswers, diagrams, fontPreview, previewRegion, printedBox, sourceBox } from './extract.js'
 import { retryPlan } from './management.js'
 import { pendingCorrections, problemKey } from './store.js'
 import { learnTiles } from './corrections.js'
@@ -80,11 +80,14 @@ async function detectedBoxes(page,work) {
 
 // The first version of the bank stored page and slot but no crop. Rebuild
 // just that page with the same PDF anchors and detection order as conversion.
-async function originalBoxes(page,work) {
-  const rows = diagrams(await readPage(page))
+async function originalBoxes(page,work,previewSlot) {
+  const data = await readPage(page)
+  const rows = diagrams(data)
   if (rows.length && rows.every(row=>row.box)) return rows.map(row=>row.box)
   const boxes = await detectedBoxes(page,work)
-  return rows.length ? rows.map(row=>printedBox(row.anchor,boxes)) : boxes
+  if (!rows.length) return boxes
+  return rows.map((row,i)=>printedBox(row.anchor,boxes) ??
+    (i+1===previewSlot ? fontPreview(data,row.kind,i) : undefined))
 }
 
 async function readCorrections(doc,work,signal,requests,report) {
@@ -102,14 +105,13 @@ async function readCorrections(doc,work,signal,requests,report) {
     const page = await doc.getPage(n)
     try {
       const boxes = group.some(r=>!r.row.box) ? await originalBoxes(page,work) : []
-      const { width,height } = page.getViewport({ scale:1 })
-      const inputs = group.map(r=>({ ...r,box:r.row.box || boxes[r.row.slot-1] }))
-        .filter(({box:b})=>b && b.x+b.size<=width+1 && b.y+(b.height||b.size)<=height+1)
+      const view = page.getViewport({ scale:1 })
+      const inputs = group.map(r=>({ ...r,box:sourceBox(view,r.row,boxes) })).filter(r=>r.box)
       if (!inputs.length) continue
       const pixels = await image(page,1800)
       for (const { row,edit,key,box } of inputs) {
         signal.throwIfAborted()
-        const { tiles } = readDiagram(pixels.gray,pixels.width,pixels.height,scaleBox(box,pixels.width/width))
+        const { tiles } = readDiagram(pixels.gray,pixels.width,pixels.height,scaleBox(box,pixels.width/view.width))
         results.push({ key,edit,learned:learnTiles(row,edit,tiles) })
       }
     } finally { page.cleanup() }
@@ -117,18 +119,18 @@ async function readCorrections(doc,work,signal,requests,report) {
   return results
 }
 
-// A problem remains editable without its source. Read only on a piece change,
-// prefer an offline copy/cache, and never request new OAuth permissions here.
-export async function captureCorrections(shelf,bookId,requests,signal = AbortSignal.timeout(30000)) {
+// Preview and correction learning use the same private PDF without opening
+// the reader, changing progress or initiating interactive authorization.
+async function withSourcePdf(shelf,bookId,signal,read) {
   signal.throwIfAborted()
   const book = shelf.find(bookId)
-  if (!book) return []
+  if (!book) return
   let file = shelf.cached.has(book.id) && await shelf.storage.getFile(book.id,{forReading:true})
   if (!file) file = await shelf.localPdf(book)
   if (!file) {
     const parent = shelf.parentOf(book)
     const drive = parent ? shelf.drive?.folderReader : shelf.drive
-    if (!book.fileId || !drive?.token || !navigator.onLine) return []
+    if (!book.fileId || !drive?.token || !navigator.onLine) return
     file = await onlinePdf(drive,book.fileId,parent,book.id,signal,{memory:shelf.pdfMemory})
   }
   signal.throwIfAborted()
@@ -139,13 +141,47 @@ export async function captureCorrections(shelf,bookId,requests,signal = AbortSig
   try {
     const doc = await task.promise
     signal.throwIfAborted()
-    if (requests.some(r=>!r.row.box)) work = processor(signal)
-    return await readCorrections(doc,work,signal,requests)
+    return await read(doc,() => work ??= processor(signal))
   } finally {
     work?.close()
     signal.removeEventListener('abort',destroy)
     destroy()
   }
+}
+
+export async function captureCorrections(shelf,bookId,requests,signal = AbortSignal.timeout(30000)) {
+  return await withSourcePdf(shelf,bookId,signal,(doc,worker) =>
+    readCorrections(doc,requests.some(r=>!r.row.box) ? worker() : null,signal,requests)) || []
+}
+
+export function problemPreview(shelf,row,signal) {
+  return withSourcePdf(shelf,row.bookId,signal,async (doc,worker) => {
+    const page = await doc.getPage(row.page)
+    const canvas = document.createElement('canvas')
+    try {
+      signal.throwIfAborted()
+      const view = page.getViewport({ scale:1 })
+      let boxes = []
+      if (!row.box) {
+        try { boxes = await originalBoxes(page,worker(),row.slot) }
+        catch { signal.throwIfAborted() } // Still show the page if detection failed.
+      }
+      const { x,y,width,height,whole } = previewRegion(view,sourceBox(view,row,boxes))
+      // Render the printed artwork directly, without recognition filters or
+      // allocating a full page at the resolution needed for a small diagram.
+      const scale = Math.min(8,(whole ? 2048 : 1024)/Math.max(width,height))
+      canvas.width = Math.ceil(width*scale)
+      canvas.height = Math.ceil(height*scale)
+      const viewport = page.getViewport({ scale, offsetX:-x*scale, offsetY:-y*scale })
+      await page.render({ canvas,viewport }).promise
+      signal.throwIfAborted()
+      const blob = await new Promise(resolve=>canvas.toBlob(resolve))
+      if (blob) return { blob,whole }
+    } finally {
+      canvas.width = canvas.height = 0
+      page.cleanup()
+    }
+  })
 }
 
 // On scans OCR frequently corrupts the figurines in the key. Keep just the

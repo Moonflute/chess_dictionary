@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DEFAULT_POSITION } from 'chess.js'
-import { diagrams, collectAnswers, meridaBoards, skakBoards } from '../src/bank/extract.js'
+import { diagrams, collectAnswers, fontPreview, meridaBoards, skakBoards } from '../src/bank/extract.js'
 import { canonicalMoves, gradeRow, problemStep } from '../src/bank/grade.js'
 import { changeProblem, emptyIndex, problems, register, syncBank } from '../src/bank/store.js'
 
@@ -18,6 +18,17 @@ test('font encoding yields 64 squares, including whitespace-valued pieces', () =
     [8,20,8,20,8,20,8,20],[26,10,24,16,29,12,22,14]]
   const text = '!!!!!!!!"'+codes.map((r,i) => String.fromCharCode(63-i,...r)+'$').join('')
   assert.deepEqual(meridaBoards(text),[position])
+})
+
+test('a font illustration without a detected grid can be shown using its link or aligned ranks',()=>{
+  const page = { height:800, links:[{x:2,y:1,w:16,h:20},{x:40,y:30,w:200,h:220},{x:70,y:101,w:520,h:200}],
+    runs:ranks.concat(ranks).map((s,i)=>({s,x:60,y:100+i*20,w:160})) }
+  assert.deepEqual(fontPreview(page,'merida',0),{x:40,y:30,size:200,height:220})
+  assert.equal(fontPreview(page,'merida',1),undefined)
+  assert.deepEqual(fontPreview(page,'skak',1),{x:60,y:240,size:160,height:165})
+  page.runs[10].x+=90
+  assert.equal(fontPreview(page,'skak',1),undefined)
+  assert.equal(fontPreview(page,'skak',2),undefined)
 })
 
 test('multiple problems on a page pair use distinct reciprocal answer anchors', () => {

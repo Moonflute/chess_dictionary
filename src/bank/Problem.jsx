@@ -7,6 +7,7 @@ import { ThemeButton } from '../themes/Appearance'
 import EnginePanel from '../learning/EnginePanel'
 import Setup from '../reader/Setup'
 import { Modal, Tool } from '../reader/controls'
+import ProblemReference from './ProblemReference'
 import { checkSetup, numberedMove, replayBoard } from '../reader/study'
 import { canonicalMoves, problemStep } from './grade'
 import { levels, saveProblemEdit, selfCheck } from './store'
@@ -37,7 +38,7 @@ function Answer({ row }) {
   return <p>{row.excerpt}</p>
 }
 
-function Edit({ row, save, back, remove, source }) {
+function Edit({ row, shelf, save, back, remove, source }) {
   const [fen,setFen] = useState(row.fen)
   const [line,input] = useState(row.moves.join(' '))
   const [topic,categorize] = useState(row.topic)
@@ -62,35 +63,46 @@ function Edit({ row, save, back, remove, source }) {
     try { if (!row.review) return edit(canonicalMoves(next,line).join(' ')) } catch { /* Needs a new answer. */ }
     edit('')
   }
-  return <Modal title={'#'+row.number+' · '+(row.review ? '문제 검토' : '문제 수정')} close={back} className="bank-editor">
+  const info = <>
     <Source row={row} source={source} />
     {row.review && <p>확인할 항목 · {row.review}</p>}
     {(row.clip || row.excerpt) && <details><summary>추출한 해답 보기</summary><Answer row={row} /></details>}
-    {setup || !game ? <Setup fen={fen} orientation={orientation(fen)} close={game ? () => place(false) : back}
-      apply={applyPosition} />
-      : <>
-        <div className="play-tools"><strong>{side(fen)} 선공</strong>
-          <button className="quiet-btn" onClick={() => place(true)}>기물 배치 · 차례 수정</button></div>
-        <Position game={game} fen={fen} report={report}
-          onPlay={moves && moves.length<80 ? san => edit([...moves,san].join(' ')) : null} />
-        <div className="play-tools">
-          <span>양쪽 수를 순서대로 두세요.</span>
-          <Tool icon={Undo2} label="한 수 무르기" onClick={() => edit(line.trim().split(/\s+/).slice(0,-1).join(' '))} />
-          <Tool icon={RotateCcw} label="수순 지우기" onClick={() => edit('')} />
-        </div>
-        <label>정답 수순<textarea rows={2} value={line} maxLength={1200} placeholder="예시  Nf3 d5 g3"
-          onChange={e => edit(e.target.value)} /></label>
-        {(onlyPosition || changedPieces) && <p role="status">{changedPieces && '저장하면 고친 칸의 원본 그림을 이 책의 기물 인식에 활용해요. '}
-          {onlyPosition && '정답은 나중에 입력해도 돼요.'}</p>}
-        <div className="bank-meta">
-          <label>유형<input value={topic} maxLength={100} onChange={e => categorize(e.target.value)} /></label>
-          <label>난이도<select value={level} onChange={e => rate(e.target.value)}>{levels.map(l => <option key={l}>{l}</option>)}</select></label>
-        </div>
-      </>}
+  </>
+  if (setup || !game) return <Modal key="placement" title={'#'+row.number+' · 기물 배치'} close={back}
+    className="bank-editor bank-placing">
+    <div className="bank-comparison">
+      <ProblemReference shelf={shelf} row={row} />
+      {/* Conversion reads ranks from 8 to 1 regardless of who moves first. */}
+      <Setup fen={fen} orientation="white" close={game ? () => place(false) : back} apply={applyPosition} />
+    </div>
+    {!game && <>
+      {info}
+      <div className="modal-actions"><Tool icon={Trash2} label="문제 삭제" onClick={remove} /></div>
+    </>}
+  </Modal>
+  return <Modal title={'#'+row.number+' · '+(row.review ? '문제 검토' : '문제 수정')} close={back} className="bank-editor">
+    {info}
+    <div className="play-tools"><strong>{side(fen)} 선공</strong>
+      <button className="quiet-btn" onClick={() => place(true)}>기물 배치 · 차례 수정</button></div>
+    <Position game={game} fen={fen} report={report}
+      onPlay={moves && moves.length<80 ? san => edit([...moves,san].join(' ')) : null} />
+    <div className="play-tools">
+      <span>양쪽 수를 순서대로 두세요.</span>
+      <Tool icon={Undo2} label="한 수 무르기" onClick={() => edit(line.trim().split(/\s+/).slice(0,-1).join(' '))} />
+      <Tool icon={RotateCcw} label="수순 지우기" onClick={() => edit('')} />
+    </div>
+    <label>정답 수순<textarea rows={2} value={line} maxLength={1200} placeholder="예시  Nf3 d5 g3"
+      onChange={e => edit(e.target.value)} /></label>
+    {(onlyPosition || changedPieces) && <p role="status">{changedPieces && '저장하면 고친 칸의 원본 그림을 이 책의 기물 인식에 활용해요. '}
+      {onlyPosition && '정답은 나중에 입력해도 돼요.'}</p>}
+    <div className="bank-meta">
+      <label>유형<input value={topic} maxLength={100} onChange={e => categorize(e.target.value)} /></label>
+      <label>난이도<select value={level} onChange={e => rate(e.target.value)}>{levels.map(l => <option key={l}>{l}</option>)}</select></label>
+    </div>
     {(error || message) && <p role="alert">{error || message}</p>}
     <div className="modal-actions">
       <Tool icon={Trash2} label="문제 삭제" onClick={remove} />
-      <button className="forest-btn" disabled={setup || !game || (!moves?.length && !onlyPosition) || !topic.trim() || !!error}
+      <button className="forest-btn" disabled={(!moves?.length && !onlyPosition) || !topic.trim() || !!error}
         onClick={() => save({ fen,moves,topic:topic.trim(),level })}><Check size={17} />{onlyPosition ? '배치만 저장' : '문제 저장'}</button>
     </div>
   </Modal>
@@ -215,7 +227,7 @@ export default function Problem(props) {
     <div className="modal-actions"><button className="quiet-btn" onClick={() => remove(false)}>취소</button>
       <button className="forest-btn" onClick={() => { change({ deleted:true }); close() }}>삭제</button></div>
   </Modal>
-  if (editing || !valid) return <Edit row={row} source={source} remove={() => remove(true)}
+  if (editing || !valid) return <Edit row={row} shelf={props.shelf} source={source} remove={() => remove(true)}
     back={!valid ? close : () => edit(false)} save={value => {
       saveProblemEdit(props.shelf,row,value)
       if (!value.moves.length) close()
