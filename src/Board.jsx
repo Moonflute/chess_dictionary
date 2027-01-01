@@ -1,14 +1,11 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { defaultPieces } from 'react-chessboard'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { BoardLook } from './themes/context'
+import { boardProps } from './themes/looks'
+import Piece from './themes/Piece'
 import { boardSquares, knightTransform, legalTargets, squareAt } from './boardMoves'
 import './Board.css'
 
 const labels = { p: '폰', r: '룩', n: '나이트', b: '비숍', q: '퀸', k: '킹' }
-
-const Piece = memo(function Piece({ color, type }) {
-  const Shape = defaultPieces[color + type.toUpperCase()]
-  return <span className="piece" aria-hidden="true"><Shape /></span>
-})
 
 function Arrow({ squares, move, color }) {
   const a = squares.indexOf(move.slice(0, 2))
@@ -42,8 +39,9 @@ function Promotion({ moves, cancel, play }) {
   </dialog>
 }
 
-export default function Board({ game, last, orientation, preview, onPlay, onMessage, marks }) {
-  const [selected, select] = useState(null)
+export default function Board({ game, last, orientation, preview, onPlay, onMessage, marks, initialSelection = null }) {
+  const look = useContext(BoardLook)
+  const [selected, select] = useState(initialSelection)
   const [promotion, promote] = useState(null)
   const [drag, setDrag] = useState(null)
   const [draft, setDraft] = useState(null)
@@ -150,7 +148,7 @@ export default function Board({ game, last, orientation, preview, onPlay, onMess
   }
 
   return <>
-    <div className={drawing || draft ? 'board drawing' : 'board'} role="group" aria-label="체스판" onPointerDown={press} onPointerMove={move}
+    <div {...boardProps(look)} className={drawing || draft ? 'board drawing' : 'board'} role="group" aria-label="체스판" onPointerDown={press} onPointerMove={move}
       onPointerUp={release} onPointerCancel={lost} onLostPointerCapture={lost} onKeyDown={keyboard}
       onContextMenu={e => { e.preventDefault(); if (!marks && onMessage) cancel() }}>
       {squares.map((sq, i) => {

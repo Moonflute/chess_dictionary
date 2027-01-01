@@ -3,6 +3,7 @@ import { Chess } from 'chess.js'
 import { ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Cpu, Lightbulb, Pencil,
   RotateCcw, Shuffle, Star, Trash2, Undo2 } from 'lucide-react'
 import Board from '../Board'
+import { ThemeButton } from '../themes/Appearance'
 import EnginePanel from '../learning/EnginePanel'
 import Setup from '../reader/Setup'
 import { Modal, Tool } from '../reader/controls'
@@ -129,6 +130,7 @@ function Solve({ row, change, next, shuffle, edit, close, source, analyze, label
       <section>
         <div className="play-tools">
           <strong>{row.topic}{row.level!=='미분류' && ' · '+row.level}</strong>
+          <ThemeButton />
           <Tool icon={Star} label="즐겨찾기" aria-pressed={row.star} onClick={() => change({ star:!row.star })} />
           <Tool icon={Pencil} label="문제 수정" onClick={edit} />
         </div>

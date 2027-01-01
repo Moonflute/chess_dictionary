@@ -22,14 +22,7 @@ nav button[aria-pressed=true] { color: var(--ink); font-weight: 700 }
 nav button[aria-pressed=true]::after {
   content: ''; height: 2px; background: currentColor; position: absolute; inset: auto 0 -1px;
 }
-.settings, .themes { display: flex; align-items: center }
-.themes { gap: 16px }
-.themes button { font-size: 13px; height: 40px; color: var(--muted); gap: 8px }
-.themes i { display: block; width: 17px; height: 17px; background: conic-gradient(#888 25%, #eee 25% 50%, #888 50% 75%, #eee 75%) }
-.themes .wood-sample { background: conic-gradient(#a56941 25%, #f0d6b0 25% 50%, #a56941 50% 75%, #f0d6b0 75%) }
-.themes [aria-pressed=true] { font-weight: 700; color: var(--ink) }
-.themes [aria-pressed=true] i { outline: 1.5px solid var(--ink); outline-offset: 2px }
-.settings::before { content: ''; width: 1px; height: 18px; background: var(--rule); order: 1; margin-inline: 18px 8px }
+.settings { display: flex; align-items: center }
 .help { order: 2; width: 40px; height: 40px; margin-right: -10px; color: var(--body) }
 main {
   display: grid; align-items: start; gap: var(--gap);
@@ -237,7 +230,7 @@ summary { cursor: pointer }
 @media (hover: hover) {
   .tool:not(:disabled):hover, .more:hover, .strip button:not([aria-current]):hover,
   .playline button:not([aria-current]):hover, .list-row:hover, .secondary:hover, .candidate:hover { background: var(--wash) }
-  .candidate:hover > svg, .board-head button:hover, .help:hover, nav button:hover, .themes button:hover { color: var(--ink) }
+  .candidate:hover > svg, .board-head button:hover, .help:hover, nav button:hover { color: var(--ink) }
   .link:hover { text-decoration: underline; text-underline-offset: 3px }
   .primary:hover { background: var(--body) }
 }
@@ -266,10 +259,6 @@ summary { cursor: pointer }
   nav .world-nav:hover { color: var(--paper); background: var(--body) }
   nav .world-nav:focus-visible { outline-color: var(--paper) }
   .board-head .enter-world { display: none }
-  .themes { gap: 13px }
-  .themes button { font-size: 12px; gap: 6px }
-  .themes i { width: 14px; height: 14px }
-  .settings::before { display: none }
   .help { margin-left: 5px }
   main { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-bottom: 36px }
   .catalog-view .workspace { display: none }
@@ -307,8 +296,6 @@ summary { cursor: pointer }
   nav .world-nav { padding-inline: 8px; gap: 4px }
   .brand { font-size: 15px; gap: 4px }
   .brand img { width: 24px; height: 24px }
-  .themes { gap: 9px }
-  .themes button { font-size: 11px }
   .board-head { gap: 8px }
   dialog { padding: 16px }
 }

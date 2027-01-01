@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Bookmark, ChessKnight, ChevronRight, NotebookPen, NotebookText, PanelBottomClose,
   PanelLeftClose, PanelRightClose, PanelTopClose, PanelsTopLeft, Power } from 'lucide-react'
 import { Modal, Tool } from './controls'
+import { ThemeButton } from '../themes/Appearance'
 import { DriveButton } from './DriveSettings'
 import { boardAt, entriesFor, lineOf, locationOf, moveBoard, numberedMove, replayBoard, titleOf, valueOf } from './study'
 import PdfPane from './PdfPane'
@@ -86,6 +87,7 @@ function LayoutPicker({ position, enabled, choose, toggle, close }) {
       </button>)}
     </div>
     <p>이 책의 배치는 휴대폰 세로 화면과 넓은 화면에서 따로 기억해요.</p>
+    <ThemeButton text onOpen={close} />
     <button className="board-power" onClick={toggle}>
       <Power size={18} />{enabled ? '체스판 끄기' : '체스판 켜기'}
     </button>

@@ -7,10 +7,27 @@
 .square { position: relative; display: block; min-width: 0; min-height: 0; cursor: default }
 .square.light { background-color: var(--light); color: var(--mark) }
 .square.dark { background-color: var(--dark); color: #fff }
-[data-theme="wood"] .board { box-shadow: 0 0 0 2px var(--board-edge), 0 2px 0 2px #4e2d17 }
-[data-theme="wood"] .square {
+.board[data-surface="wood"] { box-shadow: 0 0 0 2px var(--board-edge), 0 2px 0 2px #4e2d17 }
+[data-surface="wood"] :is(.square,.sample-tile) {
   background-image: url('./grain.svg'); background-size: 500% 500%; background-blend-mode: soft-light;
   background-position: var(--x, 0%) var(--y, 8%);
+}
+[data-surface="walnut"] :is(.square,.sample-tile) {
+  background-image: repeating-radial-gradient(ellipse 92% 8% at 45% 40%,#6e310c20 0%,#fff3dd1a 16%,transparent 30%,#5b300f1b 36%,transparent 42%);
+  background-size: 270px 113px; background-position: var(--x,0%) var(--y,8%);
+}
+[data-surface="paper"] :is(.square,.sample-tile).dark {
+  background-image: repeating-linear-gradient(135deg,transparent 0 2px,#615c55aa 2.2px 3px);
+  color: var(--mark);
+}
+[data-surface="jade"] :is(.square,.sample-tile) {
+  background-image: repeating-radial-gradient(ellipse at 75% -10%,transparent 3%,#ffffff14 12%,#ffffff65 12.5%,transparent 13.5%,#16462f14 16%,transparent 20%),linear-gradient(140deg,#ffffff18,transparent,#14443612);
+  background-size: 146px 117px; background-position: var(--x,0%) var(--y,8%);
+}
+.board[data-coordinates="off"] :is(.rank,.file) { display: none }
+.board[data-surface="paper"] :is(.rank,.file) { background: #fffef7d9 }
+.board:is([data-surface="night"],[data-surface="walnut"],[data-surface="jade"]) .dark .piece[data-color=b] {
+  filter: drop-shadow(0 0 1px #fff9);
 }
 .square:nth-child(2n) { --x: 28%; --y: 41% }
 .square:nth-child(3n) { --x: 80%; --y: 90% }
@@ -21,14 +38,18 @@
 .square.legal, .square.capture { cursor: pointer }
 .square > * { pointer-events: none }
 .piece { display: block; position: absolute; width: 96%; height: 96%; left: 2%; top: 2% }
-.piece svg { display: block }
+.piece svg { display: block; width: 100%; height: 100% }
+.board .piece {
+  width: var(--piece-size); height: var(--piece-size);
+  left: calc((100% - var(--piece-size))/2); top: calc((100% - var(--piece-size))/2);
+}
 .file, .rank { position: absolute; font: 650 clamp(9px, 2.1cqi, 14px)/1 system-ui; opacity: .85 }
 .rank { top: 4%; left: 5% }
 .file { bottom: 4%; right: 5% }
 .square:is(.picked,.recent,.over,.check)::before,
 .square:is(.legal,.capture)::after { content: ''; position: absolute; inset: 0; pointer-events: none }
 .square.recent::before {
-  background: var(--recent); box-shadow: inset 0 0 0 max(2px, .4cqi) color-mix(in srgb, var(--mark) 42%, transparent);
+  background: var(--recent); box-shadow: inset 0 0 0 max(2px, .4cqi) color-mix(in srgb, var(--recent-edge,var(--mark)) 60%, transparent);
 }
 .square.check::before { background: radial-gradient(circle, var(--mark), transparent 76%) }
 .square.picked::before, .square.over::before {
@@ -36,9 +57,10 @@
   box-shadow: inset 0 0 0 max(3px, .65cqi) var(--mark), inset 0 0 0 max(4px, .88cqi) #fffc;
 }
 .square.legal::after, .square.capture::after {
-  inset: 35%; border-radius: 100%; background: var(--mark); opacity: .62;
+  inset: 35%; border-radius: 100%; background: var(--target,var(--mark)); opacity: .83;
+  box-shadow: 0 0 0 1px #fff8,0 0 0 2px #0002;
 }
-.square.capture::after { inset: 2%; background: none; box-shadow: inset 0 0 0 max(3px, .87cqi) var(--mark) }
+.square.capture::after { inset: 2%; background: none; box-shadow: inset 0 0 0 max(3px, .87cqi) var(--target,var(--mark)),inset 0 0 0 max(4px,1cqi) #fffb }
 .square:focus-visible { z-index: 1; outline: 3px dashed var(--mark); outline-offset: -4px }
 .square.ghost .piece { opacity: .23 }
 .held {
@@ -54,7 +76,7 @@
 .promotion { text-align: center }
 .promotion div { display: flex; justify-content: center; gap: 4px; margin: 14px 0 }
 .promotion button { font-size: 14px; padding: 10px; flex-direction: column }
-.promotion .piece { position: static; width: min(11vw, 54px); height: auto }
+.promotion .piece { position: static; width: min(11vw, 54px); height: auto; aspect-ratio: 1 }
 .promotion button:hover { background: var(--wash) }
 @media (pointer: coarse) {
   .held .piece { transform: translateY(-26%) scale(1.25) }

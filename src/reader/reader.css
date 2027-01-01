@@ -57,7 +57,6 @@
 }
 .board-layout .side-label { display: none }
 .board-layout { display: contents }
-[data-theme="wood"] .study-board { --light: #f2d6ac; --dark: #b77d50; --board-edge: #754525; --mark: #522b12 }
 .board-toolbar { height: 52px; justify-content: space-between }
 .board-toolbar strong { margin-right: auto; display: flex; align-items: center; gap: 8px }
 .board-toolbar > button, .setup-bottom button { min-height: 38px }

@@ -1,6 +1,8 @@
-import { useRef, useState } from 'react'
+import { useContext, useRef, useState } from 'react'
 import { DEFAULT_POSITION } from 'chess.js'
-import { defaultPieces } from 'react-chessboard'
+import { BoardLook } from '../themes/context'
+import { boardProps } from '../themes/looks'
+import Piece from '../themes/Piece'
 import { Check, Eraser, Settings2, Undo2, X } from 'lucide-react'
 import { boardSquares, squareAt } from '../boardMoves'
 import { checkSetup, placePiece, setupFen, setupPieces } from './study'
@@ -9,8 +11,7 @@ import { Modal, Tool } from './controls'
 const names = { k: '킹', q: '퀸', r: '룩', b: '비숍', n: '나이트', p: '폰' }
 const name = symbol => symbol ? (symbol === symbol.toUpperCase() ? '백 ' : '흑 ') + names[symbol.toLowerCase()] : '빈 칸'
 function Shape({ symbol }) {
-  const Piece = defaultPieces[(symbol === symbol.toUpperCase() ? 'w' : 'b') + symbol.toUpperCase()]
-  return <span className="piece" aria-hidden="true"><Piece /></span>
+  return <Piece color={symbol === symbol.toUpperCase() ? 'w' : 'b'} type={symbol.toLowerCase()} />
 }
 
 // A flick can suppress the next synthesized click. Finish a tap once at
@@ -57,6 +58,7 @@ export default function Setup({ fen, orientation, apply, close, unsure = [] }) {
   const pointer = useRef(null)
   const input = history.at(-1)
   const [, turn, rights] = input.split(' ')
+  const look = useContext(BoardLook)
   const pieces = setupPieces(input)
   const original = setupPieces(fen)
   const squares = boardSquares(orientation)
@@ -144,7 +146,7 @@ export default function Setup({ fen, orientation, apply, close, unsure = [] }) {
       <button className="active" ref={touchButton} onClick={submit}><Check size={16} />적용</button>
     </div>
     <div className="board-size">
-      <div ref={board} className="board" role="group" aria-label="기물 배치">
+      <div ref={board} className="board" {...boardProps(look)} role="group" aria-label="기물 배치">
         {squares.map((s, i) => <button key={s} data-square={s}
           className={['square', (i + Math.floor(i / 8)) % 2 ? 'dark' : 'light',
             pieces[s] && 'own', drag?.from === s && 'ghost', drag?.to === s && 'over'].filter(Boolean).join(' ')}

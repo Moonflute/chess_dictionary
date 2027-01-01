@@ -24,6 +24,7 @@ import './App.css'
 import './reader/library.css'
 import './reader/reader.css'
 import './learning/learning.css'
+import { BoardThemes, ThemeButton } from './themes/Appearance'
 
 const ProblemBank = lazy(() => import('./bank/ProblemBank'))
 const Reader = lazy(() => import('./reader/Reader'))
@@ -43,22 +44,6 @@ class WorldBoundary extends Component {
 function Tool({ name, label, onClick, disabled }) {
   return <button type="button" className="tool" aria-label={label} title={label}
     disabled={disabled} onClick={onClick}><Icon name={name} size={19} /></button>
-}
-
-function ThemeSwitch() {
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'mono')
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name="theme-color"]').content = theme === 'wood' ? '#faf6ed' : '#ffffff'
-    try {
-      localStorage.setItem('opening-theme', theme)
-    } catch { /* The current page can still switch themes. */ }
-  }, [theme])
-
-  return <div className="themes" role="group" aria-label="테마">
-    <button aria-pressed={theme === 'mono'} onClick={() => setTheme('mono')}><i className="mono-sample" />흑백</button>
-    <button aria-pressed={theme === 'wood'} onClick={() => setTheme('wood')}><i className="wood-sample" />원목</button>
-  </div>
 }
 
 function MoveBar({ line, jump, message, report }) {
@@ -429,7 +414,6 @@ function Workspace({ data, pwa, tab, selectTab, storage }) {
         </button>
       </nav>
       <div className="settings">
-        <ThemeSwitch />
         <button className="help" aria-label="사용법" title="사용법" onClick={() => help.current.showModal()}><Icon name="help" size={20} /></button>
       </div>
     </div></header>
@@ -586,7 +570,7 @@ export default function App({ session, logout, pwa }) {
     return () => window.removeEventListener('popstate', exit)
   }, [readerId, shelf])
 
-  return <>
+  return <BoardThemes>
     {!reader && <header className="study-header">
       <div className="study-bar">
         <button className="study-brand" onClick={() => switchTab('library')}>
@@ -598,6 +582,7 @@ export default function App({ session, logout, pwa }) {
         </nav>
         <div className="study-settings">
           <DriveButton shelf={shelf} onClick={showDrive} />
+          <ThemeButton />
           <StudyTool icon={LogOut} size={19} onClick={logout} label="로그아웃" />
           <StudyTool icon={CircleHelp} size={21} onClick={() => show('help')} label="도움말" />
         </div>
@@ -630,6 +615,7 @@ export default function App({ session, logout, pwa }) {
       <p>검색창 옆 책장 아이콘을 누르면 시리즈별로 볼 수 있어요. ‘시리즈 만들기’에서 여러 권을 묶거나 책 옆 ‘⋯’에서 표시 제목과 권 번호를 바꿀 수 있어요. 원래 파일명은 유지됩니다.</p>
       <p>개인 기기는 구름 아이콘에서 30일간 로그인 유지를 켤 수 있어요. Drive 권한이 만료돼도 기기에 받은 책을 읽을 수 있습니다. 기기를 바꾸기 전에는 Drive를 다시 연결해 동기화 완료를 확인하세요.</p>
       <p>오프닝 사전 탭에서 학습 자료를 등록하면 예제 4권도 볼 수 있습니다. 사이트 데이터를 지우기 전 Drive 동기화를 확인하세요.</p>
+      <p>팔레트 버튼이나 책의 ‘배치 → 체스판 꾸미기’에서 판과 기물을 고르세요. 별표로 조합을 담고 ‘적용’을 누르면 이 기기에 저장돼요.</p>
       <h3>책을 보면서 두기</h3>
       <p>오른쪽 위 ‘배치’에서 체스판을 위·아래·왼쪽·오른쪽으로 옮기세요. 책마다 휴대폰 세로 화면과 넓은 화면의 위치와 비율을 따로 기억해요.</p>
       <p>책만 읽으려면 ‘배치’에서 ‘체스판 끄기’를 누르세요. 판 인식과 기보 연결도 멈춰요. 나이트 아이콘으로 다시 켤 수 있어요. 잠시 숨기려면 ‘체스판 접기’를 누르세요.</p>
@@ -649,7 +635,7 @@ export default function App({ session, logout, pwa }) {
       <h3>분석과 복습</h3>
       <p>체스판 위 칩 아이콘으로 Stockfish를 실행하고, 목록에 +가 있는 버튼으로 복습 문제를 만드세요. 연습 탭의 ‘내 문제’에서 다시 풀 수 있어요.</p>
       <p>통계에서 독서 시간과 복습 결과를 보고, 필기한 페이지로 돌아가거나 기록을 백업할 수 있어요.</p>
-      <h3>체스판 테마</h3><ThemeSwitch />
+      <ThemeButton text onOpen={close} />
       <InstallHelp {...pwa} />
     </Modal>}
     {modal === 'drive' && <DriveSettings shelf={shelf} close={close} logout={logout} />}
@@ -657,5 +643,5 @@ export default function App({ session, logout, pwa }) {
       {needsUpdate ? <div>{updateMessage}<button className="open-latest" onClick={openLatest}>최신 버전 열기</button></div> : notice}
       {!storageError && <StudyTool icon={X} label="알림 닫기" onClick={() => shelf.set({ error: '', syncError: '' })} />}
     </div>}
-  </>
+  </BoardThemes>
 }
