@@ -2,16 +2,20 @@ import { SQUARES } from 'chess.js'
 import { encodeShape } from '../learning/printStyle.js'
 import { checkSetup, setupPieces } from './study.js'
 
+export function validSamples(samples) {
+  return Array.isArray(samples) && samples.length<=64 &&
+    samples.every(s => Number.isInteger(s?.tile) && s.tile>=0 && s.tile<64 &&
+      typeof s.symbol==='string' && /^[.KQRBNPkqrbnp]$/.test(s.symbol) &&
+      (s.from===undefined || (typeof s.from==='string' && /^[.KQRBNPkqrbnp]$/.test(s.from))) &&
+      typeof s.shape==='string' && /^[A-Za-z0-9+/]{134}==$/.test(s.shape))
+}
+
 export function validDiagram(value) {
   if (value === null) return true
   if (!value || !['white','black'].includes(value.orientation)) return false
   const { x,y,size,height,fen,samples } = value
   if (![x,y,size,height].every(Number.isFinite) || x<0 || y<0 || size<=0 || height<=0 ||
-      x+size>1.001 || y+height>1.001 || !Array.isArray(samples) || samples.length>64) return false
-  if (!samples.every(s => Number.isInteger(s?.tile) && s.tile>=0 && s.tile<64 &&
-      typeof s.symbol==='string' && /^[.KQRBNPkqrbnp]$/.test(s.symbol) &&
-      (s.from===undefined || (typeof s.from==='string' && /^[.KQRBNPkqrbnp]$/.test(s.from))) &&
-      typeof s.shape==='string' && /^[A-Za-z0-9+/]{134}==$/.test(s.shape))) return false
+      x+size>1.001 || y+height>1.001 || !validSamples(samples)) return false
   try { return checkSetup(fen) === fen } catch { return false }
 }
 
@@ -36,9 +40,15 @@ export function pageRegions(saved, found = []) {
 }
 
 // Limit work per classification regardless of how many pages were studied.
-export function bookSamples(book) {
+export function bookSamples(book, log = {}) {
   const samples = [], shapes = new Map()
   const entries = Object.entries(book.fields).filter(([key,f])=>key.startsWith('diagram:') && f.value)
+  // Problem edits sync in the private problem log. Never overwrite the
+  // reader's saved board, orientation, or move history with a puzzle.
+  for (const [key,field] of Object.entries(log)) {
+    if (key.startsWith(book.id+':') && key.endsWith(':edit') && field.value?.samples?.length &&
+        !log[key.replace(/:edit$/,':deleted')]?.value) entries.push([key,field])
+  }
   for (const [,field] of entries.sort((a,b)=>b[1].at-a[1].at)) {
     for (const s of field.value.samples) {
       const seen = shapes.get(s.symbol) || new Set()

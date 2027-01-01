@@ -11,6 +11,7 @@ import DiagramScan from './DiagramScan'
 import { Playback } from './BookMoves'
 import { keepPreview, turnPreview } from './notation'
 import { trackReading } from '../learning/records'
+import { resumeCorrections } from '../bank/store'
 import { CreateCard } from '../learning/Review'
 import { boardPositions, readerLayout, resizeBoard, validRatio } from './layout'
 
@@ -168,6 +169,7 @@ export default function Reader({ shelf, showDrive, exit }) {
   const boardAction = !enabled ? '체스판 켜기' : folded ? '체스판 펼치기' : '체스판 접기'
   const saveView = patch => update({ [viewKey]: { ...view, ...patch } })
   useEffect(() => trackReading(shelf, id, page), [shelf, id, page])
+  useEffect(() => resumeCorrections(shelf,id), [shelf,id])
   useEffect(() => {
     const query = matchMedia(mobileQuery)
     const change = () => setPortrait(query.matches)
@@ -246,7 +248,8 @@ export default function Reader({ shelf, showDrive, exit }) {
         onQuiz={line => setModal({ line, page })} />} />
     {modal === 'layout' && <LayoutPicker position={layout.position} enabled={enabled}
       choose={showBoard} toggle={toggleBoard} close={close} />}
-    {enabled && modal.doc && <DiagramScan {...modal} book={book} close={close} autoDetect={autoDetect} changeDetection={changeDetection}
+    {enabled && modal.doc && <DiagramScan {...modal} book={book} problemLog={shelf.state.problemLog.fields}
+      close={close} autoDetect={autoDetect} changeDetection={changeDetection}
       forget={key => {
         if (!window.confirm('이 판의 저장 배치와 보정을 지울까요? 현재 체스판과 기보는 그대로 남아요.')) return
         update({ [key]:null })

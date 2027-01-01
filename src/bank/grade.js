@@ -45,7 +45,7 @@ export function gradeRow(row) {
   const castle = first?.san.match(/^O-O(-O)?/)
   const side = castle?.[1] ? 'Q' : 'K'
   const rights = castle ? turn === 'w' ? side : side.toLowerCase() : '-'
-  const fen = (position || '8/8/8/8/8/8/8/8')+' '+turn+' '+rights+' - 0 '+move
+  const fen = row.fixedFen || (position || '8/8/8/8/8/8/8/8')+' '+turn+' '+rights+' - 0 '+move
   const moves = []
   let review = row.issue || ''
   try {
@@ -71,7 +71,8 @@ export function gradeRow(row) {
   } catch { review = '기물 배치 확인' }
   if (row.kind === 'image') review ||= '스캔 결과 확인'
   if (!moves.length) review ||= '정답 수순 확인'
-  return { page, slot, number, answerPage, topic, level, fen, moves, excerpt, review, ...(row.clip && { clip:row.clip }) }
+  return { page, slot, number, answerPage, topic, level, fen, moves, excerpt, review,
+    ...(row.clip && { clip:row.clip }), ...(row.box && { box:row.box }) }
 }
 
 export function problemStep(row, cursor, san) {

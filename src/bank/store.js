@@ -1,4 +1,6 @@
-import { mergeFields, patchFields, titleOf } from '../reader/study.js'
+import { checkSetup, mergeFields, patchFields, titleOf } from '../reader/study.js'
+import { validSamples } from '../reader/diagramMemory.js'
+import { missingSamples, prepareEdit } from './corrections.js'
 import { validOpeningLog } from '../learning/openings.js'
 
 // Extracted positions and personal edits have different lifetimes. A retry
@@ -34,6 +36,10 @@ function validSet(entry) {
         (row.answerPage != null && !positive(row.answerPage)) || !string(row.excerpt, 1200) ||
         (row.clip !== undefined && (!string(row.clip,20000) || !/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(row.clip))) ||
         !string(row.review, 120)) return false
+    if (row.box !== undefined) {
+      const { x,y,size,height=size } = row.box || {}
+      if (![x,y,size,height].every(Number.isFinite) || x<0 || y<0 || size<=0 || height<=0) return false
+    }
     const key = row.page + ':' + row.slot
     if (seen.has(key)) return false
     seen.add(key)
@@ -47,11 +53,31 @@ function validLog(fields) {
     if (!/^[a-f0-9]{64}:[1-9]\d*:[1-9]\d*:(star|note|edit|deleted|try:[\w-]+)$/.test(key) ||
         !positive(field?.at)) return false
     const type = key.split(':')[3], value = field.value
-    if (type === 'edit') return validLine(value) && !!value.moves.length
+    if (type === 'edit') {
+      if (!validLine(value) || (value.sourceFen !== undefined && !string(value.sourceFen,120)) ||
+          (value.samples !== undefined && !validSamples(value.samples))) return false
+      if (!value.positionOnly) return !!value.moves.length
+      try { return value.positionOnly === true && !value.moves.length && checkSetup(value.fen) === value.fen }
+      catch { return false }
+    }
     if (type === 'note') return string(value, 4000)
     if (type === 'try') return ['right', 'wrong', 'revealed'].includes(value)
     return typeof value === 'boolean'
   })
+}
+
+function editedRow(row,edit) {
+  if (!edit) return row
+  const { fen,topic,level } = edit
+  const pending = missingSamples(row,edit).length
+  const correction = pending ? '보정 대기' : edit.samples?.length ? '보정 '+edit.samples.length+'칸' : ''
+  const common = { ...row, fen,topic,level, correction, samples:edit.samples, sourceFen:edit.sourceFen || row.fen,
+    manualPlacement:!!edit.positionOnly || !!edit.samples?.length || !!pending }
+  if (!edit.positionOnly) return { ...common, moves:edit.moves, review:'' }
+  // A position alone is never a solution. A retry can verify an answer
+  // against the fixed position, without replacing that position.
+  if (row.fen===fen && !row.review && row.moves.length) return common
+  return { ...common, moves:[], review:row.clip ? '스캔 결과 확인' : '정답 수순 확인' }
 }
 
 export function problems(sets, log, books) {
@@ -72,8 +98,7 @@ export function problems(sets, log, books) {
       if (get('deleted')) continue
       const edit = get('edit')
       const attempts = (history.get(key) || []).sort((a,b) => a.at - b.at)
-      rows.push({ ...row, key, bookId, title: titles.get(bookId) || value.title, id: displayId(key), originalIssue:row.review,
-        ...(edit && { fen: edit.fen, moves: edit.moves, topic: edit.topic, level: edit.level, review: '' }),
+      rows.push({ ...editedRow(row,edit), key, bookId, title: titles.get(bookId) || value.title, id: displayId(key), originalIssue:row.review,
         note: get('note') || '', star: !!get('star'), attempts, status: attempts.at(-1)?.value || 'new' })
     }
   }
@@ -99,13 +124,15 @@ export async function register(shelf, book, rows, targets) {
   const retry = requested && { requested:requested.size, recovered:0, selfCheck:0, matched:0 }
   for (const row of rows) {
     const key = problemKey(id,row), old = byKey.get(key)
-    if (requested && (!requested.has(key) || !old?.review || old.number !== row.number)) continue
-    if (personal[key+':edit']?.value || personal[key+':deleted']?.value) continue
+    const edit = personal[key+':edit']?.value
+    if (personal[key+':deleted']?.value || (edit && (!edit.positionOnly || row.fen!==edit.fen))) continue
+    const prior = old && editedRow(old,edit)
+    if (requested && (!requested.has(key) || !prior?.review || old.number !== row.number)) continue
     if (retry) retry.matched++
     // Never lose a playable solution or an answer image on a weaker scan.
-    if (old && row.review && (!old.review || (selfCheck(old) && !selfCheck(row)))) continue
+    if (prior && row.review && (!prior.review || (selfCheck(prior) && !selfCheck(row)))) continue
     if (retry && !row.review) retry.recovered++
-    if (retry && selfCheck(row) && !selfCheck(old)) retry.selfCheck++
+    if (retry && selfCheck(row) && !selfCheck(prior)) retry.selfCheck++
     byKey.set(key, row)
   }
   if (!byKey.size) throw Error('등록된 문제를 찾지 못했어요.')
@@ -116,7 +143,7 @@ export async function register(shelf, book, rows, targets) {
   shelf.schedule()
   const log = shelf.state.problemLog.fields
   const active = sorted.filter(r => !log[problemKey(id,r)+':deleted']?.value)
-  const pending = active.filter(r => r.review && !log[problemKey(id,r)+':edit']?.value)
+  const pending = active.map(r => editedRow(r,log[problemKey(id,r)+':edit']?.value)).filter(r => r.review)
   const manual = pending.filter(selfCheck).length
   return { added: sorted.length - prev.length, total: active.length, automatic: active.length - pending.length,
     manual, review: pending.length - manual, ...(retry && { retry }) }
@@ -128,13 +155,74 @@ export function recordOpening(shelf,key,value) {
   shelf.schedule()
 }
 
-export function changeProblem(shelf, key, change) {
-  const changes = Object.fromEntries(Object.entries(change).map(([k,v]) => [key + ':' + k, v]))
+function updateLog(shelf,changes) {
   const { fields } = patchFields(shelf.state.problemLog, changes)
   save(shelf, 'problemLog', { fields, dirty: ['log'] }).catch(() => {})
   shelf.schedule()
 }
 
+export function changeProblem(shelf, key, change) {
+  updateLog(shelf,Object.fromEntries(Object.entries(change).map(([k,v]) => [key + ':' + k, v])))
+}
+
+export function rememberCorrections(shelf, results) {
+  const log = shelf.state.problemLog.fields
+  const changes = {}
+  for (const { key, edit, learned } of results) {
+    // PDF reads may finish after a newer edit, a deletion, or logout.
+    if (!shelf.session?.closed && !log[key+':deleted']?.value && log[key+':edit']?.value === edit) {
+      changes[key+':edit'] = learned
+    }
+  }
+  if (Object.keys(changes).length) updateLog(shelf,changes)
+  return shelf.state.problemLog.fields
+}
+
+export function pendingCorrections(bookId,rows,log) {
+  const pending = []
+  for (const row of rows) {
+    const key = problemKey(bookId,row)
+    const edit = log[key+':edit']?.value
+    if (edit && !log[key+':deleted']?.value && missingSamples(row,edit).length) pending.push({key,row,edit})
+  }
+  return pending
+}
+
+function queueCorrections(shelf,bookId,requests,signal) {
+  // Keep only one extra PDF worker alive at a time, even during rapid edits.
+  const capture = async () => {
+    if (shelf.session?.closed || signal?.aborted) return
+    if (!shelf.cached.has(bookId) && !shelf.state.cacheBooks.has(bookId) &&
+        (!shelf.drive?.token || !navigator.onLine)) return
+    const log = shelf.state.problemLog.fields
+    const active = requests.filter(r=>log[r.key+':edit']?.value===r.edit && !log[r.key+':deleted']?.value)
+    if (!active.length) return
+    const { captureCorrections } = await import('./convert.js')
+    const results = await captureCorrections(shelf,bookId,active,signal)
+    if (!signal?.aborted) rememberCorrections(shelf,results)
+  }
+  shelf.learning = (shelf.learning || Promise.resolve()).then(capture).catch(() => {
+    // A later conversion has the same PDF open and can recover the examples.
+  })
+}
+
+export function saveProblemEdit(shelf,row,value) {
+  // Save first. A missing PDF must never block an edit or open a login dialog.
+  const edit = prepareEdit(row,value)
+  changeProblem(shelf,row.key,{ edit })
+  if (missingSamples(row,edit).length) queueCorrections(shelf,row.bookId,[{key:row.key,row,edit}])
+}
+
+export function resumeCorrections(shelf,bookId) {
+  if (!shelf.state.workbooks.fields[bookId]) return
+  const controller = new AbortController()
+  const timer = setTimeout(() => {
+    const { workbooks,problemLog } = shelf.state
+    const requests = pendingCorrections(bookId,workbooks.fields[bookId]?.value.rows || [],problemLog.fields)
+    if (requests.length) queueCorrections(shelf,bookId,requests,controller.signal)
+  },1500)
+  return () => { clearTimeout(timer); controller.abort() }
+}
 // Only a conversion uploads a large book. Exercise attempts use an independent
 // small per-device file. All remote files live in Drive's hidden appDataFolder.
 export async function syncBank(shelf, drive) {

@@ -76,7 +76,7 @@ function ProblemList({ shelf, rows, initialBook, initialProblem, manage, source,
           <button onClick={() => open(r.key)}>
             <span className="bank-number">#{r.number}<small>{r.id}</small></span>
             <span className="bank-title"><strong>{r.topic} · {r.fen.split(' ')[1]==='b'?'흑':'백'} 차례</strong>
-              <small>{r.review && !selfCheck(r) && r.review+' · '}{r.title} · {r.page}쪽</small></span>
+              <small>{r.correction && r.correction+' · '}{r.review && !selfCheck(r) && r.review+' · '}{r.title} · {r.page}쪽</small></span>
             <span className="bank-level">{r.level}</span>
             <span className={'bank-badge '+stateOf(r)}>{labels[stateOf(r)]}</span>
           </button>
@@ -89,7 +89,7 @@ function ProblemList({ shelf, rows, initialBook, initialProblem, manage, source,
       {index+1} / {pages}
       <Tool icon={ChevronRight} label="다음 목록" disabled={index+1>=pages} onClick={() => go(index+1)} />
     </div>}
-    {current && <Problem key={key} row={current} labels={labels} source={source} analyze={analyze}
+    {current && <Problem key={key} shelf={shelf} row={current} labels={labels} source={source} analyze={analyze}
       change={patch => changeProblem(shelf,key,patch)} close={() => open('')}
       next={next && (() => open(next.key))} shuffle={pool.length ? () => open(choose(pool).key) : null} />}
     {key && !current && <Modal title="문제를 찾을 수 없어요" close={() => open('')}><p>다른 기기에서 삭제한 문제인지 확인하세요.</p></Modal>}

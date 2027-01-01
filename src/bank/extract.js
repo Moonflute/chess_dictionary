@@ -32,8 +32,10 @@ export function meridaBoards(text) {
   })
 }
 
+const skakRanks = runs => runs.filter(t => t.s.length === 8 && [...t.s].every(c => skak.includes(c)))
+
 export function skakBoards(runs) {
-  const rows = runs.filter(t => t.s.length === 8 && [...t.s].every(c => skak.includes(c)))
+  const rows = skakRanks(runs)
   const result = []
   for (let i = 0; i+7 < rows.length; i+=8) {
     const ranks = rows.slice(i,i+8)
@@ -51,10 +53,16 @@ export function diagrams(page) {
   const boards = wood || skakBoards(runs)
   if (boards.length) {
     const boxes = links.filter(a => wood ? a.h > height*.2 : a.w < width*.18 && label(runs,a))
+    const ranks = !wood && skakRanks(runs)
     return boards.map((position,i) => {
       const a = boxes[i]
       const sign = wood && a && runs.find(t => inside(a,t) && /^[TU]$/.test(t.s))
+      // Font diagrams have no image rectangle. A point inside the printed
+      // board lets us choose the correct detection even on a multi-board page.
+      const mark = wood ? a : ranks[i*8+4]
+      const anchor = mark && { x:mark.x+mark.w/2, y:wood ? mark.y+mark.h/2 : mark.y }
       return { position, kind: wood ? 'merida' : 'skak', to: a?.to,
+        anchor,
         turn: sign ? sign.s === 'T' ? 'b' : 'w' : '', number: a && Number(label(runs.filter(t => !wood || t.x-a.x < a.w*.12 && t.h<14),a)) }
     })
   }
@@ -66,6 +74,13 @@ export function diagrams(page) {
     return boxes.map(a => ({ to: a.to, kind: 'scan', box: { x:a.x+width*.011, y:a.y+a.h, size:width*.22 } }))
   }
   return []
+}
+
+export function printedBox(anchor, boxes) {
+  if (!anchor) return
+  const matches = boxes.filter(b => anchor.x>=b.x && anchor.x<b.x+b.size &&
+    anchor.y>=b.y && anchor.y<b.y+(b.height || b.size))
+  if (matches.length===1) return matches[0]
 }
 
 const figurines = { '¢':'K', '£':'Q', '¦':'R', '¥':'B', '¤':'N', '\u0085':'N', '†':'+', '‡':'#' }

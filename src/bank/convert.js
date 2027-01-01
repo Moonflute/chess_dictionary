@@ -1,9 +1,12 @@
 import { OPS } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { loadPdf, paint } from '../reader/pdf.js'
 import { bookSamples } from '../reader/diagramMemory.js'
-import { grayscale } from '../learning/recognition.js'
-import { categorize, collectAnswers, diagrams } from './extract.js'
+import { onlinePdf } from '../reader/onlinePdf.js'
+import { grayscale, readDiagram } from '../learning/recognition.js'
+import { categorize, collectAnswers, diagrams, printedBox } from './extract.js'
 import { retryPlan } from './management.js'
+import { pendingCorrections, problemKey } from './store.js'
+import { learnTiles } from './corrections.js'
 
 function operators(list) {
   let raw = ''
@@ -66,6 +69,85 @@ async function image(page, width) {
   } finally { canvas.width = canvas.height = 0 }
 }
 
+const scaleBox = (box,k) => ({ x:box.x*k, y:box.y*k, size:box.size*k, height:(box.height || box.size)*k })
+
+async function detectedBoxes(page,work) {
+  const thumb = await image(page,288)
+  const scale = page.getViewport({ scale:1 }).width/thumb.width
+  const boxes = await work.run({ ...thumb,locate:true })
+  return boxes.map(box => scaleBox(box,scale))
+}
+
+// The first version of the bank stored page and slot but no crop. Rebuild
+// just that page with the same PDF anchors and detection order as conversion.
+async function originalBoxes(page,work) {
+  const rows = diagrams(await readPage(page))
+  if (rows.length && rows.every(row=>row.box)) return rows.map(row=>row.box)
+  const boxes = await detectedBoxes(page,work)
+  return rows.length ? rows.map(row=>printedBox(row.anchor,boxes)) : boxes
+}
+
+async function readCorrections(doc,work,signal,requests,report) {
+  const pages = new Map(), results = []
+  for (const request of requests) {
+    const n = request.row.page
+    if (!pages.has(n)) pages.set(n,[])
+    pages.get(n).push(request)
+  }
+  let done = 0
+  for (const [n,group] of pages) {
+    signal.throwIfAborted()
+    report?.('수정한 기물 모양 확인',++done,pages.size)
+    if (n>doc.numPages) continue
+    const page = await doc.getPage(n)
+    try {
+      const boxes = group.some(r=>!r.row.box) ? await originalBoxes(page,work) : []
+      const { width,height } = page.getViewport({ scale:1 })
+      const inputs = group.map(r=>({ ...r,box:r.row.box || boxes[r.row.slot-1] }))
+        .filter(({box:b})=>b && b.x+b.size<=width+1 && b.y+(b.height||b.size)<=height+1)
+      if (!inputs.length) continue
+      const pixels = await image(page,1800)
+      for (const { row,edit,key,box } of inputs) {
+        signal.throwIfAborted()
+        const { tiles } = readDiagram(pixels.gray,pixels.width,pixels.height,scaleBox(box,pixels.width/width))
+        results.push({ key,edit,learned:learnTiles(row,edit,tiles) })
+      }
+    } finally { page.cleanup() }
+  }
+  return results
+}
+
+// A problem remains editable without its source. Read only on a piece change,
+// prefer an offline copy/cache, and never request new OAuth permissions here.
+export async function captureCorrections(shelf,bookId,requests,signal = AbortSignal.timeout(30000)) {
+  signal.throwIfAborted()
+  const book = shelf.find(bookId)
+  if (!book) return []
+  let file = shelf.cached.has(book.id) && await shelf.storage.getFile(book.id,{forReading:true})
+  if (!file) file = await shelf.localPdf(book)
+  if (!file) {
+    const parent = shelf.parentOf(book)
+    const drive = parent ? shelf.drive?.folderReader : shelf.drive
+    if (!book.fileId || !drive?.token || !navigator.onLine) return []
+    file = await onlinePdf(drive,book.fileId,parent,book.id,signal,{memory:shelf.pdfMemory})
+  }
+  signal.throwIfAborted()
+  const task = loadPdf(file)
+  const destroy = () => task.destroy()?.catch(() => {})
+  signal.addEventListener('abort',destroy,{ once:true })
+  let work
+  try {
+    const doc = await task.promise
+    signal.throwIfAborted()
+    if (requests.some(r=>!r.row.box)) work = processor(signal)
+    return await readCorrections(doc,work,signal,requests)
+  } finally {
+    work?.close()
+    signal.removeEventListener('abort',destroy)
+    destroy()
+  }
+}
+
 // On scans OCR frequently corrupts the figurines in the key. Keep just the
 // linked answer strip, so a solver can check the book even without its PDF.
 export async function answerClips(doc,rows,signal,report) {
@@ -117,23 +199,27 @@ export async function answerClips(doc,rows,signal,report) {
 async function readImages(doc, rows, work, report, signal, samples, retry) {
   const pages = new Map()
   for (const row of rows) {
-    if (row.box) {
+    if (!row.fixedFen && (row.box || (samples.length && row.anchor && row.position))) {
       if (!pages.has(row.page)) pages.set(row.page,[])
       pages.get(row.page).push(row)
     }
   }
   let done = 0
-  for (const [n, group] of pages) {
+  for (const [n, rows] of pages) {
     signal.throwIfAborted()
     report(retry ? '고해상도로 기물 재인식' : '기물 인식',++done,pages.size)
     const page = await doc.getPage(n)
     try {
+      const detected = rows.some(row=>!row.box) ? await detectedBoxes(page,work) : []
+      const group = rows.map(row=>({ row,box:row.box || printedBox(row.anchor,detected) })).filter(r=>r.box)
+      if (!group.length) continue
       const { width } = page.getViewport({ scale:1 })
       const pixels = await image(page,retry ? 2400 : 1800)
       const k = pixels.width/width
-      const boxes = group.map(({ box:b }) => ({ x:b.x*k, y:b.y*k, size:b.size*k, height:(b.height || b.size)*k }))
-      const found = await work.run({ ...pixels,boxes,samples })
-      group.forEach((row,i) => Object.assign(row,found[i]))
+      const boxes = group.map(({ box }) => scaleBox(box,k))
+      const positions = group.map(({ row }) => row.position)
+      const found = await work.run({ ...pixels,boxes,samples,positions })
+      group.forEach(({ row },i) => Object.assign(row,found[i]))
     } finally { page.cleanup() }
   }
 }
@@ -198,19 +284,17 @@ async function indexPages(doc,work,report,signal,plan) {
     report('체스판 찾기',i+1,scans.length)
     const page = await doc.getPage(n)
     try {
-      const thumb = await image(page,288)
-      const scale = page.getViewport({ scale:1 }).width/thumb.width
-      const boxes = await work.run({ ...thumb,locate:true })
+      const boxes = await detectedBoxes(page,work)
       for (const [j,b] of boxes.entries()) {
         all.push({ page:n, slot:j+1, number:all.length+1, kind:'image', level:'미분류', topic:'전술',
-          box:{ x:b.x*scale,y:b.y*scale,size:b.size*scale,height:(b.height || b.size)*scale } })
+          box:b })
       }
     } finally { page.cleanup() }
   }
   return all
 }
 
-export async function convert(file,book,signal,report,targets,previous = []) {
+export async function convert(file,book,signal,report,targets,previous = [],log = {},remember) {
   const task = file.prepared || loadPdf(file)
   let work, failure
   const destroy = () => task.destroy()?.catch(() => {})
@@ -236,8 +320,24 @@ export async function convert(file,book,signal,report,targets,previous = []) {
         return true
       })
     }
+    // Recover earlier bank edits (including edits saved offline) before
+    // scanning even the first target. A retry can target a different page.
+    const pending = pendingCorrections(book.id,previous,log)
+    if (pending.length && remember) {
+      const learned = await readCorrections(doc,work,signal,pending,report)
+      signal.throwIfAborted()
+      log = remember(learned)
+    }
+    for (const row of rows) {
+      const edit = log[problemKey(book.id,row)+':edit']?.value
+      if (edit?.positionOnly) {
+        row.fixedFen = edit.fen
+        const [position,turn] = edit.fen.split(' ')
+        Object.assign(row,{ position,turn })
+      }
+    }
     await answerClips(doc,rows,signal,report)
-    await readImages(doc,rows,work,report,signal,bookSamples(book),!!plan)
+    await readImages(doc,rows,work,report,signal,bookSamples(book,log),!!plan)
     const checked = []
     for (let i=0; i<rows.length; i+=50) {
       report('수순 검증',i,rows.length)

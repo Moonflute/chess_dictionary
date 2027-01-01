@@ -287,6 +287,16 @@ function plausibility(cells) {
   return penalty + cells.filter((c,i) => (i<8 || i>=56) && c.symbol.toLowerCase()==='p').length*3
 }
 
+// A PDF chess font supplies its own cell values. Correct only a previously
+// reported mix-up supported by the actual print, preserving all other codes.
+export function fontCells(gray, position, samples) {
+  const symbols = position.replaceAll('/','').replace(/[1-8]/g,n=>'.'.repeat(Number(n)))
+  const cells = Array.from(symbols,symbol=>({symbol,score:1}))
+  const corrected = correctedCells(gray,cells,samples,true)
+  const penalty = plausibility(corrected)
+  return Number.isFinite(penalty) && penalty<=plausibility(cells) ? corrected : cells
+}
+
 export function scanCandidates(gray, classify, samples = []) {
   const variants = ['original','contrast','small','large'].map(mode => decode(gray,classify,mode))
   const weights = [2, 1.25, 1, 1]

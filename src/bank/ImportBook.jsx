@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Puzzle } from 'lucide-react'
 import { Modal } from '../reader/controls'
 import { titleOf } from '../reader/study'
-import { register } from './store'
+import { register, rememberCorrections } from './store'
 
 export default function ImportBook({ shelf, book, close, showBank, targets, manage }) {
   const job = useRef(null)
@@ -44,7 +44,8 @@ export default function ImportBook({ shelf, book, close, showBank, targets, mana
       signal.throwIfAborted()
       const { convert } = await import('./convert.js')
       if (targets && targets.some(row => row.bookId !== current.id)) throw Error('처음 변환한 PDF와 다른 파일이에요.')
-      const rows = await convert(file,current,signal,report,targets,previous)
+      const rows = await convert(file,shelf.find(current.id) || current,signal,report,targets,previous,
+        shelf.state.problemLog.fields, results => rememberCorrections(shelf,results))
       signal.throwIfAborted()
       report('문제은행에 저장 중')
       job.current = null

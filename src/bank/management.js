@@ -7,7 +7,7 @@ export function conversionReport(rows) {
   const reasons = new Map()
   for (const row of rows) {
     if (!row.review) {
-      if (row.originalIssue) corrected++
+      if (row.originalIssue || row.manualPlacement) corrected++
       else recognized++
     } else if (selfCheck(row)) manual++
     else reasons.set(row.review, (reasons.get(row.review) || 0) + 1)

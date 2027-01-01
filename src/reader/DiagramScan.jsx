@@ -85,7 +85,7 @@ function Results({ options, source, box, reverse, close, apply, retry, chooseBoa
   </>
 }
 
-export default function DiagramScan({ doc, page, regions = empty, index, book, close, apply, forget, autoDetect, changeDetection }) {
+export default function DiagramScan({ doc, page, regions = empty, index, book, problemLog, close, apply, forget, autoDetect, changeDetection }) {
   const image = useRef(null)
   const start = useRef(null)
   const detector = useRef(null)
@@ -97,7 +97,7 @@ export default function DiagramScan({ doc, page, regions = empty, index, book, c
   const [reverse, flip] = useState(false)
   const [options, setOptions] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [memory] = useState(() => ({ saved:savedBoards(book,page), samples:bookSamples(book) }))
+  const [memory] = useState(() => ({ saved:savedBoards(book,page), samples:bookSamples(book,problemLog) }))
   const read = useCallback(async (region,force = false) => {
     scanned.current = null
     setBusy(true)

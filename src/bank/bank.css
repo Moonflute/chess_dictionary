@@ -51,6 +51,7 @@ dialog.bank-solve { width:min(900px,96vw); max-height:94dvh }
 .bank-solve .bank-status { border-radius:8px; padding:10px 12px; margin-top:8px; background:var(--linen); font-weight:600 }
 .bank-source { border-top:1px solid var(--line); padding-top:12px; gap:4px 16px; color:var(--forest); font-size:13px }
 .bank-source span { width:100%; font-weight:600 }
+.bank-source .bank-correction { color:var(--sub); font-weight:500; line-height:1.5 }
 .bank-source button { min-height:34px; text-decoration:underline; text-underline-offset:3px }
 .bank-solve details { margin-top:6px }
 .bank-solve textarea { margin-bottom:8px }

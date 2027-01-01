@@ -68,11 +68,12 @@ export function startingArray(gray,cells) {
   return cells.map((cell,i)=>cell.symbol===expected[i] ? cell : { symbol:expected[i],score:.65,inferred:true })
 }
 
-export function correctedCells(gray, cells, samples) {
+export function correctedCells(gray, cells, samples, requireReported = false) {
   if (!samples.length) return cells
   const patterns = samples.map(({ symbol, from, shape }) =>
     ({ symbol, from, values:Int8Array.from(atob(shape),c=>c.charCodeAt(0)) }))
   return cells.map((cell,tile) => {
+    if (requireReported && !patterns.some(p=>p.from===cell.symbol)) return cell
     const query = descriptor(gray,tile)
     if (query.reduce((sum,value)=>sum+value*value,0) < 2600) return cell
     const scores = new Map()
@@ -86,7 +87,7 @@ export function correctedCells(gray, cells, samples) {
       }
     }
     const [first, second] = [...scores.values()].sort((a,b)=>a.error-b.error)
-    if (!first || first.symbol === cell.symbol) return cell
+    if (!first || first.symbol === cell.symbol || (requireReported && first.from!==cell.symbol)) return cell
     // A font can provoke the same high-confidence mistake throughout a
     // book. Allow more scan noise only for that exact labeled confusion.
     const repeated = cell.symbol!=='.' && first.symbol!=='.' && first.from===cell.symbol

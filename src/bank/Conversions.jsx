@@ -124,7 +124,7 @@ export default function Conversions({ shelf, rows, initialBook, open, source, an
             </span><b>{percent(info)}</b><ChevronRight size={17} />
           </button>
         })}</div></>}
-    {current && <Problem key={key} row={current} labels={labels} source={source} analyze={analyze}
+    {current && <Problem key={key} shelf={shelf} row={current} labels={labels} source={source} analyze={analyze}
       change={patch => changeProblem(shelf,key,patch)} close={() => preview('')} />}
   </div>
 }
